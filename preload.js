@@ -26,5 +26,7 @@ contextBridge.exposeInMainWorld('hud', {
   onRuneMeta: (cb) => ipcRenderer.on('app:runemeta', (_e, m) => cb(m)),
   applyRunes: (a) => ipcRenderer.invoke('runes:apply', a),
   applyItems: () => ipcRenderer.invoke('items:apply'),
-  setConfig: (key, value) => ipcRenderer.invoke('cfg:set', { key, value })
+  setConfig: (key, value) => ipcRenderer.invoke('cfg:set', { key, value }),
+  getConfig: () => ipcRenderer.invoke('cfg:all'),
+  action: (a) => ipcRenderer.invoke('app:action', a)
 });

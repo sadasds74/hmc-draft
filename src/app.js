@@ -5,6 +5,8 @@ const view = document.getElementById('view');
 document.getElementById('brand').innerHTML = brandHtml();
 document.title = APP_NAME;
 let tab = new URLSearchParams(location.search).get('tab') || 'secim';
+const openSetAtStart = tab === 'ayarlar';
+if (openSetAtStart) tab = 'profil';
 let cs = null;
 let prof = null;
 let profLoading = false;
@@ -248,6 +250,37 @@ function accBar(cur) {
   return `<div class="acc-bar"><span class="acc-l">Hesaplarım</span>${chips}${accForm ? accForm_() : '<button class="acc-add" data-accadd>+ Hesap ekle</button>'}</div>`;
 }
 
+// ---- favoriler (yıldızlı oyuncular) ----
+let favs = [];
+try { favs = JSON.parse(localStorage.getItem('hmc-favoriler') || '[]'); } catch (_) {}
+function saveFavs() { try { localStorage.setItem('hmc-favoriler', JSON.stringify(favs)); } catch (_) {} }
+const favKey = (x) => `${x.name}#${x.tag}`.toLowerCase();
+function curRegion(p) { return (p && p.region) || (profQuery && typeof profQuery === 'object' && profQuery.region) || selRegion; }
+function favInfo(p) {
+  const r = p.solo || p.flex;
+  return { name: p.name, tag: p.tag, region: curRegion(p), icon: p.icon || '', level: p.level || 0,
+    tier: r && r.tier ? String(r.tier).toLowerCase() : '', rank: r ? r.text || '' : '' };
+}
+function favBtn(p) {
+  const on = favs.some((x) => favKey(x) === favKey(p));
+  return `<button class="fav-star ${on ? 'on' : ''}" data-fav="1" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>`;
+}
+function favPanel(p) {
+  // ziyaret edilen favorinin bilgilerini tazele
+  const i = favs.findIndex((x) => favKey(x) === favKey(p));
+  if (i >= 0) { const n = { ...favs[i], ...favInfo(p) }; if (JSON.stringify(n) !== JSON.stringify(favs[i])) { favs[i] = n; saveFavs(); } }
+  if (!favs.length) return `<div class="fav-box empty"><span class="fav-h">Favoriler</span><span class="muted">Bir oyuncuyu kaydetmek için adının yanındaki yıldıza bas.</span></div>`;
+  return `<div class="fav-box"><span class="fav-h">Favoriler</span><div class="fav-list">${favs.map((x) => `<div class="fav ${favKey(x) === favKey(p) ? 'cur' : ''}" data-favgo="${esc(x.name)}#${esc(x.tag)}" data-favreg="${esc(x.region || '')}" title="${esc(x.name)}#${esc(x.tag)} · ${esc(regLabel(x.region || selRegion))}">
+      ${x.icon ? `<img src="${esc(x.icon)}" alt="">` : '<span class="fav-ph">★</span>'}
+      <div><b>${esc(x.name)}</b><small>${x.rank ? `<span class="tier-${esc(x.tier)}">${esc(x.rank)}</span>` : `#${esc(x.tag)}`}</small></div>
+      <i class="fav-x" data-favdel="${esc(favKey(x))}" title="Favorilerden çıkar">×</i></div>`).join('')}</div></div>`;
+}
+function fmtWhen(t) {
+  const d = new Date(t);
+  const ay = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][d.getMonth()];
+  return `${d.getDate()} ${ay} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 function renderProfile() {
   const cur = prof && !prof.error && !prof.needAccount ? { name: prof.name, tag: prof.tag } : null;
   if (profLoading) return `${accBar(null)}<div class="a-empty"><span class="dot"></span>${esc(typeof profQuery === 'object' && profQuery ? `${profQuery.name}#${profQuery.tag}` : profQuery || 'Profil')} yükleniyor…</div>`;
@@ -300,13 +333,13 @@ function renderProfile() {
   const games = shown.map((g) => {
     const open = openMatch === g.id;
     return `<div class="pgw ${open ? 'open' : ''}"><div class="pg ${g.remake ? 'rm' : g.win ? 'w' : 'l'}" data-mid="${esc(g.id)}">
-      <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}${g.lp != null ? ` <span class="lp ${g.lp > 0 ? 'up' : 'down'}">${g.lp > 0 ? '+' : ''}${g.lp} LP</span>` : ''}</b><span>${esc(g.queue)}</span><span class="muted">${esc(g.dur)}</span></div>
+      <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}</b>${g.lp != null ? `<span class="lp ${g.lp > 0 ? 'up' : 'down'}"><svg viewBox="0 0 10 10"><path d="${g.lp > 0 ? 'M5 2 9 8H1z' : 'M5 8 1 2h8z'}"/></svg>${g.lp > 0 ? '+' : '−'}${Math.abs(g.lp)}<small>LP</small></span>` : ''}<span>${esc(g.queue)}</span><span class="muted">${esc(g.dur)}</span></div>
       <div class="pg-c">${img(g.icon, g.champ, 'tic')}${g.spells && g.spells.length ? `<span class="pg-sp">${g.spells.map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>` : ''}</div>
       <div class="pg-ch"><b>${esc(g.champ)}</b><span class="muted pg-role">${g.roleCode ? roleIcon(g.roleCode) : ''}${esc(g.role)}</span></div>
       <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA${g.kp != null ? ` · %${g.kp} KP` : ''}</span></div>
       <div class="pg-cs"><b>${g.cs} CS</b><span class="muted">${g.csm}/dk</span></div>
       <div class="pg-tm">${g.teams && g.teams.length ? g.teams.map((t) => `<div class="tcol">${t.players.map(tline).join('')}</div>`).join('') : (g.items && g.items.length ? itemsRow(g.items) : '')}</div>
-      <div class="pg-t"><span>${esc(g.ago)} önce</span><i class="pg-arr">${open ? '▲' : '▼'}</i></div>
+      <div class="pg-t"><span class="ago"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.6"/></svg>${esc(g.ago)} önce</span>${g.end ? `<small class="when">${fmtWhen(g.end)}</small>` : ''}<i class="pg-arr">${open ? '▲' : '▼'}</i></div>
     </div>${open ? detail(g) : ''}</div>`;
   }).join('');
   // geçmiş sezonlar + duolar
@@ -316,7 +349,8 @@ function renderProfile() {
   return `${accBar(cur)}<div class="pr">
     <div class="pr-head">
       <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
-      <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small></h1><div class="pr-tags">${tags}</div></div>
+      <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}</h1><div class="pr-tags">${tags}</div></div>
+      ${favPanel(p)}
     </div>
     <div class="pr-grid">
       <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${rankBox(p.flex, 'Esnek', false)}
@@ -505,6 +539,16 @@ view.addEventListener('click', async (e) => {
   const mn = e.target.closest('[data-accmain]');
   if (mn) { accounts = await window.hud.accounts.main(mn.dataset.accmain); renderApp(); return; }
   if (e.target.closest('[data-more]')) { moreErr = ''; loadMore(); return; }
+  const fdel = e.target.closest('[data-favdel]');
+  if (fdel) { e.stopPropagation(); favs = favs.filter((x) => favKey(x) !== fdel.dataset.favdel); saveFavs(); lastView = ''; renderApp(); return; }
+  if (e.target.closest('[data-fav]') && prof && prof.name) {
+    const k = favKey(prof);
+    if (favs.some((x) => favKey(x) === k)) favs = favs.filter((x) => favKey(x) !== k);
+    else favs = [favInfo(prof), ...favs].slice(0, 12);
+    saveFavs(); lastView = ''; renderApp(); return;
+  }
+  const fgo = e.target.closest('[data-favgo]');
+  if (fgo) { const t = fgo.dataset.favgo; const i = t.lastIndexOf('#'); search({ name: t.slice(0, i), tag: t.slice(i + 1), region: fgo.dataset.favreg || selRegion }); return; }
   const mf = e.target.closest('[data-mf]');
   if (mf) { mFilter = mf.dataset.mf; openMatch = null; renderApp(); return; }
   if (!e.target.closest('[data-rid]')) {
@@ -550,7 +594,7 @@ if (window.hud) {
   window.hud.onFrames((m) => { setFrames(m); renderApp(); });
   window.hud.onApp((st) => { cs = st; if (tab === 'secim') renderApp(); });
   if (window.hud.onRuneMeta) window.hud.onRuneMeta((m) => { RUNE_META = m; if (tab === 'secim') renderApp(); });
-  window.hud.onTab((t) => { if (t === 'profil' && !prof) search(''); else setTab(t); });
+  window.hud.onTab((t) => { if (t === 'ayarlar') { if (!prof) search(''); openSettings(); return; } if (t === 'profil' && !prof) search(''); else setTab(t); });
   window.hud.appReady();
   setTab(tab);
   if (tab === 'profil') search('');
@@ -561,3 +605,68 @@ if (window.hud) {
   window.hud = { applyRunes: async () => ({ ok: true, msg: '"HMC Ahri" sayfası oluşturuldu ve seçildi.' }) };
   window.__prof = (p) => { prof = p; setTab('profil'); };
 }
+
+// ---- ayarlar ----
+const setEl = document.getElementById('setmodal');
+let setData = null;
+let setMsg = '';
+const SET_GROUPS = [
+  ['Genel', [['windowsIleBaslat', 'Windows açılınca başlat', 'Bilgisayar açılınca tepside sessizce başlar.'],
+    ['acilistaPencere', 'Açılışta profil penceresini göster', ''],
+    ['acilisAnimasyonu', 'Açılış animasyonu', 'Logo animasyonu uygulama açılırken oynar.'],
+    ['masaustuKisayolu', 'Masaüstü kısayolu', '']]],
+  ['Şampiyon seçimi', [['secimdeAc', 'Seçim başlayınca pencereyi aç', 'Maç bulununca otomatik olarak Şampiyon seçimi sekmesine geçer.'],
+    ['secimBitinceKapat', 'Seçim bitince pencereyi kapat', ''],
+    ['runOnerileri', 'Rün önerileri', 'u.gg verisiyle sağ panelde rün sayfaları.'],
+    ['otomatikAktar', 'Kilitleyince rün ve eşyaları otomatik aktar', 'Kendi rün sayfalarının üstüne yazmaz.'],
+    ['counterOnerileri', 'Rakip seçimlerine counter önerileri', ''],
+    ['yasakOnerisi', 'Yasak önerileri', '']]],
+  ['Oyun içi', [['yuklemeEkranindaBaslat', 'Oyuncuları yükleme ekranında hazırla', 'Ranklar ve son maçlar oyun açılmadan çekilir.'],
+    ['oyunBaslayincaAc', 'Oyun başlayınca paneli aç', 'Kapalıysa F7 ile açarsın.'],
+    ['macSonuOtomatikAc', 'Maç bitince özeti aç', '']]],
+  ['Güncelleme', [['otomatikGuncelle', 'Güncellemeleri otomatik denetle', 'GitHub\'daki yeni sürümleri kendisi indirir.']]]
+];
+const HK_TR = { hudAcKapat: 'HUD aç/kapat', sonrakiSayfa: 'Sonraki sayfa', oncekiSayfa: 'Önceki sayfa', ayarlariYenile: 'Ayarları yenile' };
+function drawSettings() {
+  if (!setData) { setEl.innerHTML = '<div class="set-card"><div class="a-empty"><span class="dot"></span>Ayarlar yükleniyor…</div></div>'; return; }
+  const v = setData.values;
+  const sw = ([k, l, d]) => `<label class="set-row"><div><b>${l}</b>${d ? `<small>${d}</small>` : ''}</div><input type="checkbox" data-cfg="${k}" ${v[k] ? 'checked' : ''}><span class="sw"></span></label>`;
+  const hk = Object.entries(setData.hotkeys || {}).map(([k, x]) => `<div class="set-hk"><span>${HK_TR[k] || k}</span><kbd>${esc(x)}</kbd></div>`).join('');
+  setEl.innerHTML = `<div class="set-card" role="dialog" aria-label="Ayarlar">
+    <div class="set-top"><h2>Ayarlar</h2><button class="set-x" data-setclose="1" title="Kapat">×</button></div>
+    <div class="set-body">
+      ${SET_GROUPS.map(([g, rows]) => `<section><h3>${g}</h3>${rows.map(sw).join('')}${g === 'Genel' ? `<label class="set-row"><div><b>Varsayılan sunucu</b><small>Profilim ve oyuncu aramada kullanılır.</small></div><select data-cfgsel="platform">${REGIONS.map(([r, l]) => `<option value="${r}" ${r === v.platform ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+        ${g === 'Güncelleme' ? `<div class="set-row"><div><b>Sürüm ${esc(setData.version)}</b><small>${setData.update ? `Yeni sürüm hazır: ${esc(setData.update.version)}` : 'Yeni sürümleri denetle'}</small></div>${setData.update ? '<button class="set-btn gold" data-act="update-install">Güncelle ve yeniden başlat</button>' : '<button class="set-btn" data-act="update-check">Şimdi denetle</button>'}</div>` : ''}</section>`).join('')}
+      <section><h3>Kısayollar</h3><div class="set-hks">${hk}</div></section>
+      <section><h3>Diğer</h3><div class="set-acts"><button class="set-btn" data-act="shortcut">Masaüstü kısayolu oluştur</button><button class="set-btn" data-act="log">Günlüğü aç</button><button class="set-btn" data-act="config">config.json'u aç</button><button class="set-btn" data-act="github">GitHub sayfası</button></div></section>
+    </div>
+    ${setMsg ? `<div class="set-msg">${esc(setMsg)}</div>` : ''}
+  </div>`;
+}
+async function openSettings() {
+  setEl.hidden = false; setMsg = ''; setData = null; drawSettings();
+  try { setData = await window.hud.getConfig(); } catch (_) { setData = { values: {}, version: '', hotkeys: {} }; }
+  drawSettings();
+}
+function closeSettings() { setEl.hidden = true; }
+document.getElementById('settings').addEventListener('click', () => (setEl.hidden ? openSettings() : closeSettings()));
+setEl.addEventListener('mousedown', (e) => { if (e.target === setEl) closeSettings(); });
+setEl.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-setclose]')) { closeSettings(); return; }
+  const b = e.target.closest('[data-act]');
+  if (b) {
+    b.disabled = true;
+    const r = await window.hud.action(b.dataset.act).catch(() => ({ msg: 'İşlem yapılamadı.' }));
+    if (r && r.update !== undefined && setData) setData.update = r.update;
+    setMsg = (r && r.msg) || ''; drawSettings();
+  }
+});
+setEl.addEventListener('change', async (e) => {
+  const c = e.target.closest('[data-cfg]');
+  if (c) { await window.hud.setConfig(c.dataset.cfg, c.checked); if (setData) setData.values[c.dataset.cfg] = c.checked; return; }
+  const sel = e.target.closest('[data-cfgsel]');
+  if (sel) { await window.hud.setConfig(sel.dataset.cfgsel, sel.value); if (setData) setData.values[sel.dataset.cfgsel] = sel.value; selRegion = sel.value; regEl.value = sel.value; try { localStorage.setItem('hmc-sunucu', sel.value); } catch (_) {} }
+});
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !setEl.hidden) closeSettings(); });
+
+if (openSetAtStart) setTimeout(openSettings, 300);

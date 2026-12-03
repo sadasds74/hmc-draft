@@ -1,8 +1,8 @@
 {
-  "version": "1.5.2",
+  "version": "1.7.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.5.2.asar",
-  "size": 571012,
-  "sha256": "b71ec13c851521fa1e119057f35a0963c2c2cba62f820c1004753fc2559bab0d",
-  "notes": "Özet kartında son maçlar şampiyon simgeli kutular; veri yazısı kaldırıldı."
+  "asar": "guncelleme/app-1.7.0.asar",
+  "size": 589120,
+  "sha256": "e11f757be23add8d88705cbad0b7fde01e0b1626fc270d4757445a548621bace",
+  "notes": "Ayarlar paneli; sade tepsi menüsü; favoriler; yeni zaman ve LP rozetleri."
 }

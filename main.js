@@ -343,26 +343,16 @@ function updateTray() {
   const st = { bekleniyor: 'maç bekleniyor', yukleniyor: 'maç yükleniyor', oyunda: 'maçta', macsonu: 'maç sonu' }[mode];
   tray.setToolTip(`${APP_NAME} — ${st}\n${k.hudAcKapat}: aç/kapat · ${k.sonrakiSayfa}: sayfa`);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: visible ? 'HUD\'u gizle' : 'HUD\'u göster', click: () => setVisible(!visible) },
-    { label: 'Sonraki sayfa', click: () => changePage(1) },
-    { label: 'Şampiyon seçimi penceresi', click: () => openAppWindow('secim') },
-    { label: 'Profil ara', click: () => openAppWindow('profil') },
+    { label: `${APP_NAME}  ·  ${app.getVersion()}`, enabled: false },
     { type: 'separator' },
-    { label: 'Yedek: Riot API anahtarını panodan yapıştır', click: pasteKey },
-    { label: 'Yedek: Riot API anahtarı al (siteyi aç)', click: () => shell.openExternal('https://developer.riotgames.com/') },
-    { type: 'separator' },
-    ...(updateInfo ? [updateInfo.file
+    { label: 'Profil', click: () => openAppWindow('profil') },
+    { label: 'Şampiyon seçimi', click: () => openAppWindow('secim') },
+    { label: visible ? 'Oyun içi paneli gizle' : 'Oyun içi paneli göster', accelerator: k.hudAcKapat, registerAccelerator: false, click: () => setVisible(!visible) },
+    ...(updateInfo ? [{ type: 'separator' }, updateInfo.file
       ? { label: `Güncelle ve yeniden başlat (${updateInfo.version})`, click: () => updater.install(() => app.quit()) }
-      : { label: `Yeni sürüm var (${updateInfo.version}) — indir`, click: () => shell.openExternal(updater.page) }] : []),
-    { label: 'Masaüstüne kısayol oluştur', click: () => { if (desktopShortcut(true)) notify('Kısayol', 'Masaüstüne kısayol oluşturuldu.'); } },
-    { label: 'Windows açılınca başlat', type: 'checkbox', checked: !!config.windowsIleBaslat, click: (it) => setAutoStart(it.checked) },
-    { label: 'Güncellemeleri otomatik denetle', type: 'checkbox', checked: config.otomatikGuncelle !== false, click: (it) => { saveConfigKey('otomatikGuncelle', it.checked); if (it.checked) checkUpdates(); } },
-    { label: `Sürüm ${app.getVersion()} — GitHub sayfası`, click: () => PKG.hmc && PKG.hmc.repo && shell.openExternal(`https://github.com/${PKG.hmc.repo}`) },
+      : { label: `Yeni sürüm var (${updateInfo.version})`, click: () => shell.openExternal(updater.page) }] : []),
     { type: 'separator' },
-    { label: 'Ayarları aç (config.json)', click: () => shell.openPath(CONFIG_PATH) },
-    { label: 'Günlük dosyasını aç', click: () => log.file() && shell.openPath(log.file()) },
-    { label: 'Ayarları yenile', click: reloadConfig },
-    { type: 'separator' },
+    { label: 'Ayarlar', click: () => openAppWindow('ayarlar') },
     { label: 'Çıkış', click: () => app.quit() }
   ]));
 }
@@ -936,12 +926,41 @@ ipcMain.handle('items:apply', async () => {
   if (MOCK) { await new Promise((r) => setTimeout(r, 300)); return { ok: true, msg: `(Örnek veri) "HMC ${me.champName}" eşya seti eklenirdi.` }; }
   try { return await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); } catch (e) { return { error: 'Eklenemedi: ' + e.message }; }
 });
+const CFG_BOOL = ['otomatikAktar', 'runOnerileri', 'counterOnerileri', 'yasakOnerisi', 'secimdeAc', 'secimBitinceKapat',
+  'windowsIleBaslat', 'otomatikGuncelle', 'acilisAnimasyonu', 'masaustuKisayolu', 'acilistaPencere', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
+const CFG_REGIONS = ['tr1', 'euw1', 'eun1', 'na1', 'kr', 'ru', 'br1', 'jp1', 'la1', 'la2', 'oc1'];
 ipcMain.handle('cfg:set', (_e, a) => {
-  const allowed = ['otomatikAktar'];
-  if (!a || !allowed.includes(a.key)) return false;
-  saveConfigKey(a.key, !!a.value);
+  if (!a) return false;
+  if (a.key === 'platform') { if (!CFG_REGIONS.includes(a.value)) return false; saveConfigKey('platform', a.value); return true; }
+  if (!CFG_BOOL.includes(a.key)) return false;
+  const v = !!a.value;
+  if (a.key === 'windowsIleBaslat') setAutoStart(v);
+  else saveConfigKey(a.key, v);
+  if (a.key === 'otomatikGuncelle' && v) checkUpdates();
+  if (a.key === 'masaustuKisayolu' && v) desktopShortcut(true);
+  updateTray();
   sendCSSoon();
   return true;
+});
+// Ayarlar penceresi
+ipcMain.handle('cfg:all', () => {
+  const o = {};
+  for (const k of CFG_BOOL) o[k] = config[k] !== false && (config[k] !== undefined ? !!config[k] : !!DEFAULT_CONFIG[k]);
+  return { values: { ...o, platform: config.platform || 'tr1' }, version: app.getVersion(), hotkeys: config.kisayollar || {},
+    update: updateInfo ? { version: updateInfo.version, ready: !!updateInfo.file } : null };
+});
+ipcMain.handle('app:action', async (_e, act) => {
+  if (act === 'update-check') {
+    if (!updater) return { msg: 'Güncelleme denetimi bu kurulumda kapalı.' };
+    try { await updater.check(); } catch (_) { return { msg: 'Güncelleme denetlenemedi. İnternet bağlantını kontrol et.' }; }
+    return { msg: updateInfo ? `Yeni sürüm var: ${updateInfo.version}` : 'Uygulama güncel.', update: updateInfo ? { version: updateInfo.version, ready: !!updateInfo.file } : null };
+  }
+  if (act === 'update-install' && updateInfo) { if (updateInfo.file) updater.install(() => app.quit()); else shell.openExternal(updater.page); return { msg: '' }; }
+  if (act === 'shortcut') return { msg: desktopShortcut(true) ? 'Masaüstüne kısayol oluşturuldu.' : 'Kısayol oluşturulamadı.' };
+  if (act === 'log') { if (log.file()) shell.openPath(log.file()); return { msg: '' }; }
+  if (act === 'config') { shell.openPath(CONFIG_PATH); return { msg: '' }; }
+  if (act === 'github') { if (PKG.hmc && PKG.hmc.repo) shell.openExternal(`https://github.com/${PKG.hmc.repo}`); return { msg: '' }; }
+  return { msg: '' };
 });
 
 // ---------- hesaplar (profil ekranındaki "Hesap ekle") ----------
