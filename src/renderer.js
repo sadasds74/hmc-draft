@@ -35,7 +35,7 @@ function header(s) {
   return `<div class="top">
     <div class="brand">${brandHtml()}</div>
     <div class="tabs">${tabs}</div>
-    ${badge}${s.mock ? '<span class="badge mock">ÖRNEK VERİ</span>' : ''}
+    ${badge}${s.watch ? `<span class="badge watch"><i></i>İZLENİYOR · ${esc(s.watch.who)}</span><span class="muted">${esc(s.queue || '')}</span><button class="unwatch" data-unwatch>İzlemeyi kapat</button>` : ''}${s.mock ? '<span class="badge mock">ÖRNEK VERİ</span>' : ''}
     <div class="spacer"></div>
     <span class="hint">${s.pages.length > 1 ? `<span class="kbd">${esc(k.sonrakiSayfa)}</span> sayfa · ` : ''}<span class="kbd">${esc(k.hudAcKapat)}</span> kapat</span>
     ${s.clock ? `<span class="clock">${esc(s.clock)}</span>` : ''}
@@ -100,7 +100,7 @@ function pcard(p, opts = {}) {
     + (extra > 0 ? `<span class="ptag more" title="${esc(sortedTags.slice(MAX_TAGS).map((t) => t.t).join(', '))}">+${extra}</span>` : '');
   const grpTxt = p.premade ? (p.premade.size === 2 ? 'DUO' : `${p.premade.size}'${p.premade.size === 3 || p.premade.size === 4 ? 'LÜ' : 'Lİ'}`) : '';
   const grp = p.premade ? `<span class="grp g${p.premade.group}" title="Birlikte giren ${p.premade.size === 2 ? 'duo' : `${p.premade.size} kişilik grup`} (aynı renktekiler birlikte)">${grpTxt}</span>` : '';
-  const head = `<div class="pc-h">${p.me ? '<span class="pp-me">SEN</span>' : ''}<span class="pc-n">${esc(p.name)}</span>${grp}${p.picking ? '<span class="pc-pick">seçiyor</span>' : ''}</div>`;
+  const head = `<div class="pc-h">${p.me ? '<span class="pp-me">SEN</span>' : p.focus ? '<span class="pp-me fc">ARANAN</span>' : ''}<span class="pc-n">${esc(p.name)}</span>${grp}${p.picking ? '<span class="pc-pick">seçiyor</span>' : ''}</div>`;
   // gizli / yükleniyor kartları: sade (derecesiz) çerçeve + splash
   const plainFrame = FRAMES_OK.unranked ? 'oframe fr-unranked' : 'framed tier-bg-unranked';
   const plainExtra = `${p.champArt ? `<img class="pc-art" src="${esc(p.champArt)}" alt="">` : ''}${FRAMES_OK.unranked ? '<div class="pc-frame"></div>' : ''}`;
@@ -120,7 +120,7 @@ function pcard(p, opts = {}) {
   const runeBadge = p.rune && p.rune.icon ? `<img class="pc-ks" src="${esc(p.rune.icon)}" alt="" title="${esc(p.rune.name)}">${p.rune.subIcon ? `<img class="pc-st" src="${esc(p.rune.subIcon)}" alt="" title="${esc(p.rune.sub)}">` : ''}` : '';
   const champSec = `<div class="pc-sec"><span class="pc-cw">${img(p.champIcon, p.champ, 'pc-ci')}${runeBadge}</span><div class="pc-t">
       ${oc.games ? `<div><b class="wr ${wrCls(oc.wr)}">%${oc.wr} kazanma</b> <span class="m">(${oc.games} maç)</span></div>
-        <div class="kd">${kdaHtml(oc.k, oc.d, oc.a)}</div>` : `<div><b>${esc(p.champ)}</b> <span class="m">(0 maç)</span></div><div class="kd m">- / - / -</div>`}
+        <div class="kd">${oc.noKda ? '<span class="m">bu sezon</span>' : kdaHtml(oc.k, oc.d, oc.a)}</div>` : `<div><b>${esc(p.champ)}</b> <span class="m">(0 maç)</span></div><div class="kd m">- / - / -</div>`}
       <div class="m">${p.mastery ? (p.mastery.first ? '<span class="new">Hiç oynamamış</span>' : `Ustalık ${esc(p.mastery.text)}`) : ''}</div>
     </div></div>`;
   const r = p.solo || p.flex;
@@ -392,5 +392,5 @@ if (window.hud && document.body.dataset.page !== 'app') {
 // Uygulama penceresine gömülüyse: düz arka plan, sekmelere tıklanabilir
 if (location.search.includes('embed=1')) {
   document.documentElement.classList.add('embed');
-  document.addEventListener('click', (e) => { const t = e.target.closest('[data-pg]'); if (t && window.hud.embedPage) window.hud.embedPage(Number(t.dataset.pg)); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-unwatch]') && window.hud.unwatch) { window.hud.unwatch(); return; } const t = e.target.closest('[data-pg]'); if (t && window.hud.embedPage) window.hud.embedPage(Number(t.dataset.pg)); });
 }

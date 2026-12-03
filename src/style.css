@@ -631,3 +631,9 @@ html.embed .pc-row { gap: 14px; }
 html.embed .pc-row + .pc-row { margin-top: 14px; }
 html.embed .pc, html.embed .side { border-radius: 6px; }
 html.embed .foot { border-top: 0; padding: 14px 2px 0; }
+
+.badge.watch { background: #e5252a; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+.badge.watch i { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.unwatch { font: inherit; font-size: 12px; margin-left: 10px; padding: 4px 10px; border-radius: 4px; border: 1px solid #3a4658; background: #222a36; color: #dfe4ea; cursor: pointer; pointer-events: auto; }
+.unwatch:hover { border-color: #c8aa6e; color: #fff; }
+.pp-me.fc { background: #e5252a; color: #fff; }

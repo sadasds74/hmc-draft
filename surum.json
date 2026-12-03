@@ -1,8 +1,8 @@
 {
-  "version": "1.15.0",
+  "version": "1.16.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.15.0.asar",
-  "size": 718853,
-  "sha256": "b281962861867199cf1bbf8d658597ef1b93a0c782d22217894d1397e09bb9dd",
-  "notes": "Maç geçmişi yeni düzen, maça özel etiketler; yalnızca oyuncu adları tıklanır."
+  "asar": "guncelleme/app-1.16.0.asar",
+  "size": 759479,
+  "sha256": "a92c16ef36c7c5873818b5234b8cb707fc8d9816f090dd3c281770a314b4c3dd",
+  "notes": "Meta sekmesi (yamanın tier listesi), aranan oyuncunun canlı maçını izleme, koridor rakibine göre rün, rakibe göre eşya bloğu, profil simgesinde rank çerçevesi ve terfi animasyonu"
 }

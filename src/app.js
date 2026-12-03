@@ -163,6 +163,7 @@ function renderItems(b) {
   return `<div class="it-wrap">
     <div class="it-sec"><div class="it-h">Başlangıç${wr(b.startWr)}</div><div class="it-row">${itemRow(b.start)}</div></div>
     <div class="it-sec"><div class="it-h">Ana eşyalar${wr(b.coreWr)} <span class="muted">· ${fmtN(b.coreN)} maç</span></div><div class="it-row">${itemRow(b.core)}</div></div>
+    ${b.vs && b.vs.length ? `<div class="it-sec it-vs"><div class="it-h">Rakibe göre <span class="muted">· ${b.vsAuto ? 'sete otomatik eklenir' : 'aşağıdaki tuşla sete eklenir'}</span></div><div class="vs-list">${b.vs.map((x) => `<div class="vs-i">${img(x.icon, x.name)}<div><b>${esc(x.name)}</b><small>${esc(x.why)}</small></div></div>`).join('')}</div></div>` : ''}
     <div class="it-3">${opts}</div>
     ${grid ? `<div class="it-sec"><div class="it-h">Yetenek sırası <b class="sk-p">${esc(b.prio.split('').join(' › '))}</b></div>${grid}</div>` : ''}
   </div>`;
@@ -276,6 +277,74 @@ async function loadChampRanks(p) {
   try { r = await window.hud.champRanks({ name: p.name, tag: p.tag, region: curRegion(p), ids: p.seasonChamps.map((c) => c.id) }); } catch (_) {}
   p.champRanks = r || {};
   if (prof === p) renderApp();
+}
+// ---- profil simgesi: LoL'ün kendi rank çerçevesi (kanatlar) + rank atlama animasyonu ----
+const WING_TIERS = ['iron', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'challenger'];
+const WING = (t) => `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/wings/wings_${t}.png`;
+function wingIcon(icon, name, tier, cls) {
+  const t = WING_TIERS.includes(tier) ? tier : '';
+  return `<div class="pr-ic ${t ? 'fr fr-' + t : ''} ${cls || ''}">${img(icon, name)}${t ? `<img class="pr-wing" src="${WING(t)}" alt="">` : ''}`;
+}
+function prIcon(p) { return `${wingIcon(p.icon, p.name, p.solo && p.solo.tier, '')}${p.level ? `<span>${p.level}</span>` : ''}</div>`; }
+const DIV_N = { IV: 0, III: 1, II: 2, I: 3 };
+function rankScoreOf(r) {
+  if (!r || !WING_TIERS.includes(r.tier)) return null;
+  const ti = WING_TIERS.indexOf(r.tier);
+  const dv = (/\b(IV|III|II|I)\s*$/.exec(r.text || '') || [])[1];
+  return ti * 4 + (ti >= 7 ? 0 : (DIV_N[dv] || 0));
+}
+let promoEl = null;
+function playPromo(p, prev, cur) {
+  if (promoEl) promoEl.remove();
+  const full = prev.tier !== cur.tier;
+  const el = document.createElement('div');
+  promoEl = el;
+  el.className = `promo ${full ? 'full' : 'mini'}`;
+  el.style.setProperty('--tc', TIER_BG[cur.tier] || '200, 170, 110');
+  el.innerHTML = full ? `<div class="promo-c"><div class="promo-rays"></div>
+      <div class="promo-ic old">${wingIcon(p.icon, p.name, prev.tier, '')}</div></div>
+      <div class="promo-ic new">${wingIcon(p.icon, p.name, cur.tier, '')}</div></div>
+      <div class="promo-flash"></div>
+      <div class="promo-t"><small>TERFİ</small><b class="tier-${esc(cur.tier)}">${esc(cur.text)}</b><span>${esc(prev.text)} → ${esc(cur.text)}</span></div></div>`
+    : `<div class="promo-toast"><small>Küme atladın</small><b class="tier-${esc(cur.tier)}">${esc(prev.text)} → ${esc(cur.text)}</b></div>`;
+  document.body.appendChild(el);
+  if (!full) { const ic = view.querySelector('.pr-head .pr-ic'); if (ic) { ic.classList.add('promo-pulse'); setTimeout(() => ic.classList.remove('promo-pulse'), 1600); } }
+  const done = () => { if (promoEl === el) promoEl = null; el.remove(); };
+  el.addEventListener('click', done);
+  setTimeout(done, full ? 4600 : 3200);
+}
+// Yalnızca kendi hesaplarında, rank bir önceki bakıştan yüksekse bir kez oynar
+function checkPromo(p) {
+  if (!p || !p.solo || !accounts.list.some((a) => accK(a) === accK(p))) return;
+  const s = rankScoreOf(p.solo);
+  if (s == null) return;
+  const k = `hmc-rank:${accK(p)}`;
+  let prev = null;
+  try { prev = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) {}
+  const cur = { s, tier: p.solo.tier, text: p.solo.text };
+  try { localStorage.setItem(k, JSON.stringify(cur)); } catch (_) {}
+  if (prev && typeof prev.s === 'number' && s > prev.s && prev.text) playPromo(p, prev, cur);
+}
+window.__promo = (a, b) => playPromo(prof, a, b);
+// ---- aranan oyuncunun canlı maçı ----
+async function loadLive(p) {
+  if (!p || !p.name || !window.hud.liveGame) return;
+  let r = null;
+  try { r = await window.hud.liveGame({ name: p.name, tag: p.tag, region: p.region || curRegion(p) }); } catch (_) {}
+  p.live = r || null;
+  if (prof === p && r) renderApp();
+}
+async function openWatch(p) {
+  if (!p || !p.live || p.liveBusy) return;
+  p.liveBusy = true; renderApp();
+  let r = null;
+  try { r = await window.hud.watchLive({ name: p.name, tag: p.tag, region: p.region || curRegion(p) }); } catch (_) {}
+  p.liveBusy = false;
+  if (r && r.ok) { setTab('canli'); return; }
+  p.liveErr = (r && r.error) || 'Canlı maç alınamadı.';
+  if (r && /maçta değil/.test(p.liveErr)) p.live = null;
+  renderApp();
+  setTimeout(() => { p.liveErr = null; if (prof === p) renderApp(); }, 4000);
 }
 // ---- maç geçmişi: lobi ortalaması (arka planda, 8'erli) ----
 function lobbyCell(p, g) {
@@ -678,8 +747,8 @@ function renderProfile() {
   const bgCol = TIER_BG[bgTier];
   return `<div class="pr-wrap" ${bgCol ? `style="--pc:${bgCol}"` : ''}>${accBar(cur)}<div class="pr">
     <div class="pr-head">
-      <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
-      <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}${p.stale ? '<span class="upd"><span class="dot"></span>güncelleniyor</span>' : p.staleErr ? '<span class="upd err">güncellenemedi · eski veri</span>' : ''}</h1><div class="pr-tags">${tags}</div></div>
+      ${prIcon(p)}
+      <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}${p.live ? `<button class="live-chip" data-watch="1" ${p.liveBusy ? 'disabled' : ''} data-tip="${esc(p.live.queue)} · yaklaşık ${Math.floor((p.live.secs || 0) / 60)}. dakika. Tıkla: maçı Canlı maç ekranında aç"><i></i>${p.liveBusy ? 'AÇILIYOR…' : 'CANLI MAÇTA'}</button>${p.liveErr ? `<span class="upd err">${esc(p.liveErr)}</span>` : ''}` : ''}${p.stale ? '<span class="upd"><span class="dot"></span>güncelleniyor</span>' : p.staleErr ? '<span class="upd err">güncellenemedi · eski veri</span>' : ''}</h1><div class="pr-tags">${tags}</div></div>
       ${favPanel(p)}
     </div>
     <div class="pr-grid">
@@ -732,9 +801,39 @@ function morphNode(a, b) {
   if (a.nodeName === 'SELECT' || a.nodeName === 'TEXTAREA') { a.replaceWith(b); return; }
   morphChildren(a, b);
 }
+// ---------------- Meta (tier list) ----------------
+let meta = null; let metaLoading = false; let metaRole = 'ALL'; let metaRank = 'emerald_plus'; let metaQ = ''; let metaSort = 'sc';
+const META_RANKS = [['emerald_plus', 'Zümrüt+'], ['platinum_plus', 'Platin+'], ['diamond_plus', 'Elmas+'], ['master_plus', 'Ustalık+'], ['overall', 'Tüm ranklar']];
+const META_ROLES = [['ALL', 'Tümü'], ['TOP', 'Üst'], ['JUNGLE', 'Orman'], ['MIDDLE', 'Orta'], ['BOTTOM', 'Nişancı'], ['UTILITY', 'Destek']];
+async function loadMeta() {
+  if (metaLoading) return;
+  metaLoading = true; renderApp();
+  try { meta = await window.hud.metaTier({ rank: metaRank }); } catch (_) { meta = { error: 'Meta verisi alınamadı.' }; }
+  metaLoading = false; renderApp();
+}
+function renderMeta() {
+  if (!meta && !metaLoading) { setTimeout(loadMeta, 0); }
+  const bar = `<div class="mt-bar"><div class="mf">${META_ROLES.map(([k, l]) => `<button class="${metaRole === k ? 'on' : ''}" data-mrole="${k}">${k !== 'ALL' ? roleIcon(k) : ''}${l}</button>`).join('')}</div>
+    <select id="mrank" title="Rank">${META_RANKS.map(([k, l]) => `<option value="${k}" ${metaRank === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <input id="mq" placeholder="Şampiyon ara" value="${esc(metaQ)}" spellcheck="false"></div>`;
+  const head = `<div class="meta-h"><h2>Meta <span class="muted">${meta && meta.patch ? `Yama ${esc(meta.patch)} · ` : ''}Tekli/Çiftli · dünya geneli</span></h2><span class="muted meta-src">Veri: u.gg · kademe, kazanma ve seçilme oranından hesaplanır</span></div>`;
+  if (metaLoading && !meta) return `<div class="meta">${head}${bar}<div class="a-empty"><span class="dot"></span>Meta yükleniyor…</div></div>`;
+  if (!meta || meta.error) return `<div class="meta">${head}${bar}<div class="a-empty">${esc((meta && meta.error) || 'Meta yükleniyor…')}</div></div>`;
+  const q = metaQ.trim().toLocaleLowerCase('tr');
+  let rows = meta.rows.filter((r) => (metaRole === 'ALL' || r.role === metaRole) && (!q || r.name.toLocaleLowerCase('tr').includes(q)));
+  const key = metaSort;
+  rows = rows.slice().sort((a, b) => (key === 'name' ? a.name.localeCompare(b.name, 'tr') : b[key] - a[key]));
+  const th = (k, l) => `<th data-msort="${k}" class="${metaSort === k ? 'on' : ''}">${l}${metaSort === k ? ' ▾' : ''}</th>`;
+  const body = rows.map((r, i) => `<tr><td class="m-i">${i + 1}</td><td><span class="tierb t-${r.tier.replace('+', 'p')}">${r.tier}</span></td>
+      <td class="m-c">${img(r.icon, r.name, 'tic')}<b>${esc(r.name)}</b></td><td class="m-r">${roleIcon(r.role)}<span>${esc((META_ROLES.find((x) => x[0] === r.role) || [])[1] || '')}</span></td>
+      <td><b class="wr ${wrCls(Math.round(r.wr))}">%${String(r.wr).replace('.', ',')}</b></td><td>%${String(r.pick).replace('.', ',')}</td><td>${r.ban != null ? '%' + String(r.ban).replace('.', ',') : '–'}</td><td>${String(r.kda).replace('.', ',')}</td><td class="muted">${r.n.toLocaleString('tr-TR')}</td>
+      <td class="m-w">${r.worst.map((w) => img(w.icon, w.name, 'tpi')).join('')}</td></tr>`).join('');
+  return `<div class="meta">${head}${bar}${metaLoading ? '<div class="muted meta-l"><span class="dot"></span>Yenileniyor…</div>' : ''}
+    <table class="meta-t"><tr><th>#</th>${th('sc', 'Kademe')}${th('name', 'Şampiyon')}<th>Rol</th>${th('wr', 'Kazanma')}${th('pick', 'Seçilme')}${th('ban', 'Yasaklanma')}${th('kda', 'KDA')}${th('n', 'Maç')}<th>Zorlandıkları</th></tr>${body || '<tr><td colspan="10" class="muted">Sonuç yok.</td></tr>'}</table></div>`;
+}
 function renderApp() {
   cancelCount();
-  const html = tab === 'profil' ? renderProfile() : renderCS();
+  const html = tab === 'profil' ? renderProfile() : tab === 'meta' ? renderMeta() : renderCS();
   if (html === lastView) return; // değişmeyen ekranı yeniden çizme (titreme olmasın)
   lastView = html;
   morph(view, html);
@@ -810,6 +909,8 @@ async function search(q, fromBack) {
   if (prof && prof.name && !prof.error && !prof.staleErr) {
     const p = prof;
     loadMmr(p);
+    loadLive(p);
+    checkPromo(p);
     setTimeout(() => loadLobby(p), 1200);
     // 3) yavaş ekler: op.gg ve sezon şampiyonları
     if (p.extrasPending && window.hud.profileExtras) {
@@ -1011,6 +1112,11 @@ view.addEventListener('click', async (e) => {
   }
   const fgo = e.target.closest('[data-favgo]');
   if (fgo) { const t = fgo.dataset.favgo; const i = t.lastIndexOf('#'); search({ name: t.slice(0, i), tag: t.slice(i + 1), region: fgo.dataset.favreg || selRegion }); return; }
+  if (e.target.closest('[data-watch]')) { openWatch(prof); return; }
+  const mr = e.target.closest('[data-mrole]');
+  if (mr) { metaRole = mr.dataset.mrole; renderApp(); return; }
+  const ms = e.target.closest('[data-msort]');
+  if (ms) { metaSort = ms.dataset.msort; renderApp(); return; }
   const sfb = e.target.closest('[data-sf]');
   if (sfb) { sideF = sfb.dataset.sf; renderApp(); return; }
   const mf = e.target.closest('[data-mf]');
@@ -1083,6 +1189,7 @@ const SET_GROUPS = [
     ['secimBitinceKapat', 'Seçim bitince pencereyi kapat', ''],
     ['runOnerileri', 'Rün önerileri', 'u.gg verisiyle sağ panelde rün sayfaları.'],
     ['otomatikAktar', 'Kilitleyince rün ve eşyaları otomatik aktar', 'Kendi rün sayfalarının üstüne yazmaz.'],
+    ['rakibeGoreEsya', 'Rakibe göre eşyaları sete otomatik ekle', 'Rakip dizilimine göre (iyileşme kesme, zırh, büyü direnci gibi) HMC setine bir blok ekler. Kapalıyken öneri olarak görünür, tuşla eklenir.'],
     ['counterOnerileri', 'Rakip seçimlerine counter önerileri', ''],
     ['yasakOnerisi', 'Yasak önerileri', '']]],
   ['Canlı maç', [['yuklemeEkranindaBaslat', 'Oyuncuları yükleme ekranında hazırla', 'Ranklar ve son maçlar oyun açılmadan çekilir.'],
@@ -1228,3 +1335,7 @@ document.addEventListener('mouseover', (e) => {
   requestAnimationFrame(() => tipEl.classList.add('on'));
 });
 document.addEventListener('scroll', () => { if (tipFor) placeTip(); }, true);
+
+view.addEventListener('change', (e) => { if (e.target.id === 'mrank') { metaRank = e.target.value; meta = null; loadMeta(); } });
+view.addEventListener('input', (e) => { if (e.target.id === 'mq') { metaQ = e.target.value; renderApp(); const q = document.getElementById('mq'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
+document.addEventListener('error', (e) => { const t = e.target; if (t && t.classList && t.classList.contains('pr-wing')) t.remove(); }, true);
