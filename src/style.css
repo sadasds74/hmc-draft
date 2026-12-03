@@ -619,3 +619,15 @@ html.embed .tab[data-pg]:hover { color: #fff; }
 html.embed * { pointer-events: auto; }
 html.embed .hint { display: none !important; }
 html.embed #root { padding-top: 14px; }
+
+/* gömülü görünüm: çerçevesiz, ferah — sayfanın kendisi gibi durur */
+html.embed #root { padding: 18px 28px 28px !important; display: block; }
+html.embed .panel { width: 100% !important; max-width: 1560px; margin: 0 auto; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible; animation: none !important; }
+html.embed .top { background: none !important; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding: 4px 2px 14px !important; margin-bottom: 18px; }
+html.embed .top .brand { display: none; }
+html.embed .tab { font-size: 13.5px; padding: 6px 14px; border-radius: 4px; }
+html.embed .clock { font-size: 18px; }
+html.embed .pc-row { gap: 14px; }
+html.embed .pc-row + .pc-row { margin-top: 14px; }
+html.embed .pc, html.embed .side { border-radius: 6px; }
+html.embed .foot { border-top: 0; padding: 14px 2px 0; }

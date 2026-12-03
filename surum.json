@@ -1,8 +1,8 @@
 {
-  "version": "1.13.0",
+  "version": "1.13.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.13.0.asar",
-  "size": 703196,
-  "sha256": "93682271bd596fe7e597f7d4e63c3d7a9b2aee1abf9e5dfd2f39aaa3111617e6",
-  "notes": "Oyunun üstündeki panel kaldırıldı; canlı maç ve maç sonu uygulamadaki Canlı maç sekmesinde, kendiliğinden açılıyor."
+  "asar": "guncelleme/app-1.13.1.asar",
+  "size": 704102,
+  "sha256": "9042a7463432097fc2082bf6119b33dde6bc30dcf36df17c7fcb5ddd147f0856",
+  "notes": "Canlı maç sekmesi çerçevesiz ve ferah."
 }
