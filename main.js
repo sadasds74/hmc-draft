@@ -47,7 +47,7 @@ const DEFAULT_CONFIG = {
   bolge: 'europe',
   sonMacSayisi: 20,
   secimdeAc: true,
-  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true, masaustuKisayolu: true,
+  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true, masaustuKisayolu: true, acilistaPencere: true,
   dil: 'tr_TR',
   olcek: 1,
   ustBosluk: 60,
@@ -933,9 +933,9 @@ ipcMain.handle('profile:search', async (_e, q) => {
       return buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches: st.matches }, staticData);
     }
     const pv = await chooseProvider();
-    if (!pv) return { error: 'LoL istemcisine bağlanılamadı (LoL açık olmalı).' };
+    if (!pv) return { noLcu: true, error: 'LoL açılınca kendi profilin burada görünür. Bu arada üstteki kutuya İsim#TAG yazıp başka oyuncuları da arayabilirsin (yedek Riot API anahtarı varsa).' };
     if (!text) {
-      if (pv !== lcuProv) return { error: 'Kendi profilin için LoL istemcisi açık olmalı. İsim#TAG yazarak da arayabilirsin.' };
+      if (pv !== lcuProv) return { noLcu: true, error: 'LoL açılınca kendi profilin burada görünür. İsim#TAG yazarak başka oyuncuları arayabilirsin.' };
       const me = await lcuProv.me();
       if (!me || !me.puuid) return { error: 'Hesap bilgisi alınamadı.' };
       who = { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' };
@@ -993,7 +993,8 @@ app.commandLine.appendSwitch('js-flags', '--max-old-space-size=96');
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => setVisible(true));
+  // zaten açıkken kısayola tekrar tıklanınca uygulama penceresi öne gelir
+  app.on('second-instance', () => openAppWindow(csState.active ? 'secim' : 'profil'));
   app.whenReady().then(async () => {
     if (process.platform === 'win32') app.setAppUserModelId('com.hmc.lolhud');
     log.init(app.getPath('userData'));
@@ -1015,6 +1016,8 @@ if (!app.requestSingleInstanceLock()) {
     frames.load(app.getPath('userData')).then((m) => { frameMap = m; if (win) win.webContents.send('frames', m); if (appWin) appWin.webContents.send('frames', m); });
     tick();
     hideSplash();
+    // Açılışta uygulama penceresi profil ekranıyla gelir (Windows açılınca başlarken tepside sessiz kalır)
+    if (!MOCK && !process.argv.includes('--baslangic') && config.acilistaPencere !== false) openAppWindow(csState.active ? 'secim' : 'profil');
     if (MOCK_CS) { mockChampSelect(); openAppWindow('secim'); }
     else if (MOCK) setVisible(true);
     else if (!process.argv.includes('--baslangic')) notify('çalışıyor', `${config.kisayollar.hudAcKapat}: HUD aç/kapat · ${config.kisayollar.sonrakiSayfa}: sayfa değiştir.`);

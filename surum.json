@@ -1,8 +1,8 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.0.2.asar",
-  "size": 383673,
-  "sha256": "dd8f72d2c5e72d071358e33770d5e17d1e9b574ad331abbe81b6b34f89be88c5",
-  "notes": "Masaüstüne kısayol oluşturuyor; tepsi menüsünde 'Masaüstüne kısayol oluştur' eklendi."
+  "asar": "guncelleme/app-1.0.3.asar",
+  "size": 384357,
+  "sha256": "52c01eb59ed5b2dc0d4156d325d62a262ab3dccb5cd131a709740e1be1d1f928",
+  "notes": "Açılışta uygulama penceresi profil ekranıyla geliyor; masaüstü kısayolu oluşturuyor."
 }

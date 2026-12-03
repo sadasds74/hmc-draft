@@ -203,7 +203,7 @@ function rankBox(r, label, big) {
 function renderProfile() {
   if (profLoading) return `<div class="a-empty"><span class="dot"></span>${esc(profQuery || 'Profil')} yükleniyor…</div>`;
   if (!prof) return '<div class="a-empty"><h2>Profil</h2><p>Üstteki kutuya İsim#TAG yazıp ara ya da "Ben" ile kendi profilini aç.</p></div>';
-  if (prof.error) return `<div class="a-empty"><h2>Bulunamadı</h2><p>${esc(prof.error)}</p></div>`;
+  if (prof.error) return `<div class="a-empty"><h2>${prof.noLcu ? 'LoL istemcisi açık değil' : 'Bulunamadı'}</h2><p>${esc(prof.error)}</p>${prof.noLcu ? '<p class="muted">LoL açıldıktan sonra "Ben" tuşuna bas.</p>' : ''}</div>`;
   const p = prof;
   const tags = [
     ...(p.peak ? [`<span class="ptag good">Peak: ${miniEmblem(p.peak.tier)}${esc(p.peak.text)}</span>`] : []),
