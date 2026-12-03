@@ -982,7 +982,8 @@ const SET_GROUPS = [
     ['counterOnerileri', 'Rakip seçimlerine counter önerileri', ''],
     ['yasakOnerisi', 'Yasak önerileri', '']]],
   ['Oyun içi', [['yuklemeEkranindaBaslat', 'Oyuncuları yükleme ekranında hazırla', 'Ranklar ve son maçlar oyun açılmadan çekilir.'],
-    ['oyunBaslayincaAc', 'Oyun başlayınca paneli aç', 'Kapalıysa F7 ile açarsın.'],
+    ['oyunBaslayincaAc', 'Yükleme ekranında paneli aç', 'Maç başlayınca panel kendiliğinden kapanır.'],
+    ['oyundaKoseTusu', 'Oyunda sol üst köşede HMC tuşu', 'Oyun öndeyken kısayol tuşları çalışmayabilir; paneli bu tuşla fareyle açıp kapatırsın.'],
     ['macSonuOtomatikAc', 'Maç bitince özeti aç', '']]],
   ['Discord', [['discordDurum', 'Discord\'da durumumu göster', 'Seçimdeki ve maçtaki şampiyonun, maç süresi ve rankın Discord profilinde görünür.']]],
   ['Güncelleme', [['otomatikGuncelle', 'Güncellemeleri otomatik denetle', 'GitHub\'daki yeni sürümleri kendisi indirir.']]]

@@ -62,6 +62,7 @@ const DEFAULT_CONFIG = {
   oyunBaslayincaAc: false,
   macSonuOtomatikAc: true,
   yuklemeEkranindaBaslat: true,
+  oyundaKoseTusu: true,
   yenilemeMs: 1000,
   gizliykenBellekBosalt: true,
   donanimHizlandirma: false,
@@ -204,7 +205,26 @@ function createWindow() {
 }
 
 // HUD kapalıyken pencere tamamen kapatılır (bellek boşalır), açılınca yeniden oluşturulur.
+// Oyunda sol üst köşede küçük HMC tuşu: oyun penceresi öndeyken kısayollar oyuna takılabildiği için fareyle aç/kapat
+let toggleWin = null;
+function ensureToggle(show) {
+  if (!show || config.oyundaKoseTusu === false) { if (toggleWin) { try { toggleWin.destroy(); } catch (_) {} toggleWin = null; } return; }
+  if (toggleWin) return;
+  const d = screen.getPrimaryDisplay().bounds;
+  toggleWin = new BrowserWindow({
+    x: d.x + 8, y: d.y + 8, width: 40, height: 40, transparent: true, backgroundColor: '#00000000', frame: false, resizable: false, movable: false,
+    focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+  });
+  toggleWin.setAlwaysOnTop(true, 'screen-saver');
+  toggleWin.loadFile(path.join(__dirname, 'src', 'toggle.html'));
+  toggleWin.webContents.on('did-finish-load', () => { if (toggleWin) { toggleWin.showInactive(); toggleWin.webContents.send('toggle:state', visible); } });
+  toggleWin.on('closed', () => { toggleWin = null; });
+}
+ipcMain.on('hud:toggle', () => { log('Köşedeki HMC tuşuna tıklandı'); setVisible(!visible); });
+let autoShown = false;
 function setVisible(v) {
+  if (!v) autoShown = false;
   const caller = (new Error().stack || '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*[\\/]/, '(')).join(' < ');
   log(`Oyun içi panel ${v ? 'açılıyor' : 'kapanıyor'} (pencere ${win ? 'var' : 'yok'}, durum: ${mode}) ← ${caller}`);
   visible = v;
@@ -215,6 +235,7 @@ function setVisible(v) {
     if (config.gizliykenBellekBosalt) { win.destroy(); win = null; } else win.hide();
   }
   updateTray();
+  if (toggleWin) { try { toggleWin.webContents.send('toggle:state', visible); toggleWin.moveTop(); } catch (_) {} }
 }
 
 function revealWindow() {
@@ -561,7 +582,8 @@ function newGame(s, r, fromLive) {
       pushSoon();
     })();
   }
-  if (config.oyunBaslayincaAc) setVisible(true);
+  // yükleme ekranında kendiliğinden açılır; maç başlayınca (oyunda) kendiliğinden kapanır
+  if (config.oyunBaslayincaAc && !fromLive) { setVisible(true); autoShown = true; }
   updateTray();
 }
 
@@ -986,7 +1008,7 @@ ipcMain.handle('items:apply', async () => {
   try { return await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); } catch (e) { return { error: 'Eklenemedi: ' + e.message }; }
 });
 const CFG_BOOL = ['otomatikAktar', 'runOnerileri', 'counterOnerileri', 'yasakOnerisi', 'secimdeAc', 'secimBitinceKapat',
-  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'animasyonlariAzalt', 'discordDurum', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
+  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'animasyonlariAzalt', 'discordDurum', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat', 'oyundaKoseTusu'];
 const CFG_REGIONS = ['tr1', 'euw1', 'eun1', 'na1', 'kr', 'ru', 'br1', 'jp1', 'la1', 'la2', 'oc1'];
 ipcMain.handle('cfg:set', (_e, a) => {
   if (!a) return false;
@@ -1367,6 +1389,8 @@ async function tick() {
   }
 
   if (before !== mode) updateTray();
+  if (before === 'yukleniyor' && mode === 'oyunda' && autoShown && visible) { log('Maç başladı: yükleme ekranı paneli kapatılıyor'); setVisible(false); }
+  ensureToggle(mode === 'yukleniyor' || mode === 'oyunda' || mode === 'macsonu');
   // maç başlayınca/bitince Tab'lı kısayolları al/bırak
   const wasGame = before === 'oyunda' || before === 'macsonu';
   const isGame = mode === 'oyunda' || mode === 'macsonu';

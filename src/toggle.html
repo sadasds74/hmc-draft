@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>HMC</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; }
+  button { all: unset; box-sizing: border-box; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border-radius: 8px;
+    background: rgba(16, 20, 27, 0.72); border: 1px solid rgba(200, 170, 110, 0.45); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); opacity: .55; transition: opacity .15s, border-color .15s, box-shadow .15s; }
+  button:hover { opacity: 1; border-color: #c8aa6e; box-shadow: 0 0 12px rgba(200, 170, 110, 0.45); }
+  body.on button { opacity: .9; border-color: #c8aa6e; }
+  svg { width: 26px; height: 18px; }
+</style>
+</head>
+<body>
+  <button id="t" title="Oyun içi paneli aç/kapat (HMC Draft)">
+    <svg viewBox="0 0 64 40" fill="none" stroke="#cfb27a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6v28M6 22c0-6 4-9 8-9s7 3 7 9v12M21 22c0-6 4-9 8-9s7 3 7 9v12M36 22c0-6 4-9 8-9s7 3 7 9v12M58 16c-2-2-4-3-6-3"/></svg>
+  </button>
+  <script src="toggle.js"></script>
+</body>
+</html>

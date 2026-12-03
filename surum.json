@@ -1,8 +1,8 @@
 {
-  "version": "1.11.2",
+  "version": "1.12.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.11.2.asar",
-  "size": 692378,
-  "sha256": "8363d4b030748cf68d28fb545dd3a577ce91ee8aef7d94ab35e0f98128d1909a",
-  "notes": "Kısayol ve panel tanı günlüğü ayrıntılı."
+  "asar": "guncelleme/app-1.12.0.asar",
+  "size": 696506,
+  "sha256": "8559548f6384fd5a1d9da9808e1ab131f4a4cdadfc91087a53e8d75b79a3446d",
+  "notes": "Oyunda sol üst köşede HMC tuşu; panel maç başlayınca kendiliğinden kapanır."
 }
