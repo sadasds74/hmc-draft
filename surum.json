@@ -1,8 +1,8 @@
 {
-  "version": "1.0.3",
+  "version": "1.1.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.0.3.asar",
-  "size": 384357,
-  "sha256": "52c01eb59ed5b2dc0d4156d325d62a262ab3dccb5cd131a709740e1be1d1f928",
-  "notes": "Açılışta uygulama penceresi profil ekranıyla geliyor; masaüstü kısayolu oluşturuyor."
+  "asar": "guncelleme/app-1.1.0.asar",
+  "size": 511439,
+  "sha256": "ea9c87aadb2dc398e1b40328993dbba4eaa2d8480c5137bd6e53a76be4bb032c",
+  "notes": "Hesap ekle (birden çok hesap), LoL kapalıyken profil u.gg'den, açılışta profil otomatik, kendi pencere tuşları, yeni görev çubuğu simgesi, pencere logo animasyonu bitince açılıyor."
 }

@@ -200,10 +200,35 @@ function rankBox(r, label, big) {
     </div></div>`;
 }
 
+// ---- hesaplar ----
+let accounts = { list: [], main: '' };
+let accForm = false;
+let accMsg = '';
+const REGIONS = [['tr1', 'TR'], ['euw1', 'EUW'], ['eun1', 'EUNE'], ['na1', 'NA'], ['kr', 'KR'], ['ru', 'RU'], ['br1', 'BR'], ['jp1', 'JP'], ['la1', 'LAN'], ['la2', 'LAS'], ['oc1', 'OCE']];
+const regLabel = (r) => (REGIONS.find((x) => x[0] === String(r || '').toLowerCase()) || [0, String(r || '').toUpperCase()])[1];
+const accK = (a) => `${a.name}#${a.tag}`.toLowerCase();
+function accForm_() {
+  return `<form class="acc-form" id="acc-form">
+    <input name="rid" placeholder="İsim#TAG" autocomplete="off" spellcheck="false" required>
+    <select name="region">${REGIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+    <button type="submit">Ekle</button>${accounts.list.length ? '<button type="button" data-accclose>Vazgeç</button>' : ''}
+    ${accMsg ? `<span class="acc-msg">${esc(accMsg)}</span>` : ''}</form>`;
+}
+function accBar(cur) {
+  const chips = accounts.list.map((a) => {
+    const k = accK(a);
+    const on = cur && accK(cur) === k;
+    return `<span class="acc ${on ? 'on' : ''}"><button class="acc-go" data-acc="${esc(k)}" title="Profili aç">${accounts.main === k ? '<i class="acc-star" title="Ana hesap">★</i>' : ''}${esc(a.name)}<small>#${esc(a.tag)} · ${esc(regLabel(a.region))}</small></button>${accounts.main !== k ? `<button class="acc-x" data-accmain="${esc(k)}" title="Ana hesap yap">☆</button>` : ''}<button class="acc-x" data-accdel="${esc(k)}" title="Listeden kaldır">✕</button></span>`;
+  }).join('');
+  return `<div class="acc-bar"><span class="acc-l">Hesaplarım</span>${chips}${accForm ? accForm_() : '<button class="acc-add" data-accadd>+ Hesap ekle</button>'}</div>`;
+}
+
 function renderProfile() {
-  if (profLoading) return `<div class="a-empty"><span class="dot"></span>${esc(profQuery || 'Profil')} yükleniyor…</div>`;
-  if (!prof) return '<div class="a-empty"><h2>Profil</h2><p>Üstteki kutuya İsim#TAG yazıp ara ya da "Ben" ile kendi profilini aç.</p></div>';
-  if (prof.error) return `<div class="a-empty"><h2>${prof.noLcu ? 'LoL istemcisi açık değil' : 'Bulunamadı'}</h2><p>${esc(prof.error)}</p>${prof.noLcu ? '<p class="muted">LoL açıldıktan sonra "Ben" tuşuna bas.</p>' : ''}</div>`;
+  const cur = prof && !prof.error && !prof.needAccount ? { name: prof.name, tag: prof.tag } : null;
+  if (profLoading) return `${accBar(null)}<div class="a-empty"><span class="dot"></span>${esc(typeof profQuery === 'object' && profQuery ? `${profQuery.name}#${profQuery.tag}` : profQuery || 'Profil')} yükleniyor…</div>`;
+  if (!prof) return `${accBar(null)}<div class="a-empty"><h2>Profil</h2><p>Üstteki kutuya İsim#TAG yazıp ara ya da hesaplarından birine tıkla.</p></div>`;
+  if (prof.needAccount) return `<div class="a-empty acc-first"><h2>Hesabını ekle</h2><p>LoL istemcisi açık değil. Hesabını bir kez eklersen uygulama her açılışta profilini internetten (u.gg) getirir. LoL açıkken giriş yaptığın hesap kendiliğinden eklenir.</p>${accForm_()}</div>`;
+  if (prof.error) return `${accBar(null)}<div class="a-empty"><h2>Bulunamadı</h2><p>${esc(prof.error)}</p></div>`;
   const p = prof;
   const tags = [
     ...(p.peak ? [`<span class="ptag good">Peak: ${miniEmblem(p.peak.tier)}${esc(p.peak.text)}</span>`] : []),
@@ -224,11 +249,11 @@ function renderProfile() {
       <div class="pg-cs"><b>${g.cs} CS</b><span class="muted">${g.csm}/dk</span></div>
       <div class="pg-t"><span>${esc(g.ago)} önce</span><span class="muted">${esc(g.dur)}</span></div>
     </div>`).join('');
-  return `<div class="pr">
+  return `${accBar(cur)}<div class="pr">
     <div class="pr-head">
       <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
       <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small></h1><div class="pr-tags">${tags}</div></div>
-      <div class="pr-sum">${p.total ? `Son ${p.total} maç: <b class="wr ${wrCls(p.wr)}">%${p.wr}</b> · ${esc(p.kda)}` : ''}</div>
+      <div class="pr-sum">${p.total ? `Son ${p.total} maç: <b class="wr ${wrCls(p.wr)}">%${p.wr}</b> · ${esc(p.kda)}` : ''}${p.source ? `<div class="pr-src">Veri: ${esc(p.source)}${p.region ? ' · ' + esc(regLabel(p.region)) : ''}</div>` : ''}</div>
     </div>
     <div class="pr-grid">
       <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${rankBox(p.flex, 'Esnek', false)}
@@ -255,6 +280,7 @@ async function search(q) {
   profLoading = true;
   setTab('profil');
   try { prof = await window.hud.searchProfile(q); } catch (e) { prof = { error: 'Profil alınamadı.' }; }
+  if (prof && prof.accounts) accounts = prof.accounts;
   profLoading = false;
   renderApp();
 }
@@ -267,7 +293,28 @@ document.getElementById('search').addEventListener('submit', (e) => {
 document.getElementById('me').addEventListener('click', () => search(''));
 for (const b of document.querySelectorAll('.a-tab')) b.addEventListener('click', () => setTab(b.dataset.tab));
 // karttaki oyuncuya tıklayınca profilini aç
-view.addEventListener('click', (e) => {
+view.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'acc-form') return;
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const rid = String(f.get('rid') || '').trim();
+  const i = rid.lastIndexOf('#');
+  if (i < 1) { accMsg = 'İsim#TAG biçiminde yaz (örnek: HMC#TR1).'; renderApp(); return; }
+  const a = { name: rid.slice(0, i).trim(), tag: rid.slice(i + 1).trim(), region: f.get('region') };
+  accMsg = '';
+  accForm = false;
+  accounts = await window.hud.accounts.add(a);
+  search(a);
+});
+view.addEventListener('click', async (e) => {
+  const ac = e.target.closest('[data-acc]');
+  if (ac) { const a = accounts.list.find((x) => accK(x) === ac.dataset.acc); if (a) search(a); return; }
+  if (e.target.closest('[data-accadd]')) { accForm = true; accMsg = ''; renderApp(); const inp = view.querySelector('#acc-form input'); if (inp) inp.focus(); return; }
+  if (e.target.closest('[data-accclose]')) { accForm = false; renderApp(); return; }
+  const dl = e.target.closest('[data-accdel]');
+  if (dl) { accounts = await window.hud.accounts.remove(dl.dataset.accdel); renderApp(); return; }
+  const mn = e.target.closest('[data-accmain]');
+  if (mn) { accounts = await window.hud.accounts.main(mn.dataset.accmain); renderApp(); return; }
   const t = e.target.closest('[data-rn]');
   if (t) { rnSel = Number(t.dataset.rn) || 0; rnStatus = null; renderApp(); return; }
   const ap = e.target.closest('[data-apply]');
@@ -279,6 +326,10 @@ view.addEventListener('click', (e) => {
   const c = e.target.closest('[data-rid]');
   if (c && c.dataset.rid) { document.getElementById('q').value = c.dataset.rid; search(c.dataset.rid); }
 });
+
+// pencere tuşları (kendi başlık çubuğu)
+for (const b of document.querySelectorAll('[data-win]')) b.addEventListener('click', () => window.hud && window.hud.win(b.dataset.win));
+if (window.hud && window.hud.onWinState) window.hud.onWinState((st) => document.body.classList.toggle('maxed', !!(st && st.max)));
 
 if (window.hud) {
   window.hud.onEmblems((m) => { EMBLEMS = m || {}; renderApp(); });

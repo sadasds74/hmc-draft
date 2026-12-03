@@ -13,6 +13,7 @@ const Scout = require('./lib/scout');
 const { buildModel, playerKey } = require('./lib/model');
 const { buildScout } = require('./lib/scoutModel');
 const { fetchProfile, buildProfile } = require('./lib/profile');
+const { fetchUggProfile } = require('./lib/ugg');
 const { Lcu, LcuProvider, RiotProvider } = require('./lib/lcu');
 const log = require('./lib/log');
 const emblems = require('./lib/emblems');
@@ -387,15 +388,16 @@ function showSplash() {
 }
 // Uygulama hazır olunca logo kaybolur; çizim (~1,7 sn) bitmeden kapanmaz
 let splash = null;
-function hideSplash(now) {
-  if (!splash) return;
+function hideSplash(now, after) {
+  const done = typeof after === 'function' ? after : () => {};
+  if (!splash) { done(); return; }
   const sp = splash.win;
-  const wait = now ? 0 : Math.max(0, 1800 - (Date.now() - splash.t0));
+  const wait = now ? 0 : Math.max(0, 2150 - (Date.now() - splash.t0));
   splash = null;
   setTimeout(() => {
     if (sp.isDestroyed()) return;
     sp.webContents.executeJavaScript("document.body.classList.add('bitti')").catch(() => {});
-    setTimeout(() => { if (!sp.isDestroyed()) sp.destroy(); }, 500);
+    setTimeout(() => { if (!sp.isDestroyed()) sp.destroy(); done(); }, 480);
   }, wait);
 }
 
@@ -407,13 +409,19 @@ function desktopShortcut(force) {
     const rec = path.join(app.getPath('userData'), 'kisayol.json');
     let last = {};
     try { last = JSON.parse(fs.readFileSync(rec, 'utf8')); } catch (_) {}
-    if (!force && (config.masaustuKisayolu === false || last.exe === process.execPath)) return false;
+    const ICON_V = 2; // simge değişince kısayol bir kez yenilenir
+    if (!force && (config.masaustuKisayolu === false || (last.exe === process.execPath && last.v === ICON_V))) return false;
+    // kısayol simgesi: uygulamanın kendi simgesi (exe'ye dokunmadan güncellenebilsin diye ayrı dosya)
+    const ico = path.join(app.getPath('userData'), 'simge.ico');
+    try { fs.writeFileSync(ico, fs.readFileSync(path.join(__dirname, 'assets', 'icon.ico'))); } catch (_) {}
     const lnk = path.join(app.getPath('desktop'), `${APP_NAME}.lnk`);
+    const keepDeleted = !force && last.exe && !fs.existsSync(lnk) && last.exe === process.execPath;
+    if (keepDeleted) { fs.writeFileSync(rec, JSON.stringify({ ...last, v: ICON_V })); return false; }
     const ok = shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', {
-      target: process.execPath, cwd: path.dirname(process.execPath), icon: process.execPath, iconIndex: 0,
+      target: process.execPath, cwd: path.dirname(process.execPath), icon: fs.existsSync(ico) ? ico : process.execPath, iconIndex: 0,
       description: `${APP_NAME} — League of Legends yardımcısı`, appUserModelId: 'com.hmc.lolhud'
     });
-    fs.writeFileSync(rec, JSON.stringify({ exe: process.execPath, at: Date.now() }));
+    fs.writeFileSync(rec, JSON.stringify({ exe: process.execPath, v: ICON_V, at: Date.now() }));
     log(ok ? `Masaüstü kısayolu oluşturuldu: ${lnk}` : 'Masaüstü kısayolu oluşturulamadı');
     return ok;
   } catch (e) { log('Kısayol hatası: ' + e.message); return false; }
@@ -597,12 +605,16 @@ function openAppWindow(tab) {
     return;
   }
   appWin = new BrowserWindow({
-    width: 1400, height: 820, minWidth: 1100, minHeight: 600,
+    width: 1400, height: 820, minWidth: 1100, minHeight: 600, frame: false, show: false,
     backgroundColor: '#1b222c', title: APP_NAME, autoHideMenuBar: true,
-    icon: path.join(__dirname, 'assets', 'icon.png'),
+    icon: path.join(__dirname, 'assets', 'app-icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   appWin.loadFile(path.join(__dirname, 'src', 'app.html'), { query: { tab } });
+  appWin.once('ready-to-show', () => { if (appWin) { appWin.show(); appWin.focus(); } });
+  const ws = () => appWin && appWin.webContents.send('win:state', { max: appWin.isMaximized() });
+  appWin.on('maximize', ws);
+  appWin.on('unmaximize', ws);
   appWin.on('closed', () => { appWin = null; });
 }
 
@@ -886,6 +898,15 @@ function mockChampSelect() {
   });
 }
 
+// kendi başlık çubuğundaki tuşlar
+ipcMain.on('win:cmd', (e, cmd) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w) return;
+  if (cmd === 'min') w.minimize();
+  else if (cmd === 'max') { if (w.isMaximized()) w.unmaximize(); else w.maximize(); }
+  else if (cmd === 'close') w.close(); // uygulama tepside çalışmaya devam eder
+});
+
 ipcMain.on('app:ready', () => {
   if (!appWin) return;
   appWin.webContents.send('emblems', emblemMap);
@@ -921,34 +942,81 @@ ipcMain.handle('cfg:set', (_e, a) => {
   return true;
 });
 
+// ---------- hesaplar (profil ekranındaki "Hesap ekle") ----------
+const ACC_FILE = () => path.join(app.getPath('userData'), 'hesaplar.json');
+const accKey = (a) => `${a.name}#${a.tag}`.toLowerCase();
+function loadAccounts() {
+  try { const d = JSON.parse(fs.readFileSync(ACC_FILE(), 'utf8')); return { list: d.list || [], main: d.main || '' }; } catch (_) { return { list: [], main: '' }; }
+}
+function saveAccounts(d) { try { fs.writeFileSync(ACC_FILE(), JSON.stringify(d, null, 2)); } catch (e) { log('Hesaplar kaydedilemedi: ' + e.message); } }
+function addAccount(a, makeMain) {
+  const d = loadAccounts();
+  const acc = { name: String(a.name).trim(), tag: String(a.tag).trim().replace(/^#/, ''), region: String(a.region || config.platform || 'tr1').toLowerCase() };
+  if (!acc.name || !acc.tag) return d;
+  const i = d.list.findIndex((x) => accKey(x) === accKey(acc));
+  if (i >= 0) d.list[i] = { ...d.list[i], ...acc }; else d.list.push(acc);
+  if (makeMain || !d.main) d.main = accKey(acc);
+  saveAccounts(d);
+  return d;
+}
+ipcMain.handle('accounts:list', () => loadAccounts());
+ipcMain.handle('accounts:add', (_e, a) => addAccount(a || {}, false));
+ipcMain.handle('accounts:remove', (_e, key) => {
+  const d = loadAccounts();
+  d.list = d.list.filter((x) => accKey(x) !== String(key).toLowerCase());
+  if (d.main === String(key).toLowerCase()) d.main = d.list[0] ? accKey(d.list[0]) : '';
+  saveAccounts(d);
+  return d;
+});
+ipcMain.handle('accounts:main', (_e, key) => { const d = loadAccounts(); d.main = String(key).toLowerCase(); saveAccounts(d); return d; });
+
+// Profil: LoL istemcisi açıksa istemciden, kapalıysa u.gg'den (API anahtarı gerekmez)
 ipcMain.handle('profile:search', async (_e, q) => {
   try {
-    let who = null;
-    const text = String(q || '').trim();
     if (MOCK) {
       const sc = JSON.parse(fs.readFileSync(path.join(__dirname, 'mock', 'scout.json'), 'utf8'));
-      const key = text || 'HMC#TR1';
+      const key = (typeof q === 'object' && q ? `${q.name}#${q.tag}` : String(q || '').trim()) || 'HMC#TR1';
       const st = sc[key] || sc['HMC#TR1'];
       const [name, tag] = key.split('#');
-      return buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches: st.matches }, staticData);
+      return { ...buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches: st.matches }, staticData), source: 'örnek veri', accounts: loadAccounts() };
     }
-    const pv = await chooseProvider();
-    if (!pv) return { noLcu: true, error: 'LoL açılınca kendi profilin burada görünür. Bu arada üstteki kutuya İsim#TAG yazıp başka oyuncuları da arayabilirsin (yedek Riot API anahtarı varsa).' };
-    if (!text) {
-      if (pv !== lcuProv) return { noLcu: true, error: 'LoL açılınca kendi profilin burada görünür. İsim#TAG yazarak başka oyuncuları arayabilirsin.' };
-      const me = await lcuProv.me();
-      if (!me || !me.puuid) return { error: 'Hesap bilgisi alınamadı.' };
-      who = { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' };
-    } else {
-      const i = text.lastIndexOf('#');
-      if (i < 1) return { error: 'İsmi etiketiyle birlikte yaz: İsim#TAG (örnek: HMC#TR1).' };
-      who = { name: text.slice(0, i).trim(), tag: text.slice(i + 1).trim() };
+    let who = null;
+    if (q && typeof q === 'object') who = { name: q.name, tag: q.tag, region: q.region };
+    else {
+      const text = String(q || '').trim();
+      if (text) {
+        const i = text.lastIndexOf('#');
+        if (i < 1) return { error: 'İsmi etiketiyle birlikte yaz: İsim#TAG (örnek: HMC#TR1).', accounts: loadAccounts() };
+        who = { name: text.slice(0, i).trim(), tag: text.slice(i + 1).trim(), region: config.platform };
+      }
     }
-    const d = await fetchProfile(pv, who, 20);
-    return buildProfile(d, staticData);
+    await checkLcu(true);
+    // Varsayılan: istemcideki hesap; istemci kapalıysa ana kayıtlı hesap
+    if (!who) {
+      if (lcuOk) {
+        const me = await lcuProv.me();
+        if (me && me.puuid) {
+          const accs = addAccount({ name: me.gameName || me.displayName, tag: me.tagLine, region: config.platform }, !loadAccounts().main);
+          const d = await fetchProfile(lcuProv, { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' }, 20);
+          return { ...buildProfile(d, staticData), source: 'LoL istemcisi', accounts: accs, mine: true };
+        }
+      }
+      const accs = loadAccounts();
+      const main = accs.list.find((x) => accKey(x) === accs.main) || accs.list[0];
+      if (!main) return { needAccount: true, accounts: accs };
+      who = main;
+    }
+    let d = null;
+    let source = '';
+    if (lcuOk && String(who.region || config.platform).toLowerCase() === String(config.platform).toLowerCase()) {
+      try { d = await fetchProfile(lcuProv, { name: who.name, tag: who.tag }, 20); source = 'LoL istemcisi'; } catch (e) { log('İstemciden profil alınamadı: ' + e.message); }
+      if (d && d.error) d = null;
+    }
+    if (!d) { d = await fetchUggProfile(who.name, who.tag, who.region || config.platform, 20); source = 'u.gg'; }
+    return { ...buildProfile(d, staticData), source, accounts: loadAccounts(), region: who.region || config.platform };
   } catch (e) {
     log(`Profil hatası: ${e.message}`);
-    return { error: 'Profil alınamadı. LoL istemcisinin açık olduğundan emin ol.' };
+    return { error: e.notFound ? e.message : 'Profil alınamadı. İnternet bağlantını kontrol et.', accounts: loadAccounts() };
   }
 });
 
@@ -1015,9 +1083,10 @@ if (!app.requestSingleInstanceLock()) {
     runes.load(config.dil).then(() => { pushSoon(); sendRuneMeta(); }).catch(() => {});
     frames.load(app.getPath('userData')).then((m) => { frameMap = m; if (win) win.webContents.send('frames', m); if (appWin) appWin.webContents.send('frames', m); });
     tick();
-    hideSplash();
-    // Açılışta uygulama penceresi profil ekranıyla gelir (Windows açılınca başlarken tepside sessiz kalır)
-    if (!MOCK && !process.argv.includes('--baslangic') && config.acilistaPencere !== false) openAppWindow(csState.active ? 'secim' : 'profil');
+    // Açılışta uygulama penceresi profil ekranıyla gelir; logo animasyonu bitip kaybolduktan sonra açılır.
+    // (Windows açılınca başlarken tepside sessiz kalır)
+    const openMain = () => { if (!MOCK && !process.argv.includes('--baslangic') && config.acilistaPencere !== false) openAppWindow(csState.active ? 'secim' : 'profil'); };
+    hideSplash(false, openMain);
     if (MOCK_CS) { mockChampSelect(); openAppWindow('secim'); }
     else if (MOCK) setVisible(true);
     else if (!process.argv.includes('--baslangic')) notify('çalışıyor', `${config.kisayollar.hudAcKapat}: HUD aç/kapat · ${config.kisayollar.sonrakiSayfa}: sayfa değiştir.`);

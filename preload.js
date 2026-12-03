@@ -11,6 +11,14 @@ contextBridge.exposeInMainWorld('hud', {
   onTab: (cb) => ipcRenderer.on('app:tab', (_e, t) => cb(t)),
   appReady: () => ipcRenderer.send('app:ready'),
   searchProfile: (q) => ipcRenderer.invoke('profile:search', q),
+  accounts: {
+    list: () => ipcRenderer.invoke('accounts:list'),
+    add: (a) => ipcRenderer.invoke('accounts:add', a),
+    remove: (k) => ipcRenderer.invoke('accounts:remove', k),
+    main: (k) => ipcRenderer.invoke('accounts:main', k)
+  },
+  win: (cmd) => ipcRenderer.send('win:cmd', cmd),
+  onWinState: (cb) => ipcRenderer.on('win:state', (_e, s) => cb(s)),
   onRuneMeta: (cb) => ipcRenderer.on('app:runemeta', (_e, m) => cb(m)),
   applyRunes: (a) => ipcRenderer.invoke('runes:apply', a),
   applyItems: () => ipcRenderer.invoke('items:apply'),
