@@ -278,14 +278,6 @@ async function loadChampRanks(p) {
   p.champRanks = r || {};
   if (prof === p) renderApp();
 }
-// ---- profil simgesi: LoL'ün kendi rank çerçevesi (kanatlar) ----
-const WING_TIERS = ['iron', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'challenger'];
-const WING = (t) => `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/wings/wings_${t}.png`;
-function wingIcon(icon, name, tier, cls) {
-  const t = WING_TIERS.includes(tier) ? tier : '';
-  return `<div class="pr-ic ${t ? 'fr fr-' + t : ''} ${cls || ''}">${img(icon, name)}${t ? `<img class="pr-wing" src="${WING(t)}" alt="">` : ''}`;
-}
-function prIcon(p) { return `${wingIcon(p.icon, p.name, p.solo && p.solo.tier, '')}${p.level ? `<span>${p.level}</span>` : ''}</div>`; }
 // ---- aranan oyuncunun canlı maçı ----
 async function loadLive(p) {
   if (!p || !p.name || !window.hud.liveGame) return;
@@ -707,7 +699,7 @@ function renderProfile() {
   const bgCol = TIER_BG[bgTier];
   return `<div class="pr-wrap" ${bgCol ? `style="--pc:${bgCol}"` : ''}>${accBar(cur)}<div class="pr">
     <div class="pr-head">
-      ${prIcon(p)}
+      <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
       <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}${p.live ? `<button class="live-chip" data-watch="1" ${p.liveBusy ? 'disabled' : ''} data-tip="${esc(p.live.queue)} · yaklaşık ${Math.floor((p.live.secs || 0) / 60)}. dakika. Tıkla: maçı Canlı maç ekranında aç"><i></i>${p.liveBusy ? 'AÇILIYOR…' : 'CANLI MAÇTA'}</button>${p.liveErr ? `<span class="upd err">${esc(p.liveErr)}</span>` : ''}` : ''}${p.stale ? '<span class="upd"><span class="dot"></span>güncelleniyor</span>' : p.staleErr ? '<span class="upd err">güncellenemedi · eski veri</span>' : ''}</h1><div class="pr-tags">${tags}</div></div>
       ${favPanel(p)}
     </div>
@@ -1297,4 +1289,3 @@ document.addEventListener('scroll', () => { if (tipFor) placeTip(); }, true);
 
 view.addEventListener('change', (e) => { if (e.target.id === 'mrank') { metaRank = e.target.value; meta = null; loadMeta(); } });
 view.addEventListener('input', (e) => { if (e.target.id === 'mq') { metaQ = e.target.value; renderApp(); const q = document.getElementById('mq'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
-document.addEventListener('error', (e) => { const t = e.target; if (t && t.classList && t.classList.contains('pr-wing')) t.remove(); }, true);

@@ -935,10 +935,3 @@ body.no-fx .live-chip i { animation: none; }
 .vs-i img, .vs-i .ph { width: 30px !important; height: 30px !important; border-radius: 4px; border: 1px solid #364252; flex: none; }
 .vs-i b { display: block; font-size: 12.5px; line-height: 1.2; } .vs-i small { color: var(--muted); font-size: 11px; }
 .rn-tab.vs { border-color: rgba(229, 37, 42, 0.5); } .rn-tab.vs b { color: #ff9a9a; }
-
-/* ---- profil simgesi: rank kanatları ---- */
-.pr-ic.fr { margin: 20px 38px 22px 34px; }
-.pr-ic.fr img:not(.pr-wing), .pr-ic.fr .ph { width: 56px; height: 56px; border-radius: 50%; border: 0; display: block; }
-.pr-ic.fr-diamond { margin-top: 30px; } .pr-ic.fr-master { margin-top: 44px; } .pr-ic.fr-grandmaster { margin-top: 54px; } .pr-ic.fr-challenger { margin-top: 66px; }
-.pr-wing { position: absolute; width: 180px !important; height: auto !important; max-width: none; left: -62px; top: -110px; border: 0 !important; border-radius: 0 !important; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)); }
-.pr-ic.fr > span { right: auto; left: 50%; transform: translateX(-50%); bottom: -16px; z-index: 2; }

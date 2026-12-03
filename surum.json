@@ -1,8 +1,8 @@
 {
-  "version": "1.16.1",
+  "version": "1.16.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.16.1.asar",
-  "size": 753098,
-  "sha256": "98ced9f30204917559bcd67687dd43167aa1c70c11df980e81750e988eca2dfe",
-  "notes": "Terfi animasyonu kaldırıldı"
+  "asar": "guncelleme/app-1.16.2.asar",
+  "size": 751570,
+  "sha256": "daf25b2b852efe7f93d69513015ac5357714615d36aee03fba3ea04501fedb44",
+  "notes": "Profil simgesindeki rank çerçevesi kaldırıldı"
 }
