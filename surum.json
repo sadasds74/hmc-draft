@@ -1,8 +1,8 @@
 {
-  "version": "1.10.1",
+  "version": "1.10.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.10.1.asar",
-  "size": 680523,
-  "sha256": "787723b470bee62c7fc7954e3010dffaf6a74809939e183fbec6718bd49f2095",
-  "notes": "Maç geçmişi satırında eşyalar ayrı sütunda, boşluk kalmadı."
+  "asar": "guncelleme/app-1.10.2.asar",
+  "size": 684255,
+  "sha256": "5b099bdccdd645875a095f873686685e168fda9554aa5a2be8f80ef879caf51e",
+  "notes": "Maç geçmişinde lobi ortalaması; eşyalar KDA'nın altında."
 }

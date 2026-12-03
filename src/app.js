@@ -261,6 +261,26 @@ async function loadChampRanks(p) {
   p.champRanks = r || {};
   if (prof === p) renderApp();
 }
+// ---- maç geçmişi: lobi ortalaması (arka planda, 8'erli) ----
+function lobbyCell(p, g) {
+  const x = p.lobby && p.lobby[g.id];
+  if (x === undefined) return g.ver ? '<span class="lb-l">Lobi ort.</span><span class="muted lb-w">…</span>' : '';
+  if (!x) return '';
+  return `<span class="lb-l">Lobi ort.</span><span class="lb-v" title="Bu maçtaki ${x.n} oyuncunun şu anki Tekli/Çiftli rank ortalaması: ${esc(x.text)}">${miniEmblem(x.tier)}<b class="tier-${esc(x.tier)}">${esc(x.div || '')}</b></span>`;
+}
+let lobbyBusy = false;
+async function loadLobby(p) {
+  if (!p || !p.name || !window.hud.lobby || lobbyBusy) return;
+  p.lobby = p.lobby || {};
+  const todo = p.recent.filter((g) => g.ver && !g.remake && p.lobby[g.id] === undefined).slice(0, 8);
+  if (!todo.length) return;
+  lobbyBusy = true;
+  let r = {};
+  try { r = await window.hud.lobby({ name: p.name, tag: p.tag, region: curRegion(p), games: todo.map((g) => ({ id: g.id, ver: g.ver })) }); } catch (_) {}
+  lobbyBusy = false;
+  for (const g of todo) p.lobby[g.id] = r && r[g.id] !== undefined ? r[g.id] : null;
+  if (prof === p) { renderApp(); setTimeout(() => loadLobby(p), 300); }
+}
 async function loadMmr(p) {
   if (!p || !p.name || !window.hud.mmr) return;
   const games = (p.recent || []).filter((g) => g.qid === 420 && !g.remake).map((g) => ({ id: g.id, ver: g.ver, lp: g.lp, win: g.win }));
@@ -570,10 +590,10 @@ function renderProfile() {
       <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}</b>${g.lp != null ? `<span class="lp ${g.lp > 0 ? 'up' : 'down'}"><svg viewBox="0 0 10 10"><path d="${g.lp > 0 ? 'M5 2 9 8H1z' : 'M5 8 1 2h8z'}"/></svg>${g.lp > 0 ? '+' : '−'}${Math.abs(g.lp)}<small>LP</small></span>` : ''}<span>${esc(g.queue)}</span><span class="muted">${esc(g.dur)}</span></div>
       <div class="pg-c">${img(g.icon, g.champ, 'tic')}${g.spells && g.spells.length ? `<span class="pg-sp">${g.spells.map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>` : ''}</div>
       <div class="pg-ch"><b>${esc(g.champ)}</b><span class="muted pg-role">${g.roleCode ? roleIcon(g.roleCode) : ''}${esc(g.role)}</span></div>
-      <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA${g.kp != null ? ` · %${g.kp} KP` : ''}</span></div>
+      <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA${g.kp != null ? ` · %${g.kp} KP` : ''}</span>${g.items && g.items.length ? `<div class="pg-it">${itemsRow(g.items)}</div>` : ''}</div>
       <div class="pg-cs"><b>${g.cs} CS</b><span class="muted">${g.csm}/dk</span></div>
-      <div class="pg-it">${g.items && g.items.length ? itemsRow(g.items) : ''}</div>
       <div class="pg-tm">${g.teams && g.teams.length ? g.teams.map((t) => `<div class="tcol">${t.players.map(tline).join('')}</div>`).join('') : ''}</div>
+      <div class="pg-lb">${lobbyCell(p, g)}</div>
       <div class="pg-t"><span class="ago"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.6"/></svg>${esc(g.ago)} önce</span>${g.end ? `<small class="when">${fmtWhen(g.end)}</small>` : ''}<i class="pg-arr">${open ? '▲' : '▼'}</i></div>
     </div>${open ? detail(g) : ''}</div>`;
   }).join('');
@@ -665,6 +685,7 @@ async function loadMore() {
     const seen = new Set(prof.recent.map((g) => g.id));
     prof.recent.push(...(r.recent || []).filter((g) => !seen.has(g.id)));
     prof.more = r.more || null;
+    setTimeout(() => loadLobby(prof), 200);
   }
   renderApp();
   setTimeout(checkMore, 50);
@@ -695,6 +716,7 @@ async function search(q, fromBack) {
     countUp(view.querySelector('.sr-in b.wr'), prof.wr || 0, 800, '%');
     loadMmr(prof);
     loadChampRanks(prof);
+    setTimeout(() => loadLobby(prof), 1500);
   }
 }
 

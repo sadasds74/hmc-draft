@@ -1111,6 +1111,25 @@ ipcMain.handle('profile:champRanks', async (_e, a) => {
 
 // Tahmini MMR: LP kazanç/kayıp farkı + son dereceli maçların lobi ortalaması (u.gg maç detayından)
 const mmrCache = new Map();
+// Bir maçtaki oyuncuların (şu anki) Tekli/Çiftli rank puanları; u.gg maç detayından, önbellekli
+const lc0 = (x) => String(x || '').toLowerCase();
+async function lobbyOf(region, g, name, tag) {
+  const k = `${region}:${g.id}`;
+  let v = mmrCache.get(k);
+  if (v) return v;
+  const t = await fetchUggMatch(g.id, g.ver, region, name, tag).catch(() => null);
+  if (!t) return null;
+  v = [];
+  for (const team of t) for (const p of team.players) {
+    if (p.rank && !p.rank.flex) v.push({ sc: mmr.score({ tier: p.rank.tier, division: p.rank.division, lp: p.rank.lp }), me: lc0(p.name) === lc0(name) && lc0(p.tag) === lc0(tag) });
+  }
+  mmrCache.set(k, v);
+  return v;
+}
+async function pool(items, n, fn) {
+  const q = items.slice();
+  await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { while (q.length) { const it = q.shift(); try { await fn(it); } catch (_) {} } }));
+}
 ipcMain.handle('profile:mmr', async (_e, a) => {
   try {
     if (!a) return null;
@@ -1119,25 +1138,30 @@ ipcMain.handle('profile:mmr', async (_e, a) => {
       const lob = Array.from({ length: 45 }, (_, i) => mmr.score({ tier: 'EMERALD', division: ['III', 'II', 'I', 'II'][i % 4], lp: (i * 17) % 90 }));
       return mmr.estimate(a.solo, games, lob);
     }
+    const region = a.region || config.platform;
     const lob = [];
-    const lc = (x) => String(x || '').toLowerCase();
-    const withVer = games.filter((g) => g.ver).slice(0, 6);
-    await Promise.all(withVer.map(async (g) => {
-      const k = `${a.region}:${g.id}`;
-      let sc = mmrCache.get(k);
-      if (!sc) {
-        const t = await fetchUggMatch(g.id, g.ver, a.region || config.platform, a.name, a.tag).catch(() => null);
-        sc = [];
-        for (const team of t || []) for (const p of team.players) {
-          if (lc(p.name) === lc(a.name) && lc(p.tag) === lc(a.tag)) continue;
-          if (p.rank && !p.rank.flex) sc.push(mmr.score({ tier: p.rank.tier, division: p.rank.division, lp: p.rank.lp }));
-        }
-        if (t) mmrCache.set(k, sc);
-      }
-      lob.push(...sc);
-    }));
+    await pool(games.filter((g) => g.ver).slice(0, 6), 4, async (g) => { const v = await lobbyOf(region, g, a.name, a.tag); if (v) lob.push(...v.filter((x) => !x.me).map((x) => x.sc)); });
     return mmr.estimate(a.solo, games, lob);
   } catch (e) { log('MMR tahmini: ' + e.message); return null; }
+});
+// Maç geçmişi: her maçın lobi ortalaması (10 oyuncunun şu anki Tekli/Çiftli rankı)
+ipcMain.handle('profile:lobby', async (_e, a) => {
+  const out = {};
+  try {
+    if (!a) return out;
+    const games = (a.games || []).slice(0, 12);
+    if (MOCK) {
+      games.forEach((g, i) => { out[g.id] = { ...mmr.fromScore(2050 + ((i * 137) % 600)), n: 9 + (i % 2) }; });
+      return out;
+    }
+    const region = a.region || config.platform;
+    await pool(games.filter((g) => g.ver), 4, async (g) => {
+      const v = await lobbyOf(region, g, a.name, a.tag);
+      if (v && v.length >= 4) { const avg = v.reduce((x, y) => x + y.sc, 0) / v.length; out[g.id] = { ...mmr.fromScore(avg), n: v.length }; }
+      else out[g.id] = null;
+    });
+  } catch (e) { log('Lobi ortalaması: ' + e.message); }
+  return out;
 });
 
 // Profil: LoL istemcisi açıksa istemciden, kapalıysa u.gg'den (API anahtarı gerekmez)
