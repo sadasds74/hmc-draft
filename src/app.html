@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com https://raw.communitydragon.org; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>HMC Draft</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-page="app">
+  <div id="app">
+    <header class="a-top">
+      <div class="brand" id="brand"></div>
+      <nav class="a-tabs">
+        <button data-tab="secim" class="a-tab">Şampiyon seçimi</button>
+        <button data-tab="profil" class="a-tab">Profil</button>
+      </nav>
+      <form id="search" class="a-search">
+        <input id="q" placeholder="Oyuncu ara: İsim#TAG" autocomplete="off" spellcheck="false">
+        <button type="submit">Ara</button>
+        <button type="button" id="me">Ben</button>
+      </form>
+    </header>
+    <main id="view"></main>
+  </div>
+  <script src="renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

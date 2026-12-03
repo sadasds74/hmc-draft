@@ -1,0 +1,46 @@
+{
+  "name": "hmc-draft",
+  "productName": "HMC Draft",
+  "version": "1.0.0",
+  "description": "League of Legends için Porofessor benzeri yardımcı: rank, son maçlar, u.gg rünleri, counter ve yasak önerisi",
+  "main": "main.js",
+  "author": "HMC",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "mock": "electron . --mock",
+    "dist": "electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "com.hmc.hmcdraft",
+    "productName": "HMC Draft",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "src/**",
+      "mock/**",
+      "assets/**"
+    ],
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false,
+      "icon": "assets/icon.ico"
+    },
+    "executableName": "HMC-Draft",
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "afterPack": "tools/afterPack.js"
+  },
+  "hmc": {
+    "repo": "sadasds74/hmc-draft"
+  },
+  "repository": "github:sadasds74/hmc-draft"
+}

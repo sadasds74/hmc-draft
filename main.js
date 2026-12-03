@@ -1,0 +1,1004 @@
+'use strict';
+// HMC LoL HUD — ana süreç
+// Maç içinde: herkesin rankı, son maçları ve takım analizi (kısayolla açılır).
+// Maç sonunda: skor tablosu, kendi istatistiklerin ve olaylar (otomatik açılır).
+
+const { app, BrowserWindow, globalShortcut, screen, ipcMain, Tray, Menu, nativeImage, shell, Notification, clipboard } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const live = require('./lib/live');
+const ddragon = require('./lib/ddragon');
+const RiotApi = require('./lib/riot');
+const Scout = require('./lib/scout');
+const { buildModel, playerKey } = require('./lib/model');
+const { buildScout } = require('./lib/scoutModel');
+const { fetchProfile, buildProfile } = require('./lib/profile');
+const { Lcu, LcuProvider, RiotProvider } = require('./lib/lcu');
+const log = require('./lib/log');
+const emblems = require('./lib/emblems');
+const frames = require('./lib/frames');
+const Runes = require('./lib/runes');
+const { Updater } = require('./lib/updater');
+const PKG = require('./package.json');
+const APP_NAME = PKG.productName;
+let updater = null;
+let updateInfo = null;
+let emblemMap = {};
+let frameMap = {};
+
+const MOCK = process.argv.includes('--mock') || process.argv.includes('--mock-son') || process.argv.includes('--mock-secim');
+const MOCK_END = process.argv.includes('--mock-son');
+const MOCK_CS = process.argv.includes('--mock-secim');
+const PAGES = {
+  oyun: ['oyuncular', 'takim'],
+  son: ['skor', 'oyuncular', 'takim', 'ben', 'olaylar']
+};
+
+const DEFAULT_CONFIG = {
+  kisayollar: {
+    hudAcKapat: 'F7',
+    sonrakiSayfa: 'F8',
+    oncekiSayfa: 'Shift+F8',
+    ayarlariYenile: 'Ctrl+Shift+F7'
+  },
+  riotApiKey: '',
+  lolKlasoru: '',
+  platform: 'tr1',
+  bolge: 'europe',
+  sonMacSayisi: 20,
+  secimdeAc: true,
+  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true,
+  dil: 'tr_TR',
+  olcek: 1,
+  ustBosluk: 60,
+  oyunBaslayincaAc: false,
+  macSonuOtomatikAc: true,
+  yuklemeEkranindaBaslat: true,
+  yenilemeMs: 1000,
+  gizliykenBellekBosalt: true,
+  donanimHizlandirma: false,
+  apiLimit: { saniye: 20, ikiDakika: 100 }
+};
+
+// ---------- ayarlar ----------
+function configDir() {
+  if (process.env.PORTABLE_EXECUTABLE_DIR) return process.env.PORTABLE_EXECUTABLE_DIR;
+  if (app.isPackaged) return path.dirname(process.execPath);
+  return __dirname;
+}
+const CONFIG_PATH = path.join(configDir(), 'config.json');
+
+function readUserConfig() {
+  return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8').replace(/^﻿/, ''));
+}
+
+function loadConfig() {
+  let user = {};
+  try {
+    user = readUserConfig();
+  } catch (e) {
+    if (e.code === 'ENOENT') {
+      try { fs.writeFileSync(CONFIG_PATH, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf8'); } catch (_) {}
+    } else {
+      notify('config.json okunamadı', 'Dosyada yazım hatası var, varsayılan ayarlar kullanılıyor.');
+    }
+  }
+  return {
+    ...DEFAULT_CONFIG,
+    ...user,
+    kisayollar: { ...DEFAULT_CONFIG.kisayollar, ...(user.kisayollar || {}) },
+    apiLimit: { ...DEFAULT_CONFIG.apiLimit, ...(user.apiLimit || {}) }
+  };
+}
+
+function saveConfigKey(k, v) {
+  let user;
+  try { user = readUserConfig(); } catch (_) { user = { ...DEFAULT_CONFIG }; }
+  user[k] = v;
+  config[k] = v;
+  try { fs.writeFileSync(CONFIG_PATH, JSON.stringify(user, null, 2), 'utf8'); } catch (e) { log('config.json yazılamadı: ' + e.message); }
+}
+
+function saveKey(key) {
+  let user;
+  try { user = readUserConfig(); } catch (_) { user = { ...DEFAULT_CONFIG }; }
+  user.riotApiKey = key;
+  fs.writeFileSync(CONFIG_PATH, JSON.stringify(user, null, 2), 'utf8');
+}
+
+// ---------- durum ----------
+let config = DEFAULT_CONFIG;
+let win = null;
+let tray = null;
+let visible = false;
+let mode = 'bekleniyor'; // bekleniyor | yukleniyor | oyunda | macsonu
+const pageIdx = { oyun: 0, son: 0 };
+let staticData = null;
+let api = null;
+let scout = null;
+let lcu = null;
+let lcuProv = null;
+let provider = null;
+let lcuOk = false;
+let lastLcuCheck = 0;
+let roster = null;
+let sig = null;
+let liveData = null; // son canlı veri (maç sonu özeti için de tutulur)
+let meInfo = { riotId: '', puuid: '' };
+let lastSpectator = 0;
+let pushTimer = null;
+let appWin = null;
+let csScout = null;
+let csState = { active: false };
+let csSig = null;
+let csAutoOpened = false;
+let csPositions = {};
+let queueName = '';
+let csTimer = null;
+let runes = null;
+let csRunes = { key: '', pages: [], build: null, loading: false };
+const csMatch = new Map(); // "benimŞampiyon:rol" → eşleşme haritası | 'yukleniyor' | null
+let csBans = { key: '', list: null, loading: false };
+let csAuto = { key: '', status: null };
+const csCounters = new Map(); // "rakipKey:rol" → {list} | 'yukleniyor' | null
+let lastRunePages = [];
+let lastRuneChamp = null;
+
+const ME_FILE = () => path.join(app.getPath('userData'), 'ben.json');
+function loadMe() { try { meInfo = JSON.parse(fs.readFileSync(ME_FILE(), 'utf8')); } catch (_) {} }
+function saveMe() { try { fs.writeFileSync(ME_FILE(), JSON.stringify(meInfo)); } catch (_) {} }
+
+function notify(title, body) {
+  try { if (Notification.isSupported()) new Notification({ title: `${APP_NAME} — ${title}`, body }).show(); } catch (_) {}
+}
+
+// ---------- pencere ----------
+function createWindow() {
+  // Pencere sadece HUD'un kapladığı alan kadar (tam ekran değil): daha az bellek
+  const d = screen.getPrimaryDisplay().bounds;
+  const zoom = Number(config.olcek) || 1;
+  const width = Math.min(d.width, Math.ceil(1540 * zoom));
+  win = new BrowserWindow({
+    x: d.x + Math.round((d.width - width) / 2), y: d.y, width, height: d.height,
+    transparent: true,
+    backgroundColor: '#00000000',
+    frame: false,
+    resizable: false,
+    movable: false,
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: false
+    }
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setIgnoreMouseEvents(true);
+  win.setVisibleOnAllWorkspaces(true);
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+  win.webContents.on('did-finish-load', () => {
+    if (!win) return;
+    win.webContents.setZoomFactor(Number(config.olcek) || 1);
+    win.webContents.send('emblems', emblemMap);
+    win.webContents.send('frames', frameMap);
+    push();
+    revealWindow();
+  });
+  win.on('closed', () => { win = null; });
+}
+
+// HUD kapalıyken pencere tamamen kapatılır (bellek boşalır), açılınca yeniden oluşturulur.
+function setVisible(v) {
+  visible = v;
+  if (v) {
+    if (!win) createWindow();
+    else { revealWindow(); push(); }
+  } else if (win) {
+    if (config.gizliykenBellekBosalt) { win.destroy(); win = null; } else win.hide();
+  }
+  updateTray();
+}
+
+function revealWindow() {
+  if (!win || !visible) return;
+  win.showInactive();
+  win.setAlwaysOnTop(true, 'screen-saver');
+}
+
+const pageSet = () => (mode === 'macsonu' ? 'son' : 'oyun');
+
+function push() {
+  if (!win || !visible) return;
+  const set = pageSet();
+  const pages = PAGES[set];
+  const page = pages[pageIdx[set] % pages.length];
+  let players = null;
+  if (roster) players = buildScout(roster, scout, staticData, { enabled: MOCK || lcuOk || !!(api && api.enabled) });
+  if (players && liveData) attachRunes(players);
+  let post = null;
+  if (mode === 'macsonu' && liveData) post = buildModel(liveData, staticData, {});
+  win.webContents.send('state', {
+    mode,
+    page,
+    pages,
+    players,
+    post,
+    clock: liveData && mode === 'oyunda' ? fmtClock(liveData.gameData.gameTime) : (post ? post.time : ''),
+    mock: MOCK,
+    keys: config.kisayollar,
+    ustBosluk: config.ustBosluk,
+    keyOk: MOCK || lcuOk || !!(api && api.enabled),
+    source: MOCK ? 'örnek veri' : provider ? provider.name : '',
+    staticOk: !!staticData,
+    sonMacSayisi: config.sonMacSayisi,
+    queue: queueName
+  });
+}
+// Oyun içi kartlar: her oyuncunun ana rünü + ikincil ağacı (oyunun canlı verisinden)
+function attachRunes(players) {
+  const meta = runes && runes.meta;
+  const byKey = {};
+  for (const lp of liveData.allPlayers || []) byKey[playerKey(lp)] = lp.runes;
+  for (const t of players.teams || []) for (const p of t.players || []) {
+    const r = byKey[p.key];
+    if (!r || !r.keystone) continue;
+    const ks = meta && meta.perks[r.keystone.id];
+    const sub = meta && r.secondaryRuneTree && meta.styles[r.secondaryRuneTree.id];
+    p.rune = {
+      name: (ks && ks.name) || r.keystone.displayName || '', icon: ks ? ks.icon : null,
+      sub: sub ? sub.name : (r.secondaryRuneTree && r.secondaryRuneTree.displayName) || '', subIcon: sub ? sub.icon : null
+    };
+  }
+}
+function pushSoon() {
+  if (pushTimer) return;
+  pushTimer = setTimeout(() => { pushTimer = null; push(); }, 250);
+}
+const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// ---------- kısayollar ----------
+function registerHotkeys() {
+  globalShortcut.unregisterAll();
+  const failed = [];
+  const k = config.kisayollar;
+  const bind = (acc, fn, label) => {
+    if (!acc) return;
+    try { if (!globalShortcut.register(acc, fn)) failed.push(`${label} (${acc})`); } catch (_) { failed.push(`${label} (${acc} geçersiz)`); }
+  };
+  bind(k.hudAcKapat, () => setVisible(!visible), 'HUD aç/kapat');
+  bind(k.sonrakiSayfa, () => changePage(1), 'Sonraki sayfa');
+  bind(k.oncekiSayfa, () => changePage(-1), 'Önceki sayfa');
+  bind(k.ayarlariYenile, reloadConfig, 'Ayarları yenile');
+  if (failed.length) notify('Kısayol alınamadı', `Başka bir program kullanıyor olabilir: ${failed.join(', ')}. config.json'dan değiştirebilirsin.`);
+}
+
+function changePage(step) {
+  const set = pageSet();
+  const n = PAGES[set].length;
+  pageIdx[set] = (pageIdx[set] + step + n) % n;
+  if (!visible) setVisible(true); else push();
+}
+
+function applyApi() {
+  api = new RiotApi(config);
+  lcu = new Lcu(config);
+  lcuProv = new LcuProvider(lcu);
+  if (!runes) runes = new Runes(app.getPath('userData'), lcu);
+  runes.lcu = lcu;
+  if (!scout) scout = new Scout(app.getPath('userData'), pushSoon);
+  if (!csScout) csScout = new Scout(app.getPath('userData'), sendCSSoon, 'riot-cache-secim.json');
+}
+
+async function checkLcu(force) {
+  if (MOCK) return false;
+  if (!force && Date.now() - lastLcuCheck < 4000) return lcuOk;
+  lastLcuCheck = Date.now();
+  lcuOk = await lcu.available();
+  return lcuOk;
+}
+
+async function chooseProvider() {
+  if (await checkLcu(true)) return lcuProv;
+  if (api && api.enabled) return new RiotProvider(api, scout.cache, () => scout.save());
+  return null;
+}
+
+function reloadConfig() {
+  config = loadConfig();
+  applyApi();
+  registerHotkeys();
+  if (win) win.webContents.setZoomFactor(Number(config.olcek) || 1);
+  if (roster && sig && !MOCK) { const s = sig; scout.stop(); chooseProvider().then((pv) => { provider = pv; scout.start(s, roster, config.sonMacSayisi, pv); }); }
+  updateTray();
+  push();
+}
+
+function pasteKey() {
+  const text = String(clipboard.readText() || '').trim();
+  if (!/^RGAPI-[0-9a-f-]{36}$/i.test(text)) {
+    notify('Anahtar bulunamadı', 'Panoda "RGAPI-" ile başlayan bir anahtar yok. developer.riotgames.com sayfasından kopyalayıp tekrar dene.');
+    return;
+  }
+  try {
+    saveKey(text);
+    reloadConfig();
+    notify('Anahtar kaydedildi', 'Riot API anahtarı config.json dosyasına yazıldı.');
+  } catch (e) {
+    notify('Kaydedilemedi', `config.json yazılamadı: ${e.message}`);
+  }
+}
+
+// ---------- tepsi ----------
+function updateTray() {
+  if (!tray) return;
+  const k = config.kisayollar;
+  const st = { bekleniyor: 'maç bekleniyor', yukleniyor: 'maç yükleniyor', oyunda: 'maçta', macsonu: 'maç sonu' }[mode];
+  tray.setToolTip(`${APP_NAME} — ${st}\n${k.hudAcKapat}: aç/kapat · ${k.sonrakiSayfa}: sayfa`);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: visible ? 'HUD\'u gizle' : 'HUD\'u göster', click: () => setVisible(!visible) },
+    { label: 'Sonraki sayfa', click: () => changePage(1) },
+    { label: 'Şampiyon seçimi penceresi', click: () => openAppWindow('secim') },
+    { label: 'Profil ara', click: () => openAppWindow('profil') },
+    { type: 'separator' },
+    { label: 'Yedek: Riot API anahtarını panodan yapıştır', click: pasteKey },
+    { label: 'Yedek: Riot API anahtarı al (siteyi aç)', click: () => shell.openExternal('https://developer.riotgames.com/') },
+    { type: 'separator' },
+    ...(updateInfo ? [updateInfo.file
+      ? { label: `Güncelle ve yeniden başlat (${updateInfo.version})`, click: () => updater.install(() => app.quit()) }
+      : { label: `Yeni sürüm var (${updateInfo.version}) — indir`, click: () => shell.openExternal(updater.page) }] : []),
+    { label: 'Windows açılınca başlat', type: 'checkbox', checked: !!config.windowsIleBaslat, click: (it) => setAutoStart(it.checked) },
+    { label: 'Güncellemeleri otomatik denetle', type: 'checkbox', checked: config.otomatikGuncelle !== false, click: (it) => { saveConfigKey('otomatikGuncelle', it.checked); if (it.checked) checkUpdates(); } },
+    { label: `Sürüm ${app.getVersion()} — GitHub sayfası`, click: () => PKG.hmc && PKG.hmc.repo && shell.openExternal(`https://github.com/${PKG.hmc.repo}`) },
+    { type: 'separator' },
+    { label: 'Ayarları aç (config.json)', click: () => shell.openPath(CONFIG_PATH) },
+    { label: 'Günlük dosyasını aç', click: () => log.file() && shell.openPath(log.file()) },
+    { label: 'Ayarları yenile', click: reloadConfig },
+    { type: 'separator' },
+    { label: 'Çıkış', click: () => app.quit() }
+  ]));
+}
+
+// Arkaplansız açılış animasyonu (şeffaf, tıklanamaz, ~2,5 sn)
+function showSplash() {
+  if (config.acilisAnimasyonu === false || process.argv.includes('--baslangic')) return;
+  try {
+    const d = screen.getPrimaryDisplay().workArea;
+    const W = 320;
+    const H = 240;
+    const sp = new BrowserWindow({
+      width: W, height: H, x: Math.round(d.x + (d.width - W) / 2), y: Math.round(d.y + (d.height - H) / 2),
+      frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false, resizable: false, movable: false,
+      skipTaskbar: true, alwaysOnTop: true, focusable: false, show: false,
+      webPreferences: { contextIsolation: true, nodeIntegration: false }
+    });
+    sp.setIgnoreMouseEvents(true);
+    sp.loadFile(path.join(__dirname, 'src', 'splash.html'));
+    sp.once('ready-to-show', () => sp.showInactive());
+    splash = { win: sp, t0: Date.now() };
+    // güvenlik: bir şey takılırsa en fazla 12 sn sonra kapanır
+    setTimeout(() => hideSplash(true), 12000);
+  } catch (e) { log('Açılış animasyonu gösterilemedi: ' + e.message); }
+}
+// Uygulama hazır olunca logo kaybolur; çizim (~1,7 sn) bitmeden kapanmaz
+let splash = null;
+function hideSplash(now) {
+  if (!splash) return;
+  const sp = splash.win;
+  const wait = now ? 0 : Math.max(0, 1800 - (Date.now() - splash.t0));
+  splash = null;
+  setTimeout(() => {
+    if (sp.isDestroyed()) return;
+    sp.webContents.executeJavaScript("document.body.classList.add('bitti')").catch(() => {});
+    setTimeout(() => { if (!sp.isDestroyed()) sp.destroy(); }, 500);
+  }, wait);
+}
+
+// Windows açılınca başlat (taşınabilir exe'nin gerçek yolu kullanılır)
+function setAutoStart(on) {
+  saveConfigKey('windowsIleBaslat', !!on);
+  applyAutoStart();
+  updateTray();
+}
+function applyAutoStart() {
+  if (process.platform !== 'win32' || MOCK) return;
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  try { app.setLoginItemSettings({ openAtLogin: !!config.windowsIleBaslat, path: exe, args: ['--baslangic'] }); } catch (e) { log('Başlangıç ayarı yapılamadı: ' + e.message); }
+}
+
+// GitHub'dan güncelleme denetimi: açılıştan 20 sn sonra ve 6 saatte bir
+function checkUpdates() {
+  if (!updater || config.otomatikGuncelle === false) return;
+  updater.check().catch(() => {});
+}
+function startUpdater() {
+  if (MOCK || !PKG.hmc || !PKG.hmc.repo) return;
+  updater = new Updater(PKG.hmc.repo, app.getVersion(), (info) => {
+    updateInfo = info;
+    updateTray();
+    notify(`Yeni sürüm: ${info.version}`, info.file ? 'İndirildi. Tepsi menüsünden "Güncelle ve yeniden başlat" ile kurabilirsin.' : 'Tepsi menüsünden indirme sayfasını açabilirsin.');
+  });
+  setTimeout(checkUpdates, 20000);
+  setInterval(checkUpdates, 6 * 3600e3);
+}
+
+function createTray() {
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')).resize({ width: 16, height: 16, quality: 'best' });
+  tray = new Tray(icon);
+  tray.on('click', () => setVisible(!visible));
+  updateTray();
+}
+
+// ---------- oyuncu listesi ----------
+const sigOf = (r) => r.map((p) => String(p.key).toLowerCase()).sort().join('|');
+
+function rosterFromLive(data) {
+  const meKey = playerKey(data.activePlayer);
+  const me = data.allPlayers.find((p) => playerKey(p) === meKey);
+  const myTeam = me ? me.team : 'ORDER';
+  return data.allPlayers.map((p) => {
+    const c = staticData ? staticData.champFor(p) : null;
+    return {
+      key: playerKey(p),
+      name: p.riotIdGameName || String(p.summonerName || '').split('#')[0],
+      tag: p.riotIdTagLine || '',
+      team: p.team,
+      me: playerKey(p) === meKey,
+      enemy: p.team !== myTeam,
+      bot: !!p.isBot || !p.riotIdTagLine,
+      champId: c ? c.id : String(p.rawChampionName || '').replace(/^game_character_displayname_/i, '') || null,
+      champKey: c ? c.key : null,
+      champName: c ? c.name : p.championName
+    };
+  });
+}
+
+function rosterFromSpectator(g) {
+  const me = g.participants.find((x) => x.puuid === meInfo.puuid);
+  const myTeamId = me ? me.teamId : 100;
+  return g.participants.map((x) => {
+    const c = staticData ? staticData.champByKey(x.championId) : null;
+    const [name, tag] = String(x.riotId || '').split('#');
+    return {
+      key: x.riotId || x.puuid || String(x.championId),
+      name: name || '?',
+      tag: tag || '',
+      team: x.teamId === 100 ? 'ORDER' : 'CHAOS',
+      me: x.puuid === meInfo.puuid,
+      enemy: x.teamId !== myTeamId,
+      bot: !!x.bot || !x.puuid,
+      puuid: x.puuid,
+      champId: c ? c.id : null,
+      champKey: String(x.championId),
+      champName: c ? c.name : ''
+    };
+  });
+}
+
+function newGame(s, r, fromLive) {
+  sig = s;
+  roster = r;
+  mode = fromLive ? 'oyunda' : 'yukleniyor';
+  if (!fromLive) liveData = null;
+  pageIdx.oyun = 0;
+  pageIdx.son = 0;
+  if (MOCK) {
+    try { scout.players = JSON.parse(fs.readFileSync(path.join(__dirname, 'mock', 'scout.json'), 'utf8')); scout.sig = s; } catch (_) {}
+  } else {
+    scout.stop();
+    (async () => {
+      const pv = await chooseProvider();
+      if (sig !== s) return;
+      provider = pv;
+      // Canlı veriden gelen listede puuid yok: LoL istemcisinden şampiyona göre eşleştir
+      if (pv === lcuProv && r.some((p) => !p.puuid)) {
+        try {
+          const lr = await lcuProv.gameRoster(staticData);
+          if (lr) for (const p of r) {
+            const m = lr.find((q) => q.team === p.team && q.champKey && String(q.champKey) === String(p.champKey));
+            if (m && m.puuid) p.puuid = m.puuid;
+          }
+        } catch (_) {}
+      }
+      // şampiyon seçimindeki atanmış roller (autofill tespiti için)
+      for (const p of r) if (p.puuid && csPositions[p.puuid]) p.position = csPositions[p.puuid];
+      if (pv === lcuProv) lcuProv.queueName().then((q) => { if (sig === s) { queueName = q; pushSoon(); } });
+      if (sig !== s) return;
+      scout.start(s, r, config.sonMacSayisi, pv);
+      pushSoon();
+    })();
+  }
+  if (config.oyunBaslayincaAc) setVisible(true);
+  updateTray();
+}
+
+function enterPostgame() {
+  if (mode === 'macsonu') return;
+  if (!liveData) { mode = 'bekleniyor'; return; }
+  mode = 'macsonu';
+  pageIdx.son = 0;
+  if (config.macSonuOtomatikAc) setVisible(true);
+  updateTray();
+}
+
+function learnMe(data) {
+  if (!roster) return;
+  const me = roster.find((p) => p.me);
+  if (!me) return;
+  const st = scout.players[me.key];
+  if (st && st.puuid && (meInfo.puuid !== st.puuid || meInfo.riotId !== me.key)) {
+    meInfo = { riotId: me.key, puuid: st.puuid };
+    saveMe();
+  }
+}
+
+let pregameBusy = false;
+async function checkPregame() {
+  if (MOCK || pregameBusy || !config.yuklemeEkranindaBaslat) return;
+  pregameBusy = true;
+  try {
+    if (await checkLcu(false)) {
+      await checkChampSelect();
+      // LoL istemcisi açık: yükleme ekranında oyuncu listesini buradan al (anahtarsız)
+      const r = await lcuProv.gameRoster(staticData);
+      if (r && r.length) {
+        const s = sigOf(r);
+        if (s !== sig && mode !== 'oyunda') newGame(s, r, false);
+      } else if (mode === 'yukleniyor') {
+        mode = 'bekleniyor'; roster = null; sig = null; scout.stop();
+      }
+    } else if (api && api.enabled && meInfo.puuid && Date.now() - lastSpectator > 20000) {
+      lastSpectator = Date.now();
+      const g = await api.activeGame(meInfo.puuid);
+      if (g && Array.isArray(g.participants) && g.participants.length) {
+        const r = rosterFromSpectator(g);
+        const s = sigOf(r);
+        if (s !== sig) newGame(s, r, false);
+      } else if (mode === 'yukleniyor') {
+        mode = 'bekleniyor'; roster = null; sig = null; scout.stop();
+      }
+    }
+  } catch (_) { /* sessizce geç */ }
+  pregameBusy = false;
+}
+
+// ---------- uygulama penceresi (şampiyon seçimi + profil) ----------
+function openAppWindow(tab) {
+  if (appWin) {
+    if (appWin.isMinimized()) appWin.restore();
+    appWin.show();
+    appWin.focus();
+    appWin.webContents.send('app:tab', tab);
+    return;
+  }
+  appWin = new BrowserWindow({
+    width: 1400, height: 820, minWidth: 1100, minHeight: 600,
+    backgroundColor: '#1b222c', title: APP_NAME, autoHideMenuBar: true,
+    icon: path.join(__dirname, 'assets', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+  });
+  appWin.loadFile(path.join(__dirname, 'src', 'app.html'), { query: { tab } });
+  appWin.on('closed', () => { appWin = null; });
+}
+
+function sendCS() {
+  if (!appWin) return;
+  let state = { active: false, reason: lcuOk || MOCK ? '' : 'LoL istemcisi bulunamadı.' };
+  if (csState.active) {
+    state = { ...csState, players: buildScout(csState.roster, csScout, staticData, { enabled: true }), runes: buildRunes(), counters: buildCounters(), myPos: myPosition() };
+    delete state.roster;
+  }
+  appWin.webContents.send('app:cs', state);
+}
+// ---------- rün önerileri ----------
+const runeKey = (p) => `${p.champKey}:${p.position || ''}`;
+function meEntry() { return (csState.roster || []).find((p) => p.me) || null; }
+function myMatches() {
+  const me = meEntry();
+  const st = me && csScout && csScout.players ? csScout.players[me.key] : null;
+  return ((st && st.matches) || []).filter(Boolean);
+}
+const isAram = () => Number(csState.mapId) === 12;
+// Rolün: seçim ekranında atanan rol; kör seçimde son maçlarında en çok oynadığın rol
+function myPosition() {
+  if (isAram()) return '';
+  const me = meEntry();
+  const p = me ? String(me.position || '').toUpperCase() : '';
+  if (p && p !== 'NONE') return p;
+  const cnt = {};
+  for (const m of myMatches()) if (m.pos) cnt[m.pos] = (cnt[m.pos] || 0) + 1;
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1]).map((x) => x[0])[0] || '';
+}
+const champOf = (k) => (staticData ? staticData.champByKey(k) || staticData.champById(k) : null);
+const champLite = (k) => { const c = champOf(k); return { key: c ? c.key : String(k), champ: c ? c.name : String(k), icon: c && staticData ? staticData.champImg(c) : null }; };
+
+function buildRunes() {
+  if (config.runOnerileri === false || !runes) return null;
+  const me = meEntry();
+  const pos = myPosition();
+  const base = { pos, aram: isAram(), auto: config.otomatikAktar !== false, bans: buildBans() };
+  if (!me || !me.champKey) { lastRunePages = []; lastRuneChamp = null; return { ...base, champ: null }; }
+  const same = csRunes.key === runeKey(me);
+  const web = same ? csRunes.pages : [];
+  const mine = runes.personal(myMatches(), me.champKey, me.champId, web[0] ? web[0].perks.slice(6) : null);
+  const pages = [...web.slice(0, 1), ...(mine ? [mine] : []), ...web.slice(1)];
+  lastRunePages = pages;
+  lastRuneChamp = me;
+  const c = champOf(me.champKey) || champOf(me.champId);
+  const bd = same ? csRunes.build : null;
+  const item = (id) => ({ id, name: staticData && staticData.items[id] ? staticData.items[id].name : String(id), icon: staticData ? staticData.itemIcon(id) : null });
+  const build = bd ? {
+    start: bd.start.map(item), startWr: bd.startWr, core: bd.core.map(item), coreWr: bd.coreWr, coreN: bd.coreN,
+    opts: bd.opts.map((row) => row.map((x) => ({ ...item(x.id), wr: x.wr, n: x.n }))), skills: bd.skills, prio: bd.prio
+  } : null;
+  return {
+    ...base, champ: me.champName, champKey: me.champKey, icon: c && staticData ? staticData.champImg(c) : null, locked: !!me.locked,
+    pages, build, loading: csRunes.loading && same, meta: !!(runes && runes.meta),
+    matchup: buildMatchup(me, pos), autoStatus: csAuto.key === runeKey(me) ? csAuto.status : null
+  };
+}
+
+// Seçtiğin şampiyonun rakiplere karşı oranı; en çok karşılaşılan rakip = muhtemel koridor rakibi
+function buildMatchup(me, pos) {
+  if (!pos || !me.champKey) return null;
+  const m = csMatch.get(`${me.champKey}:${pos}`);
+  if (m === undefined || m === 'yukleniyor') return { loading: true };
+  if (!m) return null;
+  const list = (csState.enemy || []).filter((e) => e.champKey && m[e.champKey]).map((e) => ({ ...champLite(e.champKey), ...m[e.champKey] }));
+  if (!list.length) return { list: [] };
+  list.sort((a, b) => b.n - a.n);
+  list[0].lane = list[0].n >= 150;
+  return { list };
+}
+function refreshMatchup() {
+  const me = meEntry();
+  const pos = myPosition();
+  if (!runes || !me || !me.champKey || !pos) return;
+  const k = `${me.champKey}:${pos}`;
+  if (csMatch.has(k)) return;
+  csMatch.set(k, 'yukleniyor');
+  runes.myMatchups(me.champKey, pos).then((m) => { csMatch.set(k, m); sendCSSoon(); })
+    .catch(() => { csMatch.set(k, null); sendCSSoon(); });
+}
+
+// Yasak önerisi: bu roldeki şampiyon havuzuna (son maçlar) karşı en güçlü, sık görülen rakipler
+function buildBans() {
+  const pos = myPosition();
+  if (!pos || config.yasakOnerisi === false) return null;
+  if (csBans.key !== pos) return null;
+  if (csBans.loading) return { loading: true };
+  const taken = new Set([...(csState.bans || []).map((b) => b.key), ...(csState.enemy || []).map((e) => e.champKey),
+    ...(csState.roster || []).map((p) => p.champKey)].filter(Boolean).map(String));
+  return { pool: csBans.pool, list: (csBans.list || []).filter((x) => !taken.has(x.key)).slice(0, 5).map((x) => ({ ...champLite(x.key), vs: x.vs ? { ...champLite(x.vs.champ), wr: x.vs.wr } : null })) };
+}
+function refreshBans() {
+  const pos = myPosition();
+  if (!runes || !pos || config.yasakOnerisi === false || csBans.key === pos) return;
+  const cnt = new Map();
+  for (const m of myMatches()) {
+    if (m.remake || (m.pos && m.pos !== pos)) continue;
+    const c = champOf(m.c);
+    if (c) cnt.set(c.key, (cnt.get(c.key) || 0) + 1);
+  }
+  const me = meEntry();
+  if (me && me.champKey && !cnt.has(String(me.champKey))) cnt.set(String(me.champKey), 1);
+  const sorted = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
+  // sadece gerçekten oynadığın şampiyonlar: en az 2 maç ya da ana şampiyonunun 1/4'ü kadar
+  const top = sorted.length ? sorted[0][1] : 0;
+  const pool = sorted.filter(([, w], i) => i === 0 || w >= Math.max(2, top * 0.25)).slice(0, 3).map(([key, w]) => ({ key, w }));
+  if (!pool.length) return;
+  csBans = { key: pos, list: null, loading: true, pool: pool.map((p) => champLite(p.key)) };
+  runes.banSuggestions(pool, pos, [], 10)
+    .then((l) => { if (csBans.key === pos) { csBans.list = l; csBans.loading = false; sendCSSoon(); } })
+    .catch(() => { if (csBans.key === pos) { csBans.list = []; csBans.loading = false; sendCSSoon(); } });
+}
+
+// Kilitleyince otomatik aktarma (ayar): ilk öneriyi (U.GG) rün sayfası + eşya seti olarak yazar, üzerine yazmaz
+async function autoApply() {
+  const me = meEntry();
+  if (MOCK || config.otomatikAktar === false || !me || !me.locked || !me.champKey) return;
+  const rk = runeKey(me);
+  if (csAuto.key === rk || csRunes.key !== rk || csRunes.loading) return;
+  const pg = csRunes.pages[0];
+  if (!pg) return;
+  csAuto = { key: rk, status: { busy: true } };
+  const out = [];
+  try {
+    const r = await runes.apply(pg, me.champName, me.champKey, false);
+    out.push(r.ok ? 'Rünler aktarıldı' : r.needOverwrite ? 'Rün sayfaların dolu, aşağıdan elle aktar' : r.error);
+  } catch (e) { out.push('Rünler aktarılamadı'); }
+  if (csRunes.build && csRunes.build.core.length) {
+    try { const r = await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); out.push(r.ok ? 'eşya seti eklendi' : r.error); } catch (_) { out.push('eşya seti eklenemedi'); }
+  }
+  log('Otomatik aktarma: ' + out.join(', '));
+  csAuto.status = { msg: out.join(' · ') };
+  sendCSSoon();
+}
+
+function refreshCounters() {
+  const pos = myPosition();
+  if (!runes || !pos || config.counterOnerileri === false) return;
+  if (staticData && !runes.patch) runes.setPatch(staticData.version);
+  for (const e of csState.enemy || []) {
+    if (!e.champKey) continue;
+    const k = `${e.champKey}:${pos}`;
+    if (csCounters.has(k)) continue;
+    csCounters.set(k, 'yukleniyor');
+    runes.counters(e.champKey, pos, 6)
+      .then((r) => { csCounters.set(k, r); sendCSSoon(); })
+      .catch((err) => { log('Counter alınamadı: ' + err.message); csCounters.set(k, null); sendCSSoon(); });
+  }
+}
+function buildCounters() {
+  const pos = myPosition();
+  if (!pos || config.counterOnerileri === false) return null;
+  const me = (csState.roster || []).find((p) => p.me);
+  const st = me && csScout && csScout.players ? csScout.players[me.key] : null;
+  const pool = new Set(((st && st.matches) || []).filter(Boolean).map((m) => String(m.c).toLowerCase()));
+  return (csState.enemy || []).map((e) => {
+    if (!e.champKey) return null;
+    const r = csCounters.get(`${e.champKey}:${pos}`);
+    if (r === 'yukleniyor' || r === undefined) return { loading: true };
+    if (!r) return { error: true };
+    return {
+      total: r.total,
+      list: r.list.map((x) => {
+        const c = staticData ? staticData.champByKey(x.key) : null;
+        return { champ: c ? c.name : x.key, icon: c && staticData ? staticData.champImg(c) : null, wr: x.wr, n: x.n,
+          pool: !!c && (pool.has(String(x.key)) || pool.has(String(c.id).toLowerCase())) };
+      })
+    };
+  });
+}
+function sendRuneMeta() {
+  if (appWin && runes && runes.meta) appWin.webContents.send('app:runemeta', runes.meta);
+}
+function refreshRunes(me) {
+  if (!runes || !me || !me.champKey || config.runOnerileri === false) return;
+  if (staticData && !runes.patch) runes.setPatch(staticData.version);
+  const rk = runeKey(me);
+  if (csRunes.key === rk) return;
+  csRunes = { key: rk, pages: [], build: null, loading: true };
+  const pos = myPosition();
+  runes.load(config.dil)
+    .then(() => { sendRuneMeta(); return runes.uggData(me.champKey, pos, csState.mapId || 11).catch(() => ({ pages: [], build: null })); })
+    .then(async (d) => {
+      if (csRunes.key !== rk) return;
+      csRunes.build = d.build;
+      csRunes.pages = d.pages.length ? d.pages : await runes.recommended(me.champKey, pos, csState.mapId || 11).catch(() => []);
+      csRunes.loading = false;
+      sendCSSoon();
+      autoApply();
+    })
+    .catch((e) => { log('Rün önerisi alınamadı: ' + e.message); if (csRunes.key === rk) { csRunes.loading = false; sendCSSoon(); } });
+}
+
+let csSendTimer = null;
+function sendCSSoon() {
+  if (csSendTimer) return;
+  csSendTimer = setTimeout(() => { csSendTimer = null; sendCS(); }, 250);
+}
+
+async function checkChampSelect() {
+  if (MOCK) return;
+  const phase = await lcuProv.phase();
+  if (phase === 'ChampSelect') {
+    const d = await lcuProv.champSelect(staticData);
+    if (!d) return;
+    for (const p of d.team) if (p.puuid && p.position) csPositions[p.puuid] = p.position;
+    const visible = d.team.filter((p) => !p.hidden);
+    const s = 'secim:' + visible.map((p) => p.key).sort().join('|');
+    csState = { active: true, phase: d.phase, left: d.left, enemy: d.enemy, bans: d.bans, roster: d.team, queue: csState.queue || '', mapId: csState.mapId || 0 };
+    if (s !== csSig) {
+      csSig = s;
+      csScout.stop();
+      csScout.start(s, d.team, config.sonMacSayisi, lcuProv);
+      lcuProv.queueInfo().then((q) => { csState.queue = q.name; csState.mapId = q.mapId; sendCSSoon(); });
+    }
+    refreshRunes(d.team.find((p) => p.me));
+    refreshCounters();
+    refreshMatchup();
+    refreshBans();
+    autoApply();
+    if (config.secimdeAc && !csAutoOpened) { csAutoOpened = true; openAppWindow('secim'); }
+    // seçim sırasında sayaç akıcı olsun diye daha sık yenile
+    clearTimeout(csTimer);
+    csTimer = setTimeout(() => { checkChampSelect().catch(() => {}); }, 1200);
+    sendCSSoon();
+  } else if (csState.active) {
+    csState = { active: false };
+    csSig = null;
+    csRunes = { key: '', pages: [], build: null, loading: false };
+    csCounters.clear();
+    csMatch.clear();
+    csBans = { key: '', list: null, loading: false };
+    csAuto = { key: '', status: null };
+    if (config.secimBitinceKapat && csAutoOpened && appWin && phase !== 'None' && phase !== 'Lobby') appWin.close();
+    csAutoOpened = false;
+    sendCSSoon();
+  }
+}
+
+function mockChampSelect() {
+  // --mock-secim: örnek takım (2 kişi gizli) + rakip seçimleri
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'mock', 'allgamedata.json'), 'utf8'));
+  const mine = data.allPlayers.filter((p) => p.team === 'ORDER');
+  const pos = ['MIDDLE', 'JUNGLE', 'TOP', 'BOTTOM', 'UTILITY'];
+  const team = mine.map((p, i) => {
+    const c = staticData ? staticData.champFor(p) : null;
+    const hidden = i === 2 || i === 4;
+    return {
+      key: hidden ? `hucre-${i}` : playerKey(p), name: hidden ? `Oyuncu ${i + 1}` : p.riotIdGameName, tag: hidden ? '' : p.riotIdTagLine,
+      team: 'ORDER', me: i === 0, hidden, bot: hidden, position: pos[i], picking: i === 4, locked: i < 4,
+      champId: c ? c.id : String(p.rawChampionName).replace('game_character_displayname_', ''), champKey: c ? c.key : null, champName: p.championName
+    };
+  });
+  csScout.players = JSON.parse(fs.readFileSync(path.join(__dirname, 'mock', 'scout.json'), 'utf8'));
+  csState = { active: true, phase: 'BAN_PICK', left: 23, queue: 'Dereceli Tekli/Çiftli', roster: team,
+    enemy: ['Aatrox', 'Viego', 'Syndra'].map((n) => {
+      const c = staticData ? staticData.champById(n) : null;
+      return { champ: c ? c.name : n, champKey: c ? c.key : null, champIcon: c && staticData ? staticData.champImg(c) : null };
+    }).concat([{ champ: '', picking: true }, {}]), bans: [] };
+  // örnek "Riot önerisi" sayfaları (gerçekte istemciden gelir)
+  const me = team[0];
+  csRunes = { key: runeKey(me), pages: [], loading: true };
+  const MOCK_REC = [
+    { primary: 8100, sub: 8200, perks: [8112, 8139, 8140, 8106, 8226, 8210, 5008, 5008, 5011] },
+    { primary: 8100, sub: 8000, perks: [8112, 8126, 8140, 8106, 8009, 8014, 5008, 5008, 5011] },
+    { primary: 8200, sub: 8300, perks: [8229, 8226, 8210, 8237, 8304, 8347, 5008, 5008, 5011] }
+  ];
+  if (staticData) runes.setPatch(staticData.version);
+  refreshCounters();
+  refreshMatchup();
+  refreshBans();
+  runes.load(config.dil).then(() => runes.uggData(me.champKey, me.position, 11).catch(() => ({ pages: [], build: null }))).then((d) => {
+    const web = d.pages;
+    csRunes.build = d.build;
+    csRunes.pages = web.length ? web : MOCK_REC.map((p) => runes.normalize(p)).filter(Boolean).map((p) => ({ ...p, src: 'riot', title: 'Riot önerisi', sub2: runes.label(p) }));
+    csRunes.loading = false;
+    sendRuneMeta();
+    sendCSSoon();
+  });
+}
+
+ipcMain.on('app:ready', () => {
+  if (!appWin) return;
+  appWin.webContents.send('emblems', emblemMap);
+  appWin.webContents.send('frames', frameMap);
+  sendRuneMeta();
+  sendCS();
+});
+
+// Rün sayfasını istemciye aktar (yalnızca kullanıcı tuşa bastığında)
+ipcMain.handle('runes:apply', async (_e, a) => {
+  const sig = a && a.sig;
+  const pg = lastRunePages.find((p) => p.perks.join(',') === sig);
+  if (!pg || !lastRuneChamp) return { error: 'Önce bir şampiyon seç.' };
+  if (MOCK) {
+    await new Promise((r) => setTimeout(r, 400));
+    return { ok: true, msg: `(Örnek veri) "HMC ${lastRuneChamp.champName}" sayfası oluşturulup seçilirdi.` };
+  }
+  log(`Rün aktarılıyor: ${lastRuneChamp.champName} (${pg.src})${a.overwrite ? ' — üzerine yaz' : ''}`);
+  try { return await runes.apply(pg, lastRuneChamp.champName, lastRuneChamp.champKey, !!a.overwrite); } catch (e) { return { error: 'Aktarılamadı: ' + e.message }; }
+});
+
+ipcMain.handle('items:apply', async () => {
+  const me = lastRuneChamp;
+  if (!me || !csRunes.build) return { error: 'Eşya dizilimi henüz yok.' };
+  if (MOCK) { await new Promise((r) => setTimeout(r, 300)); return { ok: true, msg: `(Örnek veri) "HMC ${me.champName}" eşya seti eklenirdi.` }; }
+  try { return await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); } catch (e) { return { error: 'Eklenemedi: ' + e.message }; }
+});
+ipcMain.handle('cfg:set', (_e, a) => {
+  const allowed = ['otomatikAktar'];
+  if (!a || !allowed.includes(a.key)) return false;
+  saveConfigKey(a.key, !!a.value);
+  sendCSSoon();
+  return true;
+});
+
+ipcMain.handle('profile:search', async (_e, q) => {
+  try {
+    let who = null;
+    const text = String(q || '').trim();
+    if (MOCK) {
+      const sc = JSON.parse(fs.readFileSync(path.join(__dirname, 'mock', 'scout.json'), 'utf8'));
+      const key = text || 'HMC#TR1';
+      const st = sc[key] || sc['HMC#TR1'];
+      const [name, tag] = key.split('#');
+      return buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches: st.matches }, staticData);
+    }
+    const pv = await chooseProvider();
+    if (!pv) return { error: 'LoL istemcisine bağlanılamadı (LoL açık olmalı).' };
+    if (!text) {
+      if (pv !== lcuProv) return { error: 'Kendi profilin için LoL istemcisi açık olmalı. İsim#TAG yazarak da arayabilirsin.' };
+      const me = await lcuProv.me();
+      if (!me || !me.puuid) return { error: 'Hesap bilgisi alınamadı.' };
+      who = { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' };
+    } else {
+      const i = text.lastIndexOf('#');
+      if (i < 1) return { error: 'İsmi etiketiyle birlikte yaz: İsim#TAG (örnek: HMC#TR1).' };
+      who = { name: text.slice(0, i).trim(), tag: text.slice(i + 1).trim() };
+    }
+    const d = await fetchProfile(pv, who, 20);
+    return buildProfile(d, staticData);
+  } catch (e) {
+    log(`Profil hatası: ${e.message}`);
+    return { error: 'Profil alınamadı. LoL istemcisinin açık olduğundan emin ol.' };
+  }
+});
+
+// ---------- ana döngü ----------
+async function tick() {
+  const before = mode;
+  let data = null;
+  try {
+    data = MOCK_CS ? null : MOCK ? live.mock(path.join(__dirname, 'mock', 'allgamedata.json'), MOCK_END) : await live.fetchAll();
+  } catch (_) { data = null; }
+
+  if (data && Array.isArray(data.allPlayers) && data.allPlayers.length && data.gameData) {
+    const r = rosterFromLive(data);
+    const s = sigOf(r);
+    if (s !== sig) newGame(s, r, true);
+    else roster = r.map((p) => { const o = roster.find((q) => q.key === p.key) || {}; return { ...p, puuid: o.puuid, position: o.position || p.position }; });
+    liveData = data;
+    const ended = (data.events?.Events || []).some((e) => e.EventName === 'GameEnd');
+    if (ended) enterPostgame();
+    else if (mode !== 'macsonu') mode = 'oyunda';
+    learnMe();
+  } else {
+    if (mode === 'oyunda') enterPostgame();
+    checkPregame();
+  }
+
+  if (before !== mode) updateTray();
+  push();
+  setTimeout(tick, mode === 'oyunda' ? Math.max(500, Number(config.yenilemeMs) || 1000) : 2500);
+}
+
+// ---------- başlangıç ----------
+process.on('unhandledRejection', (e) => { console.error('unhandledRejection', e); try { log(`Beklenmeyen hata: ${e && e.stack || e}`); } catch (_) {} });
+process.on('uncaughtException', (e) => { console.error('uncaughtException', e); try { log(`Beklenmeyen hata: ${e && e.stack || e}`); } catch (_) {} });
+// Ekran kartını kullanma (oyunla yarışmasın, bellek azalsın). config.json: "donanimHizlandirma": true ile açılır.
+try {
+  const early = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8').replace(/^\uFEFF/, ''));
+  if (!early.donanimHizlandirma) app.disableHardwareAcceleration();
+} catch (_) { app.disableHardwareAcceleration(); }
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=96');
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => setVisible(true));
+  app.whenReady().then(async () => {
+    if (process.platform === 'win32') app.setAppUserModelId('com.hmc.lolhud');
+    log.init(app.getPath('userData'));
+    log(`${APP_NAME} ${app.getVersion()} başladı`);
+    config = loadConfig();
+    showSplash();
+    loadMe();
+    applyApi();
+    if (!config.gizliykenBellekBosalt) createWindow();
+    createTray();
+    registerHotkeys();
+    applyAutoStart();
+    startUpdater();
+    const dd = ddragon.load(config.dil, app.getPath('userData')).then((s) => { staticData = s; push(); return s; });
+    await Promise.race([dd, new Promise((r) => setTimeout(r, 4000))]); // simgeler en fazla 4 sn beklenir
+    emblems.load(app.getPath('userData')).then((m) => { emblemMap = m; if (win) win.webContents.send('emblems', m); if (appWin) appWin.webContents.send('emblems', m); });
+    runes.load(config.dil).then(() => { pushSoon(); sendRuneMeta(); }).catch(() => {});
+    frames.load(app.getPath('userData')).then((m) => { frameMap = m; if (win) win.webContents.send('frames', m); if (appWin) appWin.webContents.send('frames', m); });
+    tick();
+    hideSplash();
+    if (MOCK_CS) { mockChampSelect(); openAppWindow('secim'); }
+    else if (MOCK) setVisible(true);
+    else if (!process.argv.includes('--baslangic')) notify('çalışıyor', `${config.kisayollar.hudAcKapat}: HUD aç/kapat · ${config.kisayollar.sonrakiSayfa}: sayfa değiştir.`);
+  });
+  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('window-all-closed', () => {});
+}
+
+ipcMain.on('ready', () => push());

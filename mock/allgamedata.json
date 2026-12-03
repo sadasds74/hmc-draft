@@ -1,0 +1,1149 @@
+{
+ "activePlayer": {
+  "abilities": {
+   "Passive": {
+    "displayName": "Esans Hırsızı",
+    "id": "AhriPassive"
+   },
+   "Q": {
+    "abilityLevel": 5,
+    "displayName": "Hayal Küresi",
+    "id": "AhriQ"
+   },
+   "W": {
+    "abilityLevel": 3,
+    "displayName": "Tilki Ateşi",
+    "id": "AhriW"
+   },
+   "E": {
+    "abilityLevel": 3,
+    "displayName": "Cazibe",
+    "id": "AhriE"
+   },
+   "R": {
+    "abilityLevel": 2,
+    "displayName": "Ruh Hamlesi",
+    "id": "AhriR"
+   }
+  },
+  "championStats": {
+   "abilityHaste": 25,
+   "abilityPower": 412.0,
+   "armor": 78.4,
+   "armorPenetrationFlat": 0,
+   "armorPenetrationPercent": 1,
+   "attackDamage": 101.3,
+   "attackRange": 550,
+   "attackSpeed": 0.82,
+   "bonusArmorPenetrationPercent": 0,
+   "bonusMagicPenetrationPercent": 0,
+   "critChance": 0,
+   "critDamage": 175,
+   "currentHealth": 1488.0,
+   "healthRegenRate": 7.2,
+   "lifeSteal": 0,
+   "magicLethality": 0,
+   "magicPenetrationFlat": 18,
+   "magicPenetrationPercent": 1,
+   "magicResist": 56.1,
+   "maxHealth": 1720.0,
+   "moveSpeed": 402,
+   "omnivamp": 0.06,
+   "physicalLethality": 0,
+   "physicalVamp": 0,
+   "resourceMax": 1310,
+   "resourceRegenRate": 15.1,
+   "resourceType": "MANA",
+   "resourceValue": 904,
+   "spellVamp": 0,
+   "tenacity": 0
+  },
+  "currentGold": 1240.6,
+  "fullRunes": {
+   "generalRunes": [
+    {
+     "id": 8112,
+     "displayName": "Elektrokut"
+    },
+    {
+     "id": 8139,
+     "displayName": "Kan Tadı"
+    },
+    {
+     "id": 8140,
+     "displayName": "Kurnaz Darbe"
+    },
+    {
+     "id": 8135,
+     "displayName": "Kudurmuş Avcı"
+    },
+    {
+     "id": 8226,
+     "displayName": "Mana Akışı Bandı"
+    },
+    {
+     "id": 8237,
+     "displayName": "Kavurma"
+    }
+   ],
+   "keystone": {
+    "id": 8112,
+    "displayName": "Elektrokut"
+   },
+   "primaryRuneTree": {
+    "id": 8100,
+    "displayName": "Hükmetme"
+   },
+   "secondaryRuneTree": {
+    "id": 8200,
+    "displayName": "Büyücülük"
+   },
+   "statRunes": [
+    {
+     "id": 5008,
+     "rawDescription": "perk_tooltip_StatModAdaptive"
+    },
+    {
+     "id": 5008,
+     "rawDescription": "perk_tooltip_StatModAdaptive"
+    },
+    {
+     "id": 5011,
+     "rawDescription": "perk_tooltip_StatModHealthScaling"
+    }
+   ]
+  },
+  "level": 14,
+  "riotId": "HMC#TR1",
+  "riotIdGameName": "HMC",
+  "riotIdTagLine": "TR1",
+  "summonerName": "HMC#TR1",
+  "teamRelativeColors": true
+ },
+ "allPlayers": [
+  {
+   "championName": "Ahri",
+   "rawChampionName": "game_character_displayname_Ahri",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 14,
+   "position": "MIDDLE",
+   "team": "ORDER",
+   "riotId": "HMC#TR1",
+   "riotIdGameName": "HMC",
+   "riotIdTagLine": "TR1",
+   "summonerName": "HMC#TR1",
+   "items": [
+    {
+     "itemID": 3020,
+     "displayName": "Büyücü Ayakkabıları",
+     "price": 1100,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 6655,
+     "displayName": "Luden'in Fırtınası",
+     "price": 2750,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3157,
+     "displayName": "Zhonya'nın Kum Saati",
+     "price": 3250,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 1058,
+     "displayName": "Gereksiz Büyük Çubuk",
+     "price": 1200,
+     "slot": 3,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3340,
+     "displayName": "Gizli Totem",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 7,
+    "deaths": 2,
+    "assists": 9,
+    "creepScore": 168,
+    "wardScore": 14.2
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Tutuştur",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerDot_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8112,
+     "displayName": "Elektrokut"
+    },
+    "primaryRuneTree": {
+     "id": 8100,
+     "displayName": "Hükmetme"
+    },
+    "secondaryRuneTree": {
+     "id": 8200,
+     "displayName": "Büyücülük"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Lee Sin",
+   "rawChampionName": "game_character_displayname_LeeSin",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 13,
+   "position": "JUNGLE",
+   "team": "ORDER",
+   "riotId": "OrmanınKralı#TR1",
+   "riotIdGameName": "OrmanınKralı",
+   "riotIdTagLine": "TR1",
+   "summonerName": "OrmanınKralı#TR1",
+   "items": [
+    {
+     "itemID": 3047,
+     "displayName": "Çelik Kaplı Botlar",
+     "price": 1200,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 6692,
+     "displayName": "Tutulma",
+     "price": 2800,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3071,
+     "displayName": "Kara Balta",
+     "price": 3000,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 1036,
+     "displayName": "Uzun Kılıç",
+     "price": 350,
+     "slot": 3,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3364,
+     "displayName": "Kahin Merceği",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 4,
+    "deaths": 3,
+    "assists": 11,
+    "creepScore": 121,
+    "wardScore": 18.5
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Çarp",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerSmite_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8010,
+     "displayName": "Fatih"
+    },
+    "primaryRuneTree": {
+     "id": 8000,
+     "displayName": "İsabet"
+    },
+    "secondaryRuneTree": {
+     "id": 8400,
+     "displayName": "Azim"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Darius",
+   "rawChampionName": "game_character_displayname_Darius",
+   "isBot": false,
+   "isDead": true,
+   "respawnTimer": 21,
+   "level": 14,
+   "position": "TOP",
+   "team": "ORDER",
+   "riotId": "Kuzey#3434",
+   "riotIdGameName": "Kuzey",
+   "riotIdTagLine": "3434",
+   "summonerName": "Kuzey#3434",
+   "items": [
+    {
+     "itemID": 3047,
+     "displayName": "Çelik Kaplı Botlar",
+     "price": 1200,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 6631,
+     "displayName": "Kan Döken",
+     "price": 3000,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3053,
+     "displayName": "Sterak'ın Mührü",
+     "price": 3200,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3340,
+     "displayName": "Gizli Totem",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 3,
+    "deaths": 4,
+    "assists": 2,
+    "creepScore": 189,
+    "wardScore": 6.0
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Işınlan",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerTeleport_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8010,
+     "displayName": "Fatih"
+    },
+    "primaryRuneTree": {
+     "id": 8000,
+     "displayName": "İsabet"
+    },
+    "secondaryRuneTree": {
+     "id": 8400,
+     "displayName": "Azim"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Jinx",
+   "rawChampionName": "game_character_displayname_Jinx",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 13,
+   "position": "BOTTOM",
+   "team": "ORDER",
+   "riotId": "yağmurdaJinx#TR1",
+   "riotIdGameName": "yağmurdaJinx",
+   "riotIdTagLine": "TR1",
+   "summonerName": "yağmurdaJinx#TR1",
+   "items": [
+    {
+     "itemID": 3006,
+     "displayName": "Berserker Botları",
+     "price": 1100,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 6672,
+     "displayName": "Kraken Avcısı",
+     "price": 3000,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3031,
+     "displayName": "Sonsuzluk Kılıcı",
+     "price": 3450,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 1038,
+     "displayName": "B.F. Kılıcı",
+     "price": 1300,
+     "slot": 3,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 2003,
+     "displayName": "Can İksiri",
+     "price": 50,
+     "slot": 4,
+     "count": 2,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3363,
+     "displayName": "Görüş Değiştirici",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 6,
+    "deaths": 1,
+    "assists": 5,
+    "creepScore": 201,
+    "wardScore": 9.1
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Şifa",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerHeal_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8008,
+     "displayName": "Ölümcül Tempo"
+    },
+    "primaryRuneTree": {
+     "id": 8000,
+     "displayName": "İsabet"
+    },
+    "secondaryRuneTree": {
+     "id": 8300,
+     "displayName": "İlham"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Thresh",
+   "rawChampionName": "game_character_displayname_Thresh",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 11,
+   "position": "UTILITY",
+   "team": "ORDER",
+   "riotId": "DestekÇocuk#TR1",
+   "riotIdGameName": "DestekÇocuk",
+   "riotIdTagLine": "TR1",
+   "summonerName": "DestekÇocuk#TR1",
+   "items": [
+    {
+     "itemID": 3117,
+     "displayName": "Hareketlilik Botları",
+     "price": 1000,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3190,
+     "displayName": "Demir Solari Madalyonu",
+     "price": 2200,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 2055,
+     "displayName": "Kontrol Totemi",
+     "price": 75,
+     "slot": 2,
+     "count": 2,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3364,
+     "displayName": "Kahin Merceği",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 0,
+    "deaths": 3,
+    "assists": 17,
+    "creepScore": 32,
+    "wardScore": 41.7
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Tutuştur",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerDot_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8439,
+     "displayName": "Artçı"
+    },
+    "primaryRuneTree": {
+     "id": 8400,
+     "displayName": "Azim"
+    },
+    "secondaryRuneTree": {
+     "id": 8300,
+     "displayName": "İlham"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Aatrox",
+   "rawChampionName": "game_character_displayname_Aatrox",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 13,
+   "position": "TOP",
+   "team": "CHAOS",
+   "riotId": "SaatKuleli#EUW",
+   "riotIdGameName": "SaatKuleli",
+   "riotIdTagLine": "EUW",
+   "summonerName": "SaatKuleli#EUW",
+   "items": [
+    {
+     "itemID": 3047,
+     "displayName": "Çelik Kaplı Botlar",
+     "price": 1200,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 6692,
+     "displayName": "Tutulma",
+     "price": 2800,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3074,
+     "displayName": "Vahşi Hidra",
+     "price": 3300,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3340,
+     "displayName": "Gizli Totem",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 2,
+    "deaths": 4,
+    "assists": 3,
+    "creepScore": 175,
+    "wardScore": 7.3
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Işınlan",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerTeleport_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8010,
+     "displayName": "Fatih"
+    },
+    "primaryRuneTree": {
+     "id": 8000,
+     "displayName": "İsabet"
+    },
+    "secondaryRuneTree": {
+     "id": 8400,
+     "displayName": "Azim"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Viego",
+   "rawChampionName": "game_character_displayname_Viego",
+   "isBot": false,
+   "isDead": true,
+   "respawnTimer": 9,
+   "level": 12,
+   "position": "JUNGLE",
+   "team": "CHAOS",
+   "riotId": "Viegonun Gölgesi#TR1",
+   "riotIdGameName": "Viegonun Gölgesi",
+   "riotIdTagLine": "TR1",
+   "summonerName": "Viegonun Gölgesi#TR1",
+   "items": [
+    {
+     "itemID": 3111,
+     "displayName": "Merkür'ün Adımları",
+     "price": 1250,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3153,
+     "displayName": "Mahvolmuş Kralın Kılıcı",
+     "price": 3200,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 1037,
+     "displayName": "Kazma",
+     "price": 875,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3364,
+     "displayName": "Kahin Merceği",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 3,
+    "deaths": 5,
+    "assists": 4,
+    "creepScore": 110,
+    "wardScore": 15.0
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Çarp",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerSmite_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8010,
+     "displayName": "Fatih"
+    },
+    "primaryRuneTree": {
+     "id": 8000,
+     "displayName": "İsabet"
+    },
+    "secondaryRuneTree": {
+     "id": 8100,
+     "displayName": "Hükmetme"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Zed",
+   "rawChampionName": "game_character_displayname_Zed",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 13,
+   "position": "MIDDLE",
+   "team": "CHAOS",
+   "riotId": "zedmain#TR1",
+   "riotIdGameName": "zedmain",
+   "riotIdTagLine": "TR1",
+   "summonerName": "zedmain#TR1",
+   "items": [
+    {
+     "itemID": 3158,
+     "displayName": "İon Botları",
+     "price": 900,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3142,
+     "displayName": "Youmuu'nun Hayalet Bıçağı",
+     "price": 2800,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3814,
+     "displayName": "Gece Kıyısı",
+     "price": 2800,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3340,
+     "displayName": "Gizli Totem",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 5,
+    "deaths": 4,
+    "assists": 1,
+    "creepScore": 152,
+    "wardScore": 8.4
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Tutuştur",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerDot_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8112,
+     "displayName": "Elektrokut"
+    },
+    "primaryRuneTree": {
+     "id": 8100,
+     "displayName": "Hükmetme"
+    },
+    "secondaryRuneTree": {
+     "id": 8000,
+     "displayName": "İsabet"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Kai'Sa",
+   "rawChampionName": "game_character_displayname_Kaisa",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 12,
+   "position": "BOTTOM",
+   "team": "CHAOS",
+   "riotId": "Kaisa Sevdası#TR1",
+   "riotIdGameName": "Kaisa Sevdası",
+   "riotIdTagLine": "TR1",
+   "summonerName": "Kaisa Sevdası#TR1",
+   "items": [
+    {
+     "itemID": 3006,
+     "displayName": "Berserker Botları",
+     "price": 1100,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3124,
+     "displayName": "Guinsoo'nun Hiddeti",
+     "price": 3000,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3115,
+     "displayName": "Nashor'un Dişi",
+     "price": 2900,
+     "slot": 2,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3363,
+     "displayName": "Görüş Değiştirici",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 2,
+    "deaths": 4,
+    "assists": 3,
+    "creepScore": 178,
+    "wardScore": 10.2
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Şifa",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerHeal_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8008,
+     "displayName": "Ölümcül Tempo"
+    },
+    "primaryRuneTree": {
+     "id": 8000,
+     "displayName": "İsabet"
+    },
+    "secondaryRuneTree": {
+     "id": 8100,
+     "displayName": "Hükmetme"
+    }
+   },
+   "skinID": 0
+  },
+  {
+   "championName": "Nautilus",
+   "rawChampionName": "game_character_displayname_Nautilus",
+   "isBot": false,
+   "isDead": false,
+   "respawnTimer": 0,
+   "level": 10,
+   "position": "UTILITY",
+   "team": "CHAOS",
+   "riotId": "Çapa#TR1",
+   "riotIdGameName": "Çapa",
+   "riotIdTagLine": "TR1",
+   "summonerName": "Çapa#TR1",
+   "items": [
+    {
+     "itemID": 3047,
+     "displayName": "Çelik Kaplı Botlar",
+     "price": 1200,
+     "slot": 0,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3190,
+     "displayName": "Demir Solari Madalyonu",
+     "price": 2200,
+     "slot": 1,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    },
+    {
+     "itemID": 3364,
+     "displayName": "Kahin Merceği",
+     "price": 0,
+     "slot": 6,
+     "count": 1,
+     "canUse": false,
+     "consumable": false
+    }
+   ],
+   "scores": {
+    "kills": 1,
+    "deaths": 3,
+    "assists": 6,
+    "creepScore": 28,
+    "wardScore": 35.5
+   },
+   "summonerSpells": {
+    "summonerSpellOne": {
+     "displayName": "Sıçra",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+    },
+    "summonerSpellTwo": {
+     "displayName": "Tutuştur",
+     "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerDot_DisplayName"
+    }
+   },
+   "runes": {
+    "keystone": {
+     "id": 8439,
+     "displayName": "Artçı"
+    },
+    "primaryRuneTree": {
+     "id": 8400,
+     "displayName": "Azim"
+    },
+    "secondaryRuneTree": {
+     "id": 8300,
+     "displayName": "İlham"
+    }
+   },
+   "skinID": 0
+  }
+ ],
+ "events": {
+  "Events": [
+   {
+    "EventID": 0,
+    "EventName": "GameStart",
+    "EventTime": 0.05
+   },
+   {
+    "EventID": 1,
+    "EventName": "MinionsSpawning",
+    "EventTime": 65.0
+   },
+   {
+    "EventID": 2,
+    "EventName": "FirstBlood",
+    "EventTime": 201.3,
+    "Recipient": "HMC"
+   },
+   {
+    "EventID": 3,
+    "EventName": "ChampionKill",
+    "EventTime": 201.3,
+    "KillerName": "HMC",
+    "VictimName": "zedmain",
+    "Assisters": [
+     "OrmanınKralı"
+    ]
+   },
+   {
+    "EventID": 4,
+    "EventName": "HordeKill",
+    "EventTime": 372.0,
+    "KillerName": "OrmanınKralı",
+    "Stolen": "False"
+   },
+   {
+    "EventID": 5,
+    "EventName": "DragonKill",
+    "EventTime": 412.4,
+    "DragonType": "Fire",
+    "KillerName": "OrmanınKralı",
+    "Stolen": "False",
+    "Assisters": []
+   },
+   {
+    "EventID": 6,
+    "EventName": "ChampionKill",
+    "EventTime": 530.0,
+    "KillerName": "zedmain",
+    "VictimName": "yağmurdaJinx",
+    "Assisters": []
+   },
+   {
+    "EventID": 7,
+    "EventName": "FirstBrick",
+    "EventTime": 640.2,
+    "KillerName": "Kuzey"
+   },
+   {
+    "EventID": 8,
+    "EventName": "TurretKilled",
+    "EventTime": 640.2,
+    "KillerName": "Kuzey",
+    "TurretKilled": "Turret_T2_R_03_A",
+    "Assisters": []
+   },
+   {
+    "EventID": 9,
+    "EventName": "DragonKill",
+    "EventTime": 712.0,
+    "DragonType": "Water",
+    "KillerName": "Viegonun Gölgesi",
+    "Stolen": "False",
+    "Assisters": []
+   },
+   {
+    "EventID": 10,
+    "EventName": "HeraldKill",
+    "EventTime": 842.0,
+    "KillerName": "Viegonun Gölgesi",
+    "Stolen": "True",
+    "Assisters": []
+   },
+   {
+    "EventID": 11,
+    "EventName": "ChampionKill",
+    "EventTime": 905.0,
+    "KillerName": "yağmurdaJinx",
+    "VictimName": "Kaisa Sevdası",
+    "Assisters": [
+     "DestekÇocuk"
+    ]
+   },
+   {
+    "EventID": 12,
+    "EventName": "ChampionKill",
+    "EventTime": 907.4,
+    "KillerName": "yağmurdaJinx",
+    "VictimName": "Çapa",
+    "Assisters": [
+     "DestekÇocuk"
+    ]
+   },
+   {
+    "EventID": 13,
+    "EventName": "Multikill",
+    "EventTime": 907.4,
+    "KillerName": "yağmurdaJinx",
+    "KillStreak": 2
+   },
+   {
+    "EventID": 14,
+    "EventName": "TurretKilled",
+    "EventTime": 960.0,
+    "KillerName": "Minion_T2L1S12N0001",
+    "TurretKilled": "Turret_T1_L_03_A",
+    "Assisters": []
+   },
+   {
+    "EventID": 15,
+    "EventName": "DragonKill",
+    "EventTime": 1015.0,
+    "DragonType": "Earth",
+    "KillerName": "OrmanınKralı",
+    "Stolen": "False",
+    "Assisters": []
+   },
+   {
+    "EventID": 16,
+    "EventName": "ChampionKill",
+    "EventTime": 1101.0,
+    "KillerName": "Viegonun Gölgesi",
+    "VictimName": "Kuzey",
+    "Assisters": [
+     "SaatKuleli"
+    ]
+   },
+   {
+    "EventID": 17,
+    "EventName": "ChampionKill",
+    "EventTime": 1123.0,
+    "KillerName": "HMC",
+    "VictimName": "Viegonun Gölgesi",
+    "Assisters": [
+     "DestekÇocuk",
+     "OrmanınKralı"
+    ]
+   }
+  ]
+ },
+ "gameData": {
+  "gameMode": "CLASSIC",
+  "gameTime": 1131.5,
+  "mapName": "Map11",
+  "mapNumber": 11,
+  "mapTerrain": "Default"
+ }
+}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Açılış</title>
+<style>
+  /* Arkaplansız açılış (gölge, hafif parıltı ve yansıma ile); uygulama hazır olana kadar ekranda kalır: tek çizgi birleşik "hmc" çizer; c'nin iki kolu aynı anda biter. Yazı yok. */
+  :root { --h: #7d6436; --m: #a8884f; --c: #cfb27a; } /* harf renkleri */
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  /* gölge + hafif altın parıltı: çizim bitince yavaşça parlar */
+  .glow { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 0 rgba(214, 184, 122, 0));
+    animation: glow 0.9s ease-out 1.25s forwards; }
+  @keyframes glow { 50% { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px rgba(214, 184, 122, 0.32)); }
+    to { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 6px rgba(214, 184, 122, 0.2)); } }
+  svg { width: 210px; display: block; overflow: visible; }
+  /* uygulama hazır olunca ana süreç body'ye "bitti" ekler: logo o zaman kaybolur */
+  body.bitti { animation: out 0.45s cubic-bezier(.4, 0, 1, 1) forwards; }
+  .ln { fill: none; stroke: url(#hmc); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 100 120; stroke-dashoffset: 100; opacity: 0; animation: draw forwards; }
+  .main { animation-duration: 1.15s; animation-delay: 0.1s; animation-timing-function: cubic-bezier(.5, .05, .55, 1); }
+  .arm { animation-duration: 0.42s; animation-delay: 1.2s; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  @keyframes draw { from { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+  @keyframes out { to { opacity: 0; transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01s !important; animation-delay: 0s !important; } body.bitti { animation: out 0.3s forwards !important; } }
+</style>
+</head>
+<body>
+<div class="glow"><svg viewBox="10 4 150 120" aria-hidden="true">
+  <defs>
+    <linearGradient id="fadeg" gradientUnits="userSpaceOnUse" x1="0" y1="86" x2="0" y2="122"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="84" width="200" height="40"><rect x="0" y="84" width="200" height="40" fill="url(#fadeg)"/></mask>
+    <linearGradient id="hmc" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="156" y2="0"><stop offset="0" style="stop-color: var(--h, #7d6436)"/><stop offset=".22" style="stop-color: var(--h, #7d6436)"/><stop offset=".31" style="stop-color: var(--m, #a8884f)"/><stop offset=".64" style="stop-color: var(--m, #a8884f)"/><stop offset=".73" style="stop-color: var(--c, #cfb27a)"/><stop offset="1" style="stop-color: var(--c, #cfb27a)"/></linearGradient></defs>
+  <g id="art">
+  <path class="ln main" pathLength="100" d="M20 12 V80 V56 C20 44 27 39 36 39 C45 39 52 44 52 55 V80 V55 C52 44 59 39 68 39 C77 39 84 44 84 55 V80 V55 C84 44 91 39 100 39 C109 39 116 44 116 55 V80"/>
+  <path class="ln arm" pathLength="100" d="M116 55 C116 44 123 39 132 39 H150"/>
+  <path class="ln arm" pathLength="100" d="M116 64 C116 75 123 80 132 80 H150"/>
+  </g>
+  <!-- yansıma: altın çizginin zemine düşen, aşağı doğru solan aynası -->
+  <g mask="url(#fade)" opacity="0.26"><use href="#art" transform="translate(0 170) scale(1 -1)"/></g>
+</svg></div>
+</body>
+</html>

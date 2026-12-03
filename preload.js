@@ -1,0 +1,18 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('hud', {
+  onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
+  onEmblems: (cb) => ipcRenderer.on('emblems', (_e, m) => cb(m)),
+  onFrames: (cb) => ipcRenderer.on('frames', (_e, m) => cb(m)),
+  ready: () => ipcRenderer.send('ready'),
+  // uygulama penceresi (şampiyon seçimi + profil)
+  onApp: (cb) => ipcRenderer.on('app:cs', (_e, s) => cb(s)),
+  onTab: (cb) => ipcRenderer.on('app:tab', (_e, t) => cb(t)),
+  appReady: () => ipcRenderer.send('app:ready'),
+  searchProfile: (q) => ipcRenderer.invoke('profile:search', q),
+  onRuneMeta: (cb) => ipcRenderer.on('app:runemeta', (_e, m) => cb(m)),
+  applyRunes: (a) => ipcRenderer.invoke('runes:apply', a),
+  applyItems: () => ipcRenderer.invoke('items:apply'),
+  setConfig: (key, value) => ipcRenderer.invoke('cfg:set', { key, value })
+});
