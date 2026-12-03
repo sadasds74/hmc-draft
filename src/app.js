@@ -612,9 +612,7 @@ let setData = null;
 let setMsg = '';
 const SET_GROUPS = [
   ['Genel', [['windowsIleBaslat', 'Windows açılınca başlat', 'Bilgisayar açılınca tepside sessizce başlar.'],
-    ['acilistaPencere', 'Açılışta profil penceresini göster', ''],
-    ['acilisAnimasyonu', 'Açılış animasyonu', 'Logo animasyonu uygulama açılırken oynar.'],
-    ['masaustuKisayolu', 'Masaüstü kısayolu', '']]],
+    ['acilistaPencere', 'Açılışta profil penceresini göster', '']]],
   ['Şampiyon seçimi', [['secimdeAc', 'Seçim başlayınca pencereyi aç', 'Maç bulununca otomatik olarak Şampiyon seçimi sekmesine geçer.'],
     ['secimBitinceKapat', 'Seçim bitince pencereyi kapat', ''],
     ['runOnerileri', 'Rün önerileri', 'u.gg verisiyle sağ panelde rün sayfaları.'],
@@ -638,7 +636,7 @@ function drawSettings() {
       ${SET_GROUPS.map(([g, rows]) => `<section><h3>${g}</h3>${rows.map(sw).join('')}${g === 'Genel' ? `<label class="set-row"><div><b>Varsayılan sunucu</b><small>Profilim ve oyuncu aramada kullanılır.</small></div><select data-cfgsel="platform">${REGIONS.map(([r, l]) => `<option value="${r}" ${r === v.platform ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
         ${g === 'Güncelleme' ? `<div class="set-row"><div><b>Sürüm ${esc(setData.version)}</b><small>${setData.update ? `Yeni sürüm hazır: ${esc(setData.update.version)}` : 'Yeni sürümleri denetle'}</small></div>${setData.update ? '<button class="set-btn gold" data-act="update-install">Güncelle ve yeniden başlat</button>' : '<button class="set-btn" data-act="update-check">Şimdi denetle</button>'}</div>` : ''}</section>`).join('')}
       <section><h3>Kısayollar</h3><div class="set-hks">${hk}</div></section>
-      <section><h3>Diğer</h3><div class="set-acts"><button class="set-btn" data-act="shortcut">Masaüstü kısayolu oluştur</button><button class="set-btn" data-act="log">Günlüğü aç</button><button class="set-btn" data-act="config">config.json'u aç</button><button class="set-btn" data-act="github">GitHub sayfası</button></div></section>
+      <section><h3>Diğer</h3><div class="set-acts"><button class="set-btn" data-act="shortcut">Masaüstü kısayolu oluştur</button><button class="set-btn" data-act="log">Günlüğü aç</button><button class="set-btn" data-act="config">config.json'u aç</button><button class="set-btn" data-act="github">GitHub sayfası</button>${setData.installed ? '<button class="set-btn danger" data-act="uninstall">HMC Draft\'ı kaldır</button>' : ''}</div></section>
     </div>
     ${setMsg ? `<div class="set-msg">${esc(setMsg)}</div>` : ''}
   </div>`;

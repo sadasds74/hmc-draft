@@ -1,8 +1,8 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.7.0.asar",
-  "size": 589120,
-  "sha256": "e11f757be23add8d88705cbad0b7fde01e0b1626fc270d4757445a548621bace",
-  "notes": "Ayarlar paneli; sade tepsi menüsü; favoriler; yeni zaman ve LP rozetleri."
+  "asar": "guncelleme/app-1.7.2.asar",
+  "size": 600921,
+  "sha256": "fbd2ae6672ebe353f6228797f40a4f7724e77af5704f264d58a1031c0ffcf7a1",
+  "notes": "Kendi kendini kurma (taşıyarak): masaüstü ve Başlat menüsü kısayolu, Uygulamalar listesinden kaldırma; ayarlardan iki seçenek kaldırıldı."
 }

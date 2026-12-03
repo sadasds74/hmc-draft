@@ -3,7 +3,7 @@
 // Maç içinde: herkesin rankı, son maçları ve takım analizi (kısayolla açılır).
 // Maç sonunda: skor tablosu, kendi istatistiklerin ve olaylar (otomatik açılır).
 
-const { app, BrowserWindow, globalShortcut, screen, ipcMain, Tray, Menu, nativeImage, shell, Notification, clipboard } = require('electron');
+const { app, BrowserWindow, globalShortcut, screen, ipcMain, Tray, Menu, nativeImage, shell, Notification, clipboard, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const live = require('./lib/live');
@@ -22,6 +22,8 @@ const emblems = require('./lib/emblems');
 const frames = require('./lib/frames');
 const Runes = require('./lib/runes');
 const { Updater } = require('./lib/updater');
+const installer = require('./lib/installer');
+const { spawn } = require('child_process');
 const PKG = require('./package.json');
 const APP_NAME = PKG.productName;
 let updater = null;
@@ -359,7 +361,7 @@ function updateTray() {
 
 // Arkaplansız açılış animasyonu (şeffaf, tıklanamaz, ~2,5 sn)
 function showSplash() {
-  if (config.acilisAnimasyonu === false || process.argv.includes('--baslangic')) return;
+  if (process.argv.includes('--baslangic') || process.argv.includes('--kuruldu')) return;
   try {
     const d = screen.getPrimaryDisplay().workArea;
     const W = 320;
@@ -402,7 +404,7 @@ function desktopShortcut(force) {
     let last = {};
     try { last = JSON.parse(fs.readFileSync(rec, 'utf8')); } catch (_) {}
     const ICON_V = 2; // simge değişince kısayol bir kez yenilenir
-    if (!force && (config.masaustuKisayolu === false || (last.exe === process.execPath && last.v === ICON_V))) return false;
+    if (!force && last.exe === process.execPath && last.v === ICON_V) return false;
     // kısayol simgesi: uygulamanın kendi simgesi (exe'ye dokunmadan güncellenebilsin diye ayrı dosya)
     const ico = path.join(app.getPath('userData'), 'simge.ico');
     try { fs.writeFileSync(ico, fs.readFileSync(path.join(__dirname, 'assets', 'icon.ico'))); } catch (_) {}
@@ -927,7 +929,7 @@ ipcMain.handle('items:apply', async () => {
   try { return await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); } catch (e) { return { error: 'Eklenemedi: ' + e.message }; }
 });
 const CFG_BOOL = ['otomatikAktar', 'runOnerileri', 'counterOnerileri', 'yasakOnerisi', 'secimdeAc', 'secimBitinceKapat',
-  'windowsIleBaslat', 'otomatikGuncelle', 'acilisAnimasyonu', 'masaustuKisayolu', 'acilistaPencere', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
+  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
 const CFG_REGIONS = ['tr1', 'euw1', 'eun1', 'na1', 'kr', 'ru', 'br1', 'jp1', 'la1', 'la2', 'oc1'];
 ipcMain.handle('cfg:set', (_e, a) => {
   if (!a) return false;
@@ -937,7 +939,6 @@ ipcMain.handle('cfg:set', (_e, a) => {
   if (a.key === 'windowsIleBaslat') setAutoStart(v);
   else saveConfigKey(a.key, v);
   if (a.key === 'otomatikGuncelle' && v) checkUpdates();
-  if (a.key === 'masaustuKisayolu' && v) desktopShortcut(true);
   updateTray();
   sendCSSoon();
   return true;
@@ -946,7 +947,7 @@ ipcMain.handle('cfg:set', (_e, a) => {
 ipcMain.handle('cfg:all', () => {
   const o = {};
   for (const k of CFG_BOOL) o[k] = config[k] !== false && (config[k] !== undefined ? !!config[k] : !!DEFAULT_CONFIG[k]);
-  return { values: { ...o, platform: config.platform || 'tr1' }, version: app.getVersion(), hotkeys: config.kisayollar || {},
+  return { values: { ...o, platform: config.platform || 'tr1' }, version: app.getVersion(), hotkeys: config.kisayollar || {}, installed: installer.enabled(MOCK) && installer.isInstalled(),
     update: updateInfo ? { version: updateInfo.version, ready: !!updateInfo.file } : null };
 });
 ipcMain.handle('app:action', async (_e, act) => {
@@ -959,6 +960,7 @@ ipcMain.handle('app:action', async (_e, act) => {
   if (act === 'shortcut') return { msg: desktopShortcut(true) ? 'Masaüstüne kısayol oluşturuldu.' : 'Kısayol oluşturulamadı.' };
   if (act === 'log') { if (log.file()) shell.openPath(log.file()); return { msg: '' }; }
   if (act === 'config') { shell.openPath(CONFIG_PATH); return { msg: '' }; }
+  if (act === 'uninstall') { if (await installer.uninstall()) setTimeout(() => app.quit(), 300); return { msg: '' }; }
   if (act === 'github') { if (PKG.hmc && PKG.hmc.repo) shell.openExternal(`https://github.com/${PKG.hmc.repo}`); return { msg: '' }; }
   return { msg: '' };
 });
@@ -1182,12 +1184,44 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   // zaten açıkken kısayola tekrar tıklanınca uygulama penceresi öne gelir
-  app.on('second-instance', () => openAppWindow(csState.active ? 'secim' : 'profil'));
+  app.on('second-instance', (_e, argv) => {
+    // "Uygulamalar" listesinden kaldırırken uygulama zaten açıksa
+    if (argv && argv.includes('--kaldir')) { installer.uninstall().then((ok) => { if (ok) app.quit(); }); return; }
+    openAppWindow(csState.active ? 'secim' : 'profil');
+  });
   app.whenReady().then(async () => {
     if (process.platform === 'win32') app.setAppUserModelId('com.hmc.lolhud');
     log.init(app.getPath('userData'));
     log(`${APP_NAME} ${app.getVersion()} başladı`);
     config = loadConfig();
+    if (process.argv.includes('--kaldir')) { await installer.uninstall(); app.exit(0); return; }
+    // İndirilen klasörden ilk açılış: bilgisayara kur, kısayolları oluştur ve kurulu kopyayı aç
+    if (installer.shouldInstall(MOCK)) {
+      showSplash();
+      let moved = false;
+      try { moved = installer.planMove(); } catch (e) { log('Taşıma hazırlanamadı: ' + e.message); }
+      if (moved) { app.releaseSingleInstanceLock(); app.exit(0); return; }
+      try {
+        const exe = await installer.install();
+        app.releaseSingleInstanceLock();
+        try {
+          const child = spawn(exe, ['--kuruldu', path.dirname(process.execPath)], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
+          await new Promise((ok, no) => { child.once('spawn', ok); child.once('error', no); });
+          child.unref();
+        } catch (e) {
+          // Windows yeni kopyayı buradan açtırmadıysa: kısayolları hazırla, kullanıcı oradan açsın
+          log('Kurulan kopya açılamadı: ' + e.message);
+          installer.shortcutsFor(exe);
+          hideSplash(true);
+          await dialog.showMessageBox({ type: 'info', title: APP_NAME, message: `${APP_NAME} bilgisayarına kuruldu.`, detail: 'Masaüstündeki "HMC Draft" kısayoluyla açabilirsin.', buttons: ['Tamam'] });
+        }
+        app.exit(0);
+        return;
+      } catch (e) { log('Kurulum yapılamadı, bu klasörden çalışılıyor: ' + e.message); hideSplash(true); }
+    }
+    const kIdx = process.argv.indexOf('--kuruldu');
+    const oldDir = kIdx >= 0 ? process.argv[kIdx + 1] : null;
+    if (installer.enabled(MOCK) && installer.isInstalled()) installer.ensureRegistered(app.getVersion()).catch(() => {});
     showSplash();
     loadMe();
     applyApi();
@@ -1195,7 +1229,7 @@ if (!app.requestSingleInstanceLock()) {
     createTray();
     registerHotkeys();
     applyAutoStart();
-    desktopShortcut(false);
+    desktopShortcut(!!oldDir);
     startUpdater();
     const dd = ddragon.load(config.dil, app.getPath('userData')).then((s) => { staticData = s; push(); return s; });
     await Promise.race([dd, new Promise((r) => setTimeout(r, 4000))]); // simgeler en fazla 4 sn beklenir
@@ -1206,7 +1240,7 @@ if (!app.requestSingleInstanceLock()) {
     // Açılışta uygulama penceresi profil ekranıyla gelir; logo animasyonu bitip kaybolduktan sonra açılır.
     // (Windows açılınca başlarken tepside sessiz kalır)
     const openMain = () => { if (!MOCK && !process.argv.includes('--baslangic') && config.acilistaPencere !== false) openAppWindow(csState.active ? 'secim' : 'profil'); };
-    hideSplash(false, openMain);
+    hideSplash(false, () => { openMain(); if (oldDir) setTimeout(() => installer.offerCleanup(oldDir).catch(() => {}), 1500); });
     if (MOCK_CS) { mockChampSelect(); openAppWindow('secim'); }
     else if (MOCK) setVisible(true);
     else if (!process.argv.includes('--baslangic')) notify('çalışıyor', `${config.kisayollar.hudAcKapat}: HUD aç/kapat · ${config.kisayollar.sonrakiSayfa}: sayfa değiştir.`);

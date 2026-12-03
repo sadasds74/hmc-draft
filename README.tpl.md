@@ -16,11 +16,14 @@ API anahtarı gerekmez: bilgiler bilgisayarındaki LoL istemcisinden okunur. Oyu
 
 ## Kurulum
 
-1. [Son sürüm](../../releases/latest) sayfasından `.zip` dosyasını indir ve bir klasöre çıkar.
-2. `{{EXE}}` dosyasını çalıştır. Uygulama sağ alttaki tepside çalışır; Windows açılınca başlatmayı tepsi menüsünden açabilirsin.
-3. Yeni sürüm çıkınca uygulama kendisi indirir; tepsi menüsünden **Güncelle ve yeniden başlat** demen yeterli.
+1. [Son sürüm](../../releases/latest) sayfasından `.zip` dosyasını indir ve çıkar.
+2. İçindeki `{{EXE}}` dosyasını çalıştır. Uygulama kendini bilgisayarına kurar (`%LOCALAPPDATA%\Programs\HMC Draft`), masaüstüne ve Başlat menüsüne kısayol ekler, ardından indirdiğin klasörü silmeyi teklif eder.
+3. Bundan sonra masaüstündeki **HMC Draft** kısayoluyla açarsın. Yeni sürüm çıkınca uygulama kendisi indirir; **Ayarlar → Güncelle ve yeniden başlat** demen yeterli.
+4. Kaldırmak için: Windows **Ayarlar → Uygulamalar** listesinden ya da uygulamanın **Ayarlar** panelinden.
 
-Kısayollar: **F7** HUD aç/kapat · **F8** sonraki sayfa · **Shift+F8** önceki sayfa. Ayarlar exe'nin yanındaki `config.json` dosyasında.
+Kurmadan, klasörden çalıştırmak istersen exe'nin yanına `tasinabilir.txt` adlı boş bir dosya koy.
+
+Kısayollar: **F7** HUD aç/kapat · **F8** sonraki sayfa · **Shift+F8** önceki sayfa. Ayarlar uygulamadaki dişli tuşunda.
 
 > HUD'un oyunun üstünde görünmesi için LoL'ü **Kenarlıksız** ya da **Pencereli** modda oyna.
 
