@@ -1,8 +1,8 @@
 {
-  "version": "1.8.2",
+  "version": "1.8.3",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.8.2.asar",
-  "size": 633406,
-  "sha256": "ea2c667ec35341ab0b61af2696b84bf647a8a54f4e4a11e7b101f09e65a8bd72",
-  "notes": "Hafif efektler (açılış, halka, kartlar, satır ışıması), Animasyonları azalt seçeneği; Duo sever etiketi."
+  "asar": "guncelleme/app-1.8.3.asar",
+  "size": 637609,
+  "sha256": "f62f4bb3e23702a46ebb8ae4670169d93dd0693fe7aa38b26a2aa98d494cf9d1",
+  "notes": "Profil arka planı geçen sezon rankının renginde; ekran artık iki kez yenilenmiyor; OTOFİL ve MAIN'İ YASAKLANDI etiketleri."
 }

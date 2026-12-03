@@ -90,13 +90,13 @@ const kdaHtml = (k, d, a) => `<span class="k">${dec(k)}</span> / <span class="d"
 // ---- Porofessor maç içi kartı ----
 const TONE = (t) => (t.tone || (t.good ? 'good' : 'bad'));
 // etiket önceliği: en önemliler önce; kart çok uzamasın diye en fazla 5 tane gösterilir
-const TAG_ORDER = [/İLK KEZ/, /SMURF/, /AUTOFILL/, /MAĞLUBİYET/, /GALİBİYET|SERİDE/, /MAIN/, /YENİ HESAP/, /acemisi/, /GÜNÜN İLK/, /UZUN SÜRE/, /KDA/, /HASAR/, /GÖRÜŞ/];
+const TAG_ORDER = [/İLK KEZ/, /SMURF/, /OTOFİL/, /YASAKLANDI/, /MAĞLUBİYET/, /GALİBİYET|SERİDE/, /MAIN/, /YENİ HESAP/, /acemisi/, /GÜNÜN İLK/, /UZUN SÜRE/, /KDA/, /HASAR/, /GÖRÜŞ/];
 const tagRank = (t) => { const i = TAG_ORDER.findIndex((re) => re.test(t.t)); return i < 0 ? 99 : i; };
 const MAX_TAGS = 5;
 function pcard(p, opts = {}) {
   const sortedTags = [...p.tags].sort((a, b) => tagRank(a) - tagRank(b));
   const extra = sortedTags.length - MAX_TAGS;
-  const tags = sortedTags.slice(0, MAX_TAGS).map((t) => `<span class="ptag ${TONE(t)}">${esc(t.t)}</span>`).join('')
+  const tags = sortedTags.slice(0, MAX_TAGS).map((t) => `<span class="ptag ${TONE(t)}" ${t.why ? `title="${esc(t.why)}"` : ''}>${esc(t.t)}</span>`).join('')
     + (extra > 0 ? `<span class="ptag more" title="${esc(sortedTags.slice(MAX_TAGS).map((t) => t.t).join(', '))}">+${extra}</span>` : '');
   const grp = p.premade ? `<span class="grp g${p.premade.group}" title="Birlikte giren grup">${GRP_SVG}${p.premade.size}</span>` : '';
   const head = `<div class="pc-h">${p.me ? '<span class="pp-me">SEN</span>' : ''}<span class="pc-n">${esc(p.name)}</span>${grp}${p.picking ? '<span class="pc-pick">seçiyor</span>' : ''}</div>`;

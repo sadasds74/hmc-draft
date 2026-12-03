@@ -324,6 +324,8 @@ function fmtWhen(t) {
   return `${d.getDate()} ${ay} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+const TIER_BG = { iron: '107, 93, 86', bronze: '140, 90, 60', silver: '138, 154, 168', gold: '200, 162, 74', platinum: '63, 169, 166', emerald: '31, 174, 107',
+  diamond: '87, 107, 206', master: '155, 77, 202', grandmaster: '210, 60, 60', challenger: '240, 199, 94' };
 function renderProfile() {
   const cur = prof && !prof.error && !prof.needAccount ? { name: prof.name, tag: prof.tag } : null;
   if (profLoading) return `${accBar(null)}<div class="a-empty"><span class="dot"></span>${esc(typeof profQuery === 'object' && profQuery ? `${profQuery.name}#${profQuery.tag}` : profQuery || 'Profil')} yükleniyor…</div>`;
@@ -392,7 +394,10 @@ function renderProfile() {
   const past = (p.pastRanks || []).map((r) => `<div class="ps"><span class="ps-s">${esc(r.season)}</span>${miniEmblem(r.tier)}<b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="muted">${r.lp} LP</span></div>`).join('');
   const duos = (p.duos || []).map((x) => `<tr data-rid="${esc(x.name)}#${esc(x.tag)}" class="duo" title="Profilini aç"><td class="pc-cell">${img(x.icon, x.champ, 'tic')}<div><b>${esc(x.name)}</b><span class="muted">#${esc(x.tag)}</span></div></td>
       <td><b>${x.n}</b> <span class="muted">maç</span></td><td title="${x.w} galibiyet, ${x.n - x.w} mağlubiyet"><div class="bar b2"><i class="${wrCls(x.wr)}" style="width:${x.wr}%"></i></div><span>%${x.wr}</span></td></tr>`).join('');
-  return `${accBar(cur)}<div class="pr">
+  // arka plan: geçen sezon bitirdiği rankın rengi, yukarıdan aşağı yumuşakça kaybolur
+  const bgTier = ((p.pastRanks && p.pastRanks[0] && p.pastRanks[0].tier) || (p.solo && p.solo.tier) || '').toLowerCase();
+  const bgCol = TIER_BG[bgTier];
+  return `<div class="pr-wrap" ${bgCol ? `style="--pc:${bgCol}"` : ''}>${accBar(cur)}<div class="pr">
     <div class="pr-head">
       <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
       <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}</h1><div class="pr-tags">${tags}</div></div>
@@ -413,15 +418,45 @@ function renderProfile() {
       </div>
     </div>
     <section class="pr-box"><h3 class="pg-h">Maç geçmişi ${filterBar}</h3><div class="pg-list">${games || '<div class="muted">Bu filtrede maç yok.</div>'}</div>${p.more || moreLoading ? `<div class="pg-more">${moreLoading ? '<span class="dot"></span>Daha eski maçlar yükleniyor…' : moreErr ? `${esc(moreErr)} <button data-more="1">Tekrar dene</button>` : '<button data-more="1">Daha eski maçları yükle</button>'}</div>` : (p.recent.length > 20 ? `<div class="pg-more muted">Tüm maçlar yüklendi (${p.recent.length})</div>` : '')}</section>
-  </div>`;
+  </div></div>`;
 }
 
 let lastView = '';
+// Ekranı baştan çizmek yerine yalnızca değişen kısımları güncelle (titreme ve efektlerin tekrar oynaması olmasın)
+function morph(root, html) {
+  if (!root.firstChild) { root.innerHTML = html; return; }
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  morphChildren(root, t.content);
+}
+function morphChildren(a, b) {
+  const an = [...a.childNodes];
+  const bn = [...b.childNodes];
+  for (let i = 0; i < bn.length; i++) {
+    if (i < an.length) morphNode(an[i], bn[i]);
+    else a.appendChild(bn[i]);
+  }
+  for (let i = bn.length; i < an.length; i++) an[i].remove();
+}
+function morphNode(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  // farklı maç/oyuncu satırı aynı yere geldiyse içini zorlamadan değiştir
+  if ((a.dataset.mid || b.dataset.mid) && a.dataset.mid !== b.dataset.mid) { a.replaceWith(b); return; }
+  for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  if (a.nodeName === 'INPUT') {
+    if (a.checked !== b.checked) a.checked = b.checked;
+    if (a.type !== 'checkbox' && a.type !== 'radio' && document.activeElement !== a && a.value !== b.value) a.value = b.value;
+  }
+  if (a.nodeName === 'SELECT' || a.nodeName === 'TEXTAREA') { a.replaceWith(b); return; }
+  morphChildren(a, b);
+}
 function renderApp() {
   const html = tab === 'profil' ? renderProfile() : renderCS();
   if (html === lastView) return; // değişmeyen ekranı yeniden çizme (titreme olmasın)
   lastView = html;
-  view.innerHTML = html;
+  morph(view, html);
   if (tab === 'profil' && typeof checkMore === 'function') setTimeout(checkMore, 0);
 }
 

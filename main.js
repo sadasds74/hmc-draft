@@ -139,6 +139,9 @@ let csScout = null;
 let csState = { active: false };
 let csSig = null;
 let csAutoOpened = false;
+// şampiyon seçimindeki yasaklar: maç içinde "main'i yasaklandı" etiketi için (seçimden sonra en fazla 25 dk)
+let lastBans = { keys: [], at: 0 };
+const recentBans = () => (Date.now() - lastBans.at < 25 * 60e3 ? new Set(lastBans.keys) : null);
 let csPositions = {};
 let queueName = '';
 let csTimer = null;
@@ -225,7 +228,7 @@ function push() {
   const pages = PAGES[set];
   const page = pages[pageIdx[set] % pages.length];
   let players = null;
-  if (roster) players = buildScout(roster, scout, staticData, { enabled: MOCK || lcuOk || !!(api && api.enabled) });
+  if (roster) players = buildScout(roster, scout, staticData, { enabled: MOCK || lcuOk || !!(api && api.enabled), bans: recentBans() });
   if (players && liveData) attachRunes(players);
   let post = null;
   if (mode === 'macsonu' && liveData) post = buildModel(liveData, staticData, {});
@@ -618,7 +621,7 @@ function sendCS() {
   if (!appWin) return;
   let state = { active: false, reason: lcuOk || MOCK ? '' : 'LoL istemcisi bulunamadı.' };
   if (csState.active) {
-    state = { ...csState, players: buildScout(csState.roster, csScout, staticData, { enabled: true }), runes: buildRunes(), counters: buildCounters(), myPos: myPosition() };
+    state = { ...csState, players: buildScout(csState.roster, csScout, staticData, { enabled: true, bans: new Set((csState.bans || []).map((b) => String(b.key))) }), runes: buildRunes(), counters: buildCounters(), myPos: myPosition() };
     delete state.roster;
   }
   appWin.webContents.send('app:cs', state);
@@ -822,6 +825,7 @@ async function checkChampSelect() {
     const visible = d.team.filter((p) => !p.hidden);
     const s = 'secim:' + visible.map((p) => p.key).sort().join('|');
     csState = { active: true, phase: d.phase, left: d.left, enemy: d.enemy, bans: d.bans, roster: d.team, queue: csState.queue || '', mapId: csState.mapId || 0 };
+    if (d.bans && d.bans.length) lastBans = { keys: d.bans.map((b) => String(b.key)), at: Date.now() };
     if (s !== csSig) {
       csSig = s;
       csScout.stop();
