@@ -1,8 +1,8 @@
 {
-  "version": "1.8.4",
+  "version": "1.8.5",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.8.4.asar",
-  "size": 637498,
-  "sha256": "21c431ef228bd4a13e3753a7e31607adfa5286e956cd34e44505bbc64d901ae5",
-  "notes": "Arka plan rengi rank yazısıyla aynı tonda; 'rankıyla aynı'."
+  "asar": "guncelleme/app-1.8.5.asar",
+  "size": 642396,
+  "sha256": "fcce5bda2a64f2983078e510d56cbf37f051746aebb66e38abd0fe785b8e1c9a",
+  "notes": "Dereceli kartında en yüksek rank ve LP (bu sezon ve tüm zamanlar)."
 }

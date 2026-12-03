@@ -651,3 +651,12 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
   background: linear-gradient(180deg, rgba(var(--pc, 0, 0, 0), 0.26) 0%, rgba(var(--pc, 0, 0, 0), 0.13) 30%, rgba(var(--pc, 0, 0, 0), 0.04) 65%, rgba(var(--pc, 0, 0, 0), 0) 100%); }
 .pr-wrap:not([style])::before { display: none; }
 .fx-enter .pr-wrap::before { animation: fadeIn .9s ease-out both; }
+
+/* en yüksek rank */
+.pk { margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.pk-r { display: flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 5px 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.03); border: 1px solid #2d3644; }
+.pk-l { color: var(--muted); font-size: 11px; font-weight: 600; min-width: 112px; }
+.pk-r .emblem-mini { width: 26px !important; height: 20px !important; object-fit: contain; margin: 0 !important; vertical-align: 0 !important; }
+.pk-r b { font-size: 13px; }
+.pk-lp { font-weight: 700; color: #dfe4ea; }
+.pk-r small { margin-left: auto; color: var(--muted); font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 3px; background: #262f3b; }

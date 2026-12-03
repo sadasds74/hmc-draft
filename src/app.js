@@ -216,6 +216,14 @@ function rankBox(r, label, big) {
     </div></div>`;
 }
 
+// En yüksek rank (op.gg: bu sezonun zirvesi ve geçmiş sezonların zirveleri, Tekli/Çiftli)
+function peakBox(p) {
+  const k = p.peakInfo;
+  if (!k) return '';
+  const row = (r, label) => `<div class="pk-r"><span class="pk-l">${label}</span>${miniEmblem(r.tier)}<b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="pk-lp">${r.lp} LP</span>${r.season && r.season !== 'Bu sezon' ? `<small>${esc(r.season)}</small>` : ''}</div>`;
+  return `<div class="pk" title="Tekli/Çiftli'de ulaştığı en yüksek rank (op.gg)">${k.season ? row(k.season, 'Bu sezon en yüksek') : ''}${k.all ? row(k.all, 'Tüm zamanlar') : ''}</div>`;
+}
+
 // Tahmini MMR kutusu (Dereceli kartında)
 function mmrBox(p) {
   const m = p.mmr;
@@ -404,7 +412,7 @@ function renderProfile() {
       ${favPanel(p)}
     </div>
     <div class="pr-grid">
-      <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${mmrBox(p)}${rankBox(p.flex, 'Esnek', false)}
+      <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${peakBox(p)}${mmrBox(p)}${rankBox(p.flex, 'Esnek', false)}
         ${past ? `<h3 class="pr-sub">Geçmiş sezonlar <span class="muted">(sezon sonu)</span></h3><div class="ps-list">${past}</div>` : ''}
         ${mast ? `<h3 class="pr-sub">En yüksek ustalık</h3><div class="mst-list">${mast}</div>` : ''}</section>
       ${sumCard(p)}
