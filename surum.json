@@ -1,8 +1,8 @@
 {
-  "version": "1.10.2",
+  "version": "1.10.3",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.10.2.asar",
-  "size": 684255,
-  "sha256": "5b099bdccdd645875a095f873686685e168fda9554aa5a2be8f80ef879caf51e",
-  "notes": "Maç geçmişinde lobi ortalaması; eşyalar KDA'nın altında."
+  "asar": "guncelleme/app-1.10.3.asar",
+  "size": 685546,
+  "sha256": "5babba3c2e584c87d54092d117580b8749d1354e8664215a04b5af8ec749f8fd",
+  "notes": "Maç geçmişinde duo simgesi; canlı maçta renkli DUO etiketleri."
 }

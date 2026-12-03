@@ -98,7 +98,8 @@ function pcard(p, opts = {}) {
   const extra = sortedTags.length - MAX_TAGS;
   const tags = sortedTags.slice(0, MAX_TAGS).map((t) => `<span class="ptag ${TONE(t)}" ${t.why ? `title="${esc(t.why)}"` : ''}>${esc(t.t)}</span>`).join('')
     + (extra > 0 ? `<span class="ptag more" title="${esc(sortedTags.slice(MAX_TAGS).map((t) => t.t).join(', '))}">+${extra}</span>` : '');
-  const grp = p.premade ? `<span class="grp g${p.premade.group}" title="Birlikte giren grup">${GRP_SVG}${p.premade.size}</span>` : '';
+  const grpTxt = p.premade ? (p.premade.size === 2 ? 'DUO' : `${p.premade.size}'${p.premade.size === 3 || p.premade.size === 4 ? 'LÜ' : 'Lİ'}`) : '';
+  const grp = p.premade ? `<span class="grp g${p.premade.group}" title="Birlikte giren ${p.premade.size === 2 ? 'duo' : `${p.premade.size} kişilik grup`} (aynı renktekiler birlikte)">${grpTxt}</span>` : '';
   const head = `<div class="pc-h">${p.me ? '<span class="pp-me">SEN</span>' : ''}<span class="pc-n">${esc(p.name)}</span>${grp}${p.picking ? '<span class="pc-pick">seçiyor</span>' : ''}</div>`;
   // gizli / yükleniyor kartları: sade (derecesiz) çerçeve + splash
   const plainFrame = FRAMES_OK.unranked ? 'oframe fr-unranked' : 'framed tier-bg-unranked';

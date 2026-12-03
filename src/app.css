@@ -821,3 +821,6 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
 .lb-v b { font-size: 15px; }
 .lb-w { font-size: 13px; }
 @media (max-width: 1350px) { .pg { grid-template-columns: 90px 50px 90px 164px 66px minmax(0, 1fr) 80px 104px !important; } }
+
+.duo-ic { width: 15px; height: 15px; fill: #8a94a2; flex: none; margin-left: 5px; vertical-align: -2px; opacity: .9; }
+.tp .duo-ic { width: 14px; height: 14px; }

@@ -506,6 +506,7 @@ function heatBox(p) {
 }
 const TIER_BG = { iron: '156, 139, 132', bronze: '196, 127, 69', silver: '184, 195, 206', gold: '232, 191, 80', platinum: '79, 209, 189', emerald: '55, 214, 122',
   diamond: '126, 166, 255', master: '201, 131, 255', grandmaster: '255, 100, 100', challenger: '255, 226, 122' };
+const DUO_IC = '<svg class="duo-ic" viewBox="0 0 24 24" aria-label="Birlikte oynadığı oyuncu"><title>Birlikte oynadığı oyuncu</title><circle cx="8.5" cy="7.5" r="3.6"/><circle cx="16" cy="8.5" r="3"/><path d="M1.8 20.5c0-4.2 3-6.8 6.7-6.8s6.7 2.6 6.7 6.8z"/><path d="M14.6 20.5c0-2.3-.6-4.2-1.9-5.5.9-.5 2-.8 3.3-.8 3.3 0 6.2 2.1 6.2 6.3z"/></svg>';
 function renderProfile() {
   const cur = prof && !prof.error && !prof.needAccount ? { name: prof.name, tag: prof.tag } : null;
   if (profLoading) return `${accBar(null)}<div class="a-empty"><span class="dot"></span>${esc(typeof profQuery === 'object' && profQuery ? `${profQuery.name}#${profQuery.tag}` : profQuery || 'Profil')} yükleniyor…</div>`;
@@ -562,7 +563,7 @@ function renderProfile() {
   const filterBar = `<div class="mf">${FILTERS.filter((f) => f[0] === 'all' || cnt(f)).map((f) => `<button class="${f[0] === fil[0] ? 'on' : ''}" data-mf="${f[0]}">${f[1]} <small>${cnt(f)}</small></button>`).join('')}</div>`;
   const duoSet = new Set((p.duos || []).map((x) => `${x.name}#${x.tag}`.toLowerCase()));
   const isDuo = (pl) => !pl.me && pl.name && duoSet.has(`${pl.name}#${pl.tag}`.toLowerCase());
-  const tline = (pl) => `<div class="tp ${pl.me ? 'me' : ''} ${isDuo(pl) ? 'duo' : ''}" ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}" title="Profilini aç"` : ''}>${img(pl.icon, pl.champ, 'tpi')}<span>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</span>${isDuo(pl) ? '<em class="duo-tag" title="Birlikte oynadığın oyuncu">DUO</em>' : ''}</div>`;
+  const tline = (pl) => `<div class="tp ${pl.me ? 'me' : ''} ${isDuo(pl) ? 'duo' : ''}" ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}" title="Profilini aç"` : ''}>${img(pl.icon, pl.champ, 'tpi')}<span>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</span>${isDuo(pl) ? DUO_IC : ''}</div>`;
   const itemsRow = (its) => `<span class="its">${(its || []).slice(0, 7).map((x) => x ? `<img src="${esc(x.icon)}" alt="" title="${esc(x.name)}">` : '<i></i>').join('')}</span>`;
   const detail = (g) => {
     const det = detailCache[g.id];
@@ -577,7 +578,7 @@ function renderProfile() {
       <tr><th class="mt-h" colspan="2">${t.win ? 'Zafer' : 'Bozgun'} <span class="muted">· ${i === 0 ? 'Senin takımın' : 'Rakip takım'}</span> ${ov(t)}</th><th>KDA</th><th>Hasar</th><th>CS</th><th>Altın</th><th>Eşyalar</th></tr>
       ${t.players.map((pl) => { const rk = rankOf(pl); return `<tr class="${pl.me ? 'me' : ''} ${isDuo(pl) ? 'duo' : ''}">
         <td><div class="mt-p">${img(pl.icon, pl.champ, 'tic')}<span class="mt-sp">${(pl.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>${pl.ks ? `<img class="mt-ks" src="${esc(pl.ks)}" alt="">` : ''}
-          <div><b ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}"` : ''}>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</b><span class="muted">${roleIcon(pl.roleCode)}${esc(pl.champ)}${pl.lvl ? ` · ${pl.lvl}. sv` : ''}</span></div>${isDuo(pl) ? '<em class="duo-tag">DUO</em>' : ''}</div></td>
+          <div><b ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}"` : ''}>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</b><span class="muted">${roleIcon(pl.roleCode)}${esc(pl.champ)}${pl.lvl ? ` · ${pl.lvl}. sv` : ''}</span></div>${isDuo(pl) ? DUO_IC : ''}</div></td>
         <td class="mt-rk">${rk ? `<div class="rk">${miniEmblem(rk.tier)}<div><span class="tier-${esc(rk.tier)}">${esc(rk.text)}</span><small>${rk.lp} LP${rk.flex ? ' · esnek' : ''}</small></div></div>` : '<span class="muted">Derecesiz</span>'}</td>
         <td>${pl.k != null ? `<b><span class="kk">${pl.k}</span> / <span class="dd">${pl.d}</span> / <span class="aa">${pl.a}</span></b><span class="muted">${pl.kda} KDA</span>` : '<span class="muted">–</span>'}</td>
         <td class="mt-dm"><span>${fmtK(pl.dm)}</span><div class="bar"><i style="width:${Math.round(((pl.dm || 0) / maxDm) * 100)}%"></i></div></td>
