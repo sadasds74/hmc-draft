@@ -1,8 +1,8 @@
 {
-  "version": "1.16.0",
+  "version": "1.16.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.16.0.asar",
-  "size": 759479,
-  "sha256": "a92c16ef36c7c5873818b5234b8cb707fc8d9816f090dd3c281770a314b4c3dd",
-  "notes": "Meta sekmesi (yamanın tier listesi), aranan oyuncunun canlı maçını izleme, koridor rakibine göre rün, rakibe göre eşya bloğu, profil simgesinde rank çerçevesi ve terfi animasyonu"
+  "asar": "guncelleme/app-1.16.1.asar",
+  "size": 753098,
+  "sha256": "98ced9f30204917559bcd67687dd43167aa1c70c11df980e81750e988eca2dfe",
+  "notes": "Terfi animasyonu kaldırıldı"
 }

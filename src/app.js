@@ -278,7 +278,7 @@ async function loadChampRanks(p) {
   p.champRanks = r || {};
   if (prof === p) renderApp();
 }
-// ---- profil simgesi: LoL'ün kendi rank çerçevesi (kanatlar) + rank atlama animasyonu ----
+// ---- profil simgesi: LoL'ün kendi rank çerçevesi (kanatlar) ----
 const WING_TIERS = ['iron', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'challenger'];
 const WING = (t) => `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/wings/wings_${t}.png`;
 function wingIcon(icon, name, tier, cls) {
@@ -286,46 +286,6 @@ function wingIcon(icon, name, tier, cls) {
   return `<div class="pr-ic ${t ? 'fr fr-' + t : ''} ${cls || ''}">${img(icon, name)}${t ? `<img class="pr-wing" src="${WING(t)}" alt="">` : ''}`;
 }
 function prIcon(p) { return `${wingIcon(p.icon, p.name, p.solo && p.solo.tier, '')}${p.level ? `<span>${p.level}</span>` : ''}</div>`; }
-const DIV_N = { IV: 0, III: 1, II: 2, I: 3 };
-function rankScoreOf(r) {
-  if (!r || !WING_TIERS.includes(r.tier)) return null;
-  const ti = WING_TIERS.indexOf(r.tier);
-  const dv = (/\b(IV|III|II|I)\s*$/.exec(r.text || '') || [])[1];
-  return ti * 4 + (ti >= 7 ? 0 : (DIV_N[dv] || 0));
-}
-let promoEl = null;
-function playPromo(p, prev, cur) {
-  if (promoEl) promoEl.remove();
-  const full = prev.tier !== cur.tier;
-  const el = document.createElement('div');
-  promoEl = el;
-  el.className = `promo ${full ? 'full' : 'mini'}`;
-  el.style.setProperty('--tc', TIER_BG[cur.tier] || '200, 170, 110');
-  el.innerHTML = full ? `<div class="promo-c"><div class="promo-rays"></div>
-      <div class="promo-ic old">${wingIcon(p.icon, p.name, prev.tier, '')}</div></div>
-      <div class="promo-ic new">${wingIcon(p.icon, p.name, cur.tier, '')}</div></div>
-      <div class="promo-flash"></div>
-      <div class="promo-t"><small>TERFİ</small><b class="tier-${esc(cur.tier)}">${esc(cur.text)}</b><span>${esc(prev.text)} → ${esc(cur.text)}</span></div></div>`
-    : `<div class="promo-toast"><small>Küme atladın</small><b class="tier-${esc(cur.tier)}">${esc(prev.text)} → ${esc(cur.text)}</b></div>`;
-  document.body.appendChild(el);
-  if (!full) { const ic = view.querySelector('.pr-head .pr-ic'); if (ic) { ic.classList.add('promo-pulse'); setTimeout(() => ic.classList.remove('promo-pulse'), 1600); } }
-  const done = () => { if (promoEl === el) promoEl = null; el.remove(); };
-  el.addEventListener('click', done);
-  setTimeout(done, full ? 4600 : 3200);
-}
-// Yalnızca kendi hesaplarında, rank bir önceki bakıştan yüksekse bir kez oynar
-function checkPromo(p) {
-  if (!p || !p.solo || !accounts.list.some((a) => accK(a) === accK(p))) return;
-  const s = rankScoreOf(p.solo);
-  if (s == null) return;
-  const k = `hmc-rank:${accK(p)}`;
-  let prev = null;
-  try { prev = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) {}
-  const cur = { s, tier: p.solo.tier, text: p.solo.text };
-  try { localStorage.setItem(k, JSON.stringify(cur)); } catch (_) {}
-  if (prev && typeof prev.s === 'number' && s > prev.s && prev.text) playPromo(p, prev, cur);
-}
-window.__promo = (a, b) => playPromo(prof, a, b);
 // ---- aranan oyuncunun canlı maçı ----
 async function loadLive(p) {
   if (!p || !p.name || !window.hud.liveGame) return;
@@ -910,7 +870,6 @@ async function search(q, fromBack) {
     const p = prof;
     loadMmr(p);
     loadLive(p);
-    checkPromo(p);
     setTimeout(() => loadLobby(p), 1200);
     // 3) yavaş ekler: op.gg ve sezon şampiyonları
     if (p.extrasPending && window.hud.profileExtras) {
