@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('hud', {
   appReady: () => ipcRenderer.send('app:ready'),
   searchProfile: (q) => ipcRenderer.invoke('profile:search', q),
   matchDetail: (a) => ipcRenderer.invoke('match:detail', a),
+  moreMatches: (m) => ipcRenderer.invoke('profile:more', m),
   suggest: (a) => ipcRenderer.invoke('profile:suggest', a),
   defaultRegion: () => ipcRenderer.invoke('app:region'),
   accounts: {

@@ -267,23 +267,25 @@ function renderProfile() {
   const fil = FILTERS.find((f) => f[0] === mFilter) || FILTERS[0];
   const shown = p.recent.filter(fil[2]);
   const filterBar = `<div class="mf">${FILTERS.filter((f) => f[0] === 'all' || cnt(f)).map((f) => `<button class="${f[0] === fil[0] ? 'on' : ''}" data-mf="${f[0]}">${f[1]} <small>${cnt(f)}</small></button>`).join('')}</div>`;
-  const tline = (pl) => `<div class="tp ${pl.me ? 'me' : ''}" ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}" title="Profilini aç"` : ''}>${img(pl.icon, pl.champ, 'tpi')}<span>${esc(pl.name || pl.champ)}</span></div>`;
+  const duoSet = new Set((p.duos || []).map((x) => `${x.name}#${x.tag}`.toLowerCase()));
+  const isDuo = (pl) => !pl.me && pl.name && duoSet.has(`${pl.name}#${pl.tag}`.toLowerCase());
+  const tline = (pl) => `<div class="tp ${pl.me ? 'me' : ''} ${isDuo(pl) ? 'duo' : ''}" ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}" title="Profilini aç"` : ''}>${img(pl.icon, pl.champ, 'tpi')}<span>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</span>${isDuo(pl) ? '<em class="duo-tag" title="Birlikte oynadığın oyuncu">DUO</em>' : ''}</div>`;
   const itemsRow = (its) => `<span class="its">${(its || []).slice(0, 7).map((x) => x ? `<img src="${esc(x.icon)}" alt="" title="${esc(x.name)}">` : '<i></i>').join('')}</span>`;
   const detail = (g) => {
     const det = detailCache[g.id];
     let teams = det && det.teams ? det.teams : g.teams;
     if (!teams || !teams.length) return `<div class="md muted">${det === 'yukleniyor' ? '<span class="dot"></span>Maç detayı yükleniyor…' : 'Bu maç için ayrıntı yok.'}</div>`;
     const ranks = det && det.ranks ? det.ranks : null;
-    const fmtK = (n) => (n == null ? '–' : n >= 1000 ? `${String(Math.round(n / 100) / 10).replace('.', ',')}b` : String(n));
+    const fmtK = (n) => (n == null ? '–' : n >= 1000 ? `${String(Math.round(n / 100) / 10).replace('.', ',')}k` : String(n));
     const maxDm = Math.max(1, ...teams.flatMap((t) => t.players.map((x) => x.dm || 0)));
     const rankOf = (pl) => pl.rank || (ranks && pl.puuid && ranks[pl.puuid]) || null;
     const ov = (t) => (t.ov ? `<span class="mt-ov"><b>${t.ov.kills}</b> kill · <b>${fmtK(t.ov.gold)}</b> altın · <b>${t.ov.towers}</b> kule · <b>${t.ov.dragons}</b> ejder · <b>${t.ov.barons}</b> baron</span>` : (t.kills ? `<span class="mt-ov"><b>${t.kills}</b> kill</span>` : ''));
-    return `<div class="md">${det === 'yukleniyor' ? '<div class="muted md-note"><span class="dot"></span>Herkesin eşyaları ve rankları yükleniyor…</div>' : ''}${teams.map((t, i) => `<table class="mt ${t.win ? 'w' : 'l'}">
+    return `<div class="md">${det === 'yukleniyor' ? '<div class="muted md-note"><span class="dot"></span>Herkesin eşyaları ve rankları yükleniyor…</div>' : ''}${teams.map((t, i) => `<table class="mt ${t.win ? 'w' : 'l'}"><colgroup><col><col class="c-rk"><col class="c-kda"><col class="c-dm"><col class="c-cs"><col class="c-g"><col class="c-it"></colgroup>
       <tr><th class="mt-h" colspan="2">${t.win ? 'Zafer' : 'Bozgun'} <span class="muted">· ${i === 0 ? 'Senin takımın' : 'Rakip takım'}</span> ${ov(t)}</th><th>KDA</th><th>Hasar</th><th>CS</th><th>Altın</th><th>Eşyalar</th></tr>
-      ${t.players.map((pl) => { const rk = rankOf(pl); return `<tr class="${pl.me ? 'me' : ''}">
-        <td class="mt-p">${img(pl.icon, pl.champ, 'tic')}<span class="mt-sp">${(pl.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>${pl.ks ? `<img class="mt-ks" src="${esc(pl.ks)}" alt="">` : ''}
-          <div><b ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}"` : ''}>${esc(pl.name || pl.champ)}</b><span class="muted">${roleIcon(pl.roleCode)}${esc(pl.champ)}${pl.lvl ? ` · ${pl.lvl}. sv` : ''}</span></div></td>
-        <td class="mt-rk">${rk ? `${miniEmblem(rk.tier)}<span class="tier-${esc(rk.tier)}">${esc(rk.text)}</span><small>${rk.lp} LP${rk.flex ? ' · esnek' : ''}</small>` : '<span class="muted">Derecesiz</span>'}</td>
+      ${t.players.map((pl) => { const rk = rankOf(pl); return `<tr class="${pl.me ? 'me' : ''} ${isDuo(pl) ? 'duo' : ''}">
+        <td><div class="mt-p">${img(pl.icon, pl.champ, 'tic')}<span class="mt-sp">${(pl.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>${pl.ks ? `<img class="mt-ks" src="${esc(pl.ks)}" alt="">` : ''}
+          <div><b ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}"` : ''}>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</b><span class="muted">${roleIcon(pl.roleCode)}${esc(pl.champ)}${pl.lvl ? ` · ${pl.lvl}. sv` : ''}</span></div>${isDuo(pl) ? '<em class="duo-tag">DUO</em>' : ''}</div></td>
+        <td class="mt-rk">${rk ? `<div class="rk">${miniEmblem(rk.tier)}<div><span class="tier-${esc(rk.tier)}">${esc(rk.text)}</span><small>${rk.lp} LP${rk.flex ? ' · esnek' : ''}</small></div></div>` : '<span class="muted">Derecesiz</span>'}</td>
         <td>${pl.k != null ? `<b><span class="kk">${pl.k}</span> / <span class="dd">${pl.d}</span> / <span class="aa">${pl.a}</span></b><span class="muted">${pl.kda} KDA</span>` : '<span class="muted">–</span>'}</td>
         <td class="mt-dm"><span>${fmtK(pl.dm)}</span><div class="bar"><i style="width:${Math.round(((pl.dm || 0) / maxDm) * 100)}%"></i></div></td>
         <td>${pl.cs != null ? pl.cs : '–'}</td><td>${fmtK(pl.g)}</td>
@@ -324,7 +326,7 @@ function renderProfile() {
         ${duos ? `<table class="pt"><tr><th>Oyuncu</th><th>Birlikte</th><th>Kazanma</th></tr>${duos}</table>` : `<div class="muted">${p.hasTeams ? 'Son maçlarda aynı kişiyle iki kez oynamamışsın.' : 'Takım bilgisi yok.'}</div>`}</section>
       </div>
     </div>
-    <section class="pr-box"><h3 class="pg-h">Maç geçmişi ${filterBar}</h3><div class="pg-list">${games || '<div class="muted">Bu filtrede maç yok.</div>'}</div></section>
+    <section class="pr-box"><h3 class="pg-h">Maç geçmişi ${filterBar}</h3><div class="pg-list">${games || '<div class="muted">Bu filtrede maç yok.</div>'}</div>${p.more || moreLoading ? `<div class="pg-more">${moreLoading ? '<span class="dot"></span>Daha eski maçlar yükleniyor…' : moreErr ? `${esc(moreErr)} <button data-more="1">Tekrar dene</button>` : '<button data-more="1">Daha eski maçları yükle</button>'}</div>` : (p.recent.length > 20 ? `<div class="pg-more muted">Tüm maçlar yüklendi (${p.recent.length})</div>` : '')}</section>
   </div>`;
 }
 
@@ -334,10 +336,45 @@ function renderApp() {
   if (html === lastView) return; // değişmeyen ekranı yeniden çizme (titreme olmasın)
   lastView = html;
   view.innerHTML = html;
+  if (tab === 'profil' && typeof checkMore === 'function') setTimeout(checkMore, 0);
 }
 
-async function search(q) {
+// ---- maç geçmişi: aşağı kaydırdıkça daha eski maçlar ----
+var moreLoading = false;
+var moreErr = '';
+async function loadMore() {
+  if (moreLoading || !prof || !prof.more || tab !== 'profil') return;
+  const forProf = prof;
+  moreLoading = true; moreErr = '';
+  renderApp();
+  let r = null;
+  try { r = await window.hud.moreMatches(forProf.more); } catch (_) { r = { error: 'Eski maçlar alınamadı.' }; }
+  moreLoading = false;
+  if (prof !== forProf) return;
+  if (r && r.error) moreErr = r.error;
+  else if (r) {
+    const seen = new Set(prof.recent.map((g) => g.id));
+    prof.recent.push(...(r.recent || []).filter((g) => !seen.has(g.id)));
+    prof.more = r.more || null;
+  }
+  renderApp();
+  setTimeout(checkMore, 50);
+}
+function checkMore() {
+  if (moreErr || !prof || !prof.more || tab !== 'profil') return;
+  if (view.scrollTop + view.clientHeight >= view.scrollHeight - 500) loadMore();
+}
+view.addEventListener('scroll', checkMore, { passive: true });
+
+const backStack = [];
+function updateBack() { const b = document.getElementById('back'); if (b) b.disabled = !backStack.length; }
+function goBack() { if (!backStack.length) return; search(backStack.pop(), true); }
+async function search(q, fromBack) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!fromBack && prof && !prof.error && profQuery !== undefined && !same(profQuery, q)) { backStack.push(profQuery); if (backStack.length > 30) backStack.shift(); }
+  updateBack();
   profQuery = q;
+  moreLoading = false; moreErr = '';
   profLoading = true;
   setTab('profil');
   try { prof = await window.hud.searchProfile(q); } catch (e) { prof = { error: 'Profil alınamadı.' }; }
@@ -433,6 +470,10 @@ document.getElementById('search').addEventListener('submit', (e) => {
   search(a);
 });
 document.getElementById('me').addEventListener('click', () => search(''));
+document.getElementById('back').addEventListener('click', goBack);
+window.addEventListener('mouseup', (e) => { if (e.button === 3) { e.preventDefault(); goBack(); } });
+window.addEventListener('keydown', (e) => { if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); goBack(); } });
+updateBack();
 for (const b of document.querySelectorAll('.a-tab')) b.addEventListener('click', () => setTab(b.dataset.tab));
 // karttaki oyuncuya tıklayınca profilini aç
 view.addEventListener('submit', async (e) => {
@@ -457,6 +498,7 @@ view.addEventListener('click', async (e) => {
   if (dl) { accounts = await window.hud.accounts.remove(dl.dataset.accdel); renderApp(); return; }
   const mn = e.target.closest('[data-accmain]');
   if (mn) { accounts = await window.hud.accounts.main(mn.dataset.accmain); renderApp(); return; }
+  if (e.target.closest('[data-more]')) { moreErr = ''; loadMore(); return; }
   const mf = e.target.closest('[data-mf]');
   if (mf) { mFilter = mf.dataset.mf; openMatch = null; renderApp(); return; }
   if (!e.target.closest('[data-rid]')) {

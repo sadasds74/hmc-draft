@@ -13,7 +13,7 @@ const Scout = require('./lib/scout');
 const { buildModel, playerKey } = require('./lib/model');
 const { buildScout, TIER_TR } = require('./lib/scoutModel');
 const { fetchProfile, buildProfile, fmtTeams } = require('./lib/profile');
-const { fetchUggProfile, fetchUggLp, fetchUggMatch, suggestPlayers } = require('./lib/ugg');
+const { fetchUggProfile, fetchUggLp, fetchUggMatch, fetchUggMatchPage, suggestPlayers } = require('./lib/ugg');
 const { fetchPastRanks } = require('./lib/opgg');
 const pastRanksFor = (name, tag, region) => Promise.race([fetchPastRanks(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
 const { Lcu, LcuProvider, RiotProvider } = require('./lib/lcu');
@@ -1016,7 +1016,7 @@ ipcMain.handle('match:detail', async (_e, a) => {
 });
 
 // Profil: LoL istemcisi açıksa istemciden, kapalıysa u.gg'den (API anahtarı gerekmez)
-ipcMain.handle('profile:search', async (_e, q) => {
+async function profileSearch(q) {
   try {
     if (MOCK) {
       const sc = JSON.parse(fs.readFileSync(path.join(__dirname, 'mock', 'scout.json'), 'utf8'));
@@ -1039,7 +1039,8 @@ ipcMain.handle('profile:search', async (_e, q) => {
         return { ...m, lp: [420, 440].includes(m.q) ? (m.w ? 19 + (i % 4) : -(16 + (i % 5))) : null, teams: [{ win: m.w, players: mk('ORDER'), ov: { kills: 20 + i, gold: 52000 + i * 900, towers: m.w ? 9 : 3, dragons: m.w ? 3 : 1, barons: m.w ? 1 : 0 } }, { win: !m.w, players: mk('CHAOS'), ov: { kills: 14 + i, gold: 47000 + i * 700, towers: m.w ? 3 : 8, dragons: m.w ? 1 : 3, barons: m.w ? 0 : 1 } }] };
       });
       const pastRanks = [{ season: 'S2025', tier: 'DIAMOND', division: 'IV', lp: 12 }, { season: 'S2024 S3', tier: 'EMERALD', division: 'II', lp: 55 }, { season: 'S2024 S2', tier: 'PLATINUM', division: 'I', lp: 80 }];
-      return { ...buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches, pastRanks }, staticData), source: 'örnek veri', region: 'tr1', accounts: loadAccounts() };
+      if (q && q.__more) return { recent: buildProfile({ name, tag, matches: matches.map((m) => ({ ...m, id: `${m.id}-${q.__more}`, end: m.end - q.__more * 86400000 * 3 })) }, staticData).recent, more: q.__more < 3 ? { kind: 'mock', key, page: q.__more + 1 } : null };
+      return { ...buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches, pastRanks }, staticData), source: 'örnek veri', region: 'tr1', accounts: loadAccounts(), more: { kind: 'mock', key, page: 1 } };
     }
     let who = null;
     if (q && typeof q === 'object') who = { name: q.name, tag: q.tag, region: q.region };
@@ -1063,7 +1064,7 @@ ipcMain.handle('profile:search', async (_e, q) => {
           const d = await fetchProfile(lcuProv, { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' }, 20);
           d.pastRanks = await pr;
           mergeLp(d.matches, await lpP);
-          return { ...buildProfile(d, staticData), source: 'LoL istemcisi', accounts: accs, mine: true };
+          return { ...buildProfile(d, staticData), source: 'LoL istemcisi', accounts: accs, mine: true, more: d.matches.length >= 20 ? { kind: 'lcu', puuid: d.puuid, name: d.name, tag: d.tag, region: config.platform, beg: 20 } : null };
         }
       }
       const accs = loadAccounts();
@@ -1082,10 +1083,41 @@ ipcMain.handle('profile:search', async (_e, q) => {
     }
     if (!d) { d = await fetchUggProfile(who.name, who.tag, who.region || config.platform, 20); source = 'u.gg'; }
     d.pastRanks = await pr;
-    return { ...buildProfile(d, staticData), source, accounts: loadAccounts(), region: who.region || config.platform };
+    const more = source === 'u.gg' ? (d.matches.length >= 20 ? { kind: 'ugg', name: d.name, tag: d.tag, region: who.region || config.platform, page: 2 } : null)
+      : (d.matches.length >= 20 ? { kind: 'lcu', puuid: d.puuid, name: d.name, tag: d.tag, region: who.region || config.platform, beg: 20 } : null);
+    return { ...buildProfile(d, staticData), source, accounts: loadAccounts(), region: who.region || config.platform, more };
   } catch (e) {
     log(`Profil hatası: ${e.message}`);
     return { error: e.notFound ? e.message : 'Profil alınamadı. İnternet bağlantını kontrol et.', accounts: loadAccounts() };
+  }
+}
+ipcMain.handle('profile:search', (_e, q) => profileSearch(q));
+
+// Maç geçmişi: kaydırdıkça daha eski maçlar (20'şer)
+ipcMain.handle('profile:more', async (_e, m) => {
+  try {
+    if (!m) return { recent: [], more: null };
+    if (m.kind === 'mock') {
+      const [name, tag] = String(m.key).split('#');
+      return await profileSearch({ name, tag, __more: m.page });
+    }
+    if (m.kind === 'lcu') {
+      let d = null;
+      try { await checkLcu(true); if (lcuOk) d = await fetchProfile(lcuProv, { puuid: m.puuid, name: m.name, tag: m.tag }, 20, m.beg); } catch (_) {}
+      if (d && !d.error && d.matches.length) {
+        const page = Math.floor(m.beg / 20) + 1;
+        const lp = { ...(await fetchUggLp(m.name, m.tag, m.region, page).catch(() => ({}))), ...(await fetchUggLp(m.name, m.tag, m.region, page + 1).catch(() => ({}))) };
+        mergeLp(d.matches, lp);
+        return { recent: buildProfile({ ...d, name: m.name, tag: m.tag }, staticData).recent, more: d.matches.length >= 20 ? { ...m, beg: m.beg + 20 } : { kind: 'ugg', name: m.name, tag: m.tag, region: m.region, page: Math.floor(m.beg / 20) + 2 } };
+      }
+      // istemci daha eskisini vermiyorsa u.gg'den devam et
+      m = { kind: 'ugg', name: m.name, tag: m.tag, region: m.region, page: Math.floor(m.beg / 20) + 1 };
+    }
+    const r = await fetchUggMatchPage(m.name, m.tag, m.region, m.page);
+    return { recent: buildProfile({ name: m.name, tag: m.tag, matches: r.matches }, staticData).recent, more: r.done || m.page >= 25 ? null : { ...m, page: m.page + 1 } };
+  } catch (e) {
+    log('Eski maçlar alınamadı: ' + e.message);
+    return { error: 'Eski maçlar alınamadı.', more: m };
   }
 });
 

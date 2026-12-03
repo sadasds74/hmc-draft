@@ -411,3 +411,35 @@ html, body { height: 100%; overflow: hidden; }
 .pg.w:hover { background: linear-gradient(90deg, rgba(61, 220, 132, 0.22), rgba(61, 220, 132, 0.09) 45%, rgba(61, 220, 132, 0.06)); }
 .pg.l:hover { background: linear-gradient(90deg, rgba(255, 91, 91, 0.23), rgba(255, 91, 91, 0.09) 45%, rgba(255, 91, 91, 0.06)); }
 .pg.rm:hover { background: rgba(140, 150, 165, 0.15); }
+
+/* 1.4.2: hizalama düzeltmeleri, duo vurgusu, geri tuşu */
+.pg { min-height: 0 !important; }
+.pg-c { padding-bottom: 0 !important; gap: 4px !important; }
+.pg-sp { position: static !important; }
+.pg > .pg-tm { grid-template-columns: repeat(2, minmax(0, 180px)) !important; gap: 14px !important; justify-content: start; }
+.mt { table-layout: fixed; }
+.mt col.c-rk { width: 140px; } .mt col.c-kda { width: 104px; } .mt col.c-dm { width: 130px; }
+.mt col.c-cs { width: 52px; } .mt col.c-g { width: 64px; } .mt col.c-it { width: 186px; }
+.mt td, .mt th { overflow: hidden; }
+.mt-p { min-width: 0 !important; }
+.mt-p > div { overflow: hidden; }
+.mt-p b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk { display: flex; align-items: center; gap: 6px; }
+.rk .emblem-mini { height: 26px !important; width: 26px; margin: 0 !important; flex: none; object-fit: contain; }
+.rk > div { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.rk small { padding-left: 0 !important; font-size: 10.5px; color: var(--muted); }
+.duo-tag { font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: .03em; color: #10131a; background: #c8aa6e; border-radius: 2px; padding: 0 3px; margin-left: 4px; flex: none; line-height: 1.5; }
+.tp.duo span { color: #e8cf98; font-weight: 700; }
+.mt tr.duo td { background: rgba(200, 170, 110, 0.05); }
+.mt tr.duo .mt-p b { color: #e8cf98; }
+.back { display: grid; place-items: center; width: 30px; height: 30px; padding: 0 !important; border-radius: 4px; border: 1px solid #364252; background: #222a36; color: var(--gold2); cursor: pointer; }
+.back:hover:not(:disabled) { border-color: rgba(200, 170, 110, 0.5); box-shadow: 0 0 8px rgba(200, 170, 110, 0.25); }
+.back:disabled { opacity: .35; cursor: default; }
+
+.pg-more { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 0 4px; font-size: 12.5px; color: var(--muted); }
+.pg-more button { font: inherit; font-weight: 700; color: var(--gold2); background: none; border: 1px solid rgba(200, 170, 110, 0.3); border-radius: 3px; padding: 5px 14px; cursor: pointer; }
+.pg-more button:hover { box-shadow: 0 0 10px rgba(200, 170, 110, 0.22); border-color: rgba(200, 170, 110, 0.5); }
+
+/* oyuncu etiketi (#TAG) gri */
+.tg { font-size: .86em; font-weight: 500; color: #6f7a88 !important; margin-left: 2px; text-decoration: none !important; }
+.tp.duo .tg, .tp.me .tg, .mt tr.duo .tg { color: #7e7766 !important; }

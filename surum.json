@@ -1,8 +1,8 @@
 {
-  "version": "1.4.1",
+  "version": "1.5.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.4.1.asar",
-  "size": 558529,
-  "sha256": "d91610932b07d5cd8c9dd8ea5b9bc6d823b2c1d70e1a814137ffbd7b7ffb904d",
-  "notes": "Arama önerileri, sunucu seçimi, 'Profilim'; sekmeler ve maç geçmişi filtreleri sade dikdörtgen; kazanılan maç yeşil, kaybedilen kırmızı, yeniden gri."
+  "asar": "guncelleme/app-1.5.0.asar",
+  "size": 567542,
+  "sha256": "1a739727cdd6da63b0fb6f1046e04218f776ddc04689ccbc0b9a9137ef6a4de1",
+  "notes": "Maç geçmişi kaydırdıkça eski maçları yüklüyor; geri tuşu; duo vurgusu; gri #etiketler; detay tablosu hizalı; bin yerine k."
 }
