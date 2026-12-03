@@ -223,7 +223,7 @@ function mmrBox(p) {
   if (m === 'yukleniyor') return `<div class="mmr"><div class="mmr-h">Tahmini MMR</div><div class="muted mmr-load"><span class="dot"></span>Hesaplanıyor…</div></div>`;
   if (!m) return `<div class="mmr"><div class="mmr-h">Tahmini MMR</div><div class="muted mmr-load">Yeterli dereceli maç yok.</div></div>`;
   const d = m.diff;
-  const dTxt = d == null ? '' : d === 0 ? 'rankınla aynı' : `rankından ${Math.abs(d)} küme ${d > 0 ? 'yukarıda' : 'aşağıda'}`;
+  const dTxt = d == null ? '' : d === 0 ? 'rankıyla aynı' : `rankından ${Math.abs(d)} küme ${d > 0 ? 'yukarıda' : 'aşağıda'}`;
   const bits = [];
   if (m.gain != null && m.loss != null) bits.push(`Ort. <b class="g">+${m.gain}</b> / <b class="r">−${m.loss}</b> LP`);
   if (m.lobby) bits.push(`Lobi ort. <b class="tier-${esc(m.lobby.tier)}">${esc(m.lobby.text)}</b>`);
@@ -324,8 +324,8 @@ function fmtWhen(t) {
   return `${d.getDate()} ${ay} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-const TIER_BG = { iron: '107, 93, 86', bronze: '140, 90, 60', silver: '138, 154, 168', gold: '200, 162, 74', platinum: '63, 169, 166', emerald: '31, 174, 107',
-  diamond: '87, 107, 206', master: '155, 77, 202', grandmaster: '210, 60, 60', challenger: '240, 199, 94' };
+const TIER_BG = { iron: '156, 139, 132', bronze: '196, 127, 69', silver: '184, 195, 206', gold: '232, 191, 80', platinum: '79, 209, 189', emerald: '55, 214, 122',
+  diamond: '126, 166, 255', master: '201, 131, 255', grandmaster: '255, 100, 100', challenger: '255, 226, 122' };
 function renderProfile() {
   const cur = prof && !prof.error && !prof.needAccount ? { name: prof.name, tag: prof.tag } : null;
   if (profLoading) return `${accBar(null)}<div class="a-empty"><span class="dot"></span>${esc(typeof profQuery === 'object' && profQuery ? `${profQuery.name}#${profQuery.tag}` : profQuery || 'Profil')} yükleniyor…</div>`;

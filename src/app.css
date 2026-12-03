@@ -648,7 +648,6 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
 /* profil arka planı: geçen sezon rankının rengi, üstten aşağı yumuşak geçiş */
 .pr-wrap { position: relative; isolation: isolate; }
 .pr-wrap::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: -24px; right: -24px; top: -24px; height: 620px;
-  background: radial-gradient(120% 70% at 25% 0%, rgba(var(--pc, 0, 0, 0), 0.30) 0%, rgba(var(--pc, 0, 0, 0), 0.14) 38%, rgba(var(--pc, 0, 0, 0), 0) 75%),
-              linear-gradient(180deg, rgba(var(--pc, 0, 0, 0), 0.16) 0%, rgba(var(--pc, 0, 0, 0), 0.06) 45%, rgba(var(--pc, 0, 0, 0), 0) 100%); }
+  background: linear-gradient(180deg, rgba(var(--pc, 0, 0, 0), 0.26) 0%, rgba(var(--pc, 0, 0, 0), 0.13) 30%, rgba(var(--pc, 0, 0, 0), 0.04) 65%, rgba(var(--pc, 0, 0, 0), 0) 100%); }
 .pr-wrap:not([style])::before { display: none; }
 .fx-enter .pr-wrap::before { animation: fadeIn .9s ease-out both; }

@@ -1,8 +1,8 @@
 {
-  "version": "1.8.3",
+  "version": "1.8.4",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.8.3.asar",
-  "size": 637609,
-  "sha256": "f62f4bb3e23702a46ebb8ae4670169d93dd0693fe7aa38b26a2aa98d494cf9d1",
-  "notes": "Profil arka planı geçen sezon rankının renginde; ekran artık iki kez yenilenmiyor; OTOFİL ve MAIN'İ YASAKLANDI etiketleri."
+  "asar": "guncelleme/app-1.8.4.asar",
+  "size": 637498,
+  "sha256": "21c431ef228bd4a13e3753a7e31607adfa5286e956cd34e44505bbc64d901ae5",
+  "notes": "Arka plan rengi rank yazısıyla aynı tonda; 'rankıyla aynı'."
 }
