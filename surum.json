@@ -1,8 +1,8 @@
 {
-  "version": "1.11.0",
+  "version": "1.11.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.11.0.asar",
-  "size": 691501,
-  "sha256": "41c5c02f783551b27a8ac534db2eec583e498e9d576a39d665a06a4d91588e50",
-  "notes": "Uygulama penceresinde Canlı maç sekmesi (oyun içi panelin aynısı)."
+  "asar": "guncelleme/app-1.11.1.asar",
+  "size": 692103,
+  "sha256": "b01b0e0d9e1cf72554aefe590c4405370ef72bbc0da8839169da13211a361865",
+  "notes": "Shift+Tab kısayolu (yalnızca maç sırasında alınır)."
 }

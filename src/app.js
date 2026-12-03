@@ -1037,6 +1037,7 @@ function accelOf(e) {
   else if (CODE_KEY[c]) { key = CODE_KEY[c]; free = ['Insert', 'Home', 'End', 'PageUp', 'PageDown', 'Pause', 'Scrolllock', 'numadd', 'numsub', 'nummult', 'numdiv', 'numdec', 'Delete'].includes(key); }
   if (!key) return { partial: [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean).join('+') };
   const mods = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean);
+  if (key === 'Tab' && mods.length === 1 && mods[0] === 'Shift') return { accel: 'Shift+Tab' };
   if (!free && !mods.filter((m) => m !== 'Shift').length) return { err: 'Bu tuş tek başına olmaz (yazı yazarken çalışır). Ctrl ya da Alt ile birlikte bas.' };
   return { accel: [...mods, key].join('+') };
 }

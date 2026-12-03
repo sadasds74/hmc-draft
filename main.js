@@ -288,8 +288,11 @@ function registerHotkeys() {
   globalShortcut.unregisterAll();
   const failed = [];
   const k = config.kisayollar;
+  const inGame = mode === 'oyunda' || mode === 'macsonu';
   const bind = (acc, fn, label) => {
     if (!acc) return;
+    // Tab'lı kısayollar (ör. Shift+Tab) her programda kullanılır: yalnızca maç sırasında al
+    if (/(^|\+)Tab$/i.test(acc) && !inGame) return;
     const run = () => { log(`Kısayol basıldı: ${label} (${acc})`); try { fn(); } catch (e) { log(`Kısayol hatası (${label}): ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); } };
     try { if (!globalShortcut.register(acc, run)) failed.push(`${label} (${acc})`); } catch (_) { failed.push(`${label} (${acc} geçersiz)`); }
   };
@@ -1362,6 +1365,10 @@ async function tick() {
   }
 
   if (before !== mode) updateTray();
+  // maç başlayınca/bitince Tab'lı kısayolları al/bırak
+  const wasGame = before === 'oyunda' || before === 'macsonu';
+  const isGame = mode === 'oyunda' || mode === 'macsonu';
+  if (wasGame !== isGame && /Tab/i.test(Object.values(config.kisayollar || {}).join(' '))) registerHotkeys();
   // oyun başlayınca açık uygulama penceresi seçim ekranındaysa Canlı maç sekmesine geçsin
   if (before !== 'oyunda' && mode === 'oyunda' && appWin && !appWin.isDestroyed()) appWin.webContents.send('app:tab', 'canli?');
   push();
