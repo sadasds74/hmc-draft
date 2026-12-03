@@ -1,8 +1,8 @@
 {
-  "version": "1.14.0",
+  "version": "1.15.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.14.0.asar",
-  "size": 710055,
-  "sha256": "55187d3fe1747a2cfa7ef6dfb80e0e38cc6f710a29719bb9c17a02cac193533b",
-  "notes": "Profiller çok daha hızlı açılıyor (önbellek, ekler arkada); kazanma yüzdesi sayacı düzeltildi."
+  "asar": "guncelleme/app-1.15.0.asar",
+  "size": 718853,
+  "sha256": "b281962861867199cf1bbf8d658597ef1b93a0c782d22217894d1397e09bb9dd",
+  "notes": "Maç geçmişi yeni düzen, maça özel etiketler; yalnızca oyuncu adları tıklanır."
 }

@@ -601,17 +601,72 @@ function renderProfile() {
         <td>${pl.cs != null ? pl.cs : '–'}</td><td>${fmtK(pl.g)}</td>
         <td>${pl.items && pl.items.length ? itemsRow(pl.items) : '<span class="muted">–</span>'}</td></tr>`; }).join('')}</table>`).join('')}</div>`;
   };
+  // maça özel etiketler: o oyundaki performansa göre
+  const fmtK = (n) => (n == null ? '–' : n >= 1000 ? `${String(Math.round(n / 100) / 10).replace('.', ',')}k` : String(n));
+  const matchTags = (g) => {
+    if (g.remake) return [];
+    const out = [];
+    const add = (t, c, why) => out.push({ t, c, why });
+    const mine = (g.teams || []).find((t) => t.players.some((x) => x.me));
+    const all = (g.teams || []).flatMap((t) => t.players);
+    const me = mine && mine.players.find((x) => x.me);
+    const lane = ['TOP', 'MIDDLE', 'BOTTOM'].includes(g.roleCode);
+    const mins = (g.durS || 0) / 60;
+    const csm = g.csm ? Number(String(g.csm).replace(',', '.')) : null;
+    if (mine && me && me.dm) {
+      const tot = mine.players.reduce((a, x) => a + (x.dm || 0), 0);
+      const share = tot ? Math.round((me.dm / tot) * 100) : 0;
+      if (all.every((x) => (x.dm || 0) <= me.dm)) add('Hasar lideri', 'good', `Maçın en çok hasarı: ${fmtK(me.dm)} (takımın %${share}'i)`);
+      else if (mine.players.every((x) => (x.dm || 0) <= me.dm)) add('Takımın hasarı', 'good', `Takımda en çok hasar: ${fmtK(me.dm)} (%${share})`);
+      else if (lane && share && share < 12 && mins > 15) add('Düşük hasar', 'bad', `Takım hasarının yalnızca %${share}'i`);
+      if (me.g && mine.players.every((x) => (x.g || 0) <= me.g) && all.every((x) => (x.g || 0) <= me.g)) add('En zengin', 'good', `Maçın en çok altını: ${fmtK(me.g)}`);
+    }
+    if (g.d === 0 && g.k + g.a >= 5) add('Hiç ölmedi', 'good', `${g.k}/${g.d}/${g.a}`);
+    else if (g.d >= 10) add('Çok öldü', 'bad', `${g.d} ölüm`);
+    else if (Number(String(g.ratio).replace(',', '.')) >= 6) add('Temiz KDA', 'good', `${g.ratio} KDA`);
+    if (g.k >= 12) add('Katil', 'good', `${g.k} öldürme`);
+    if (g.a >= 18) add('Asist makinesi', 'good', `${g.a} asist`);
+    if (g.kp != null && g.kp >= 70) add('Her savaşta', 'good', `%${g.kp} kill katılımı`);
+    else if (g.kp != null && g.kp <= 25 && mins > 15) add('Savaşlardan uzak', 'bad', `%${g.kp} kill katılımı`);
+    if (csm != null && g.roleCode !== 'UTILITY' && mins > 12) {
+      if (csm >= 8) add('İyi farm', 'good', `${g.csm} CS/dk`);
+      else if (lane && csm < 4.5) add('Zayıf farm', 'bad', `${g.csm} CS/dk`);
+    }
+    if (mins && mins < 20 && !g.remake) add(g.win ? 'Hızlı galibiyet' : 'Erken bitti', g.win ? 'good' : 'warn', `${g.dur}`);
+    return out.slice(0, 4);
+  };
+  const tname = (pl, side) => `<span class="t2-n ${pl.me ? 'me' : ''} ${isDuo(pl) ? 'duo' : ''}">${side === 'r' ? '' : (isDuo(pl) ? DUO_IC : '')}<span class="t2-t" ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}" title="Profilini aç"` : ''}>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</span>${side === 'r' && isDuo(pl) ? DUO_IC : ''}</span>`;
+  const teamsBox = (g) => {
+    if (!g.teams || g.teams.length < 2) return '';
+    const mineI = Math.max(0, g.teams.findIndex((t) => t.players.some((x) => x.me)));
+    const A = g.teams[mineI].players; const B = g.teams[mineI ? 0 : 1].players;
+    const n = Math.max(A.length, B.length);
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      const a = A[i]; const b = B[i];
+      h += `${a ? tname(a, 'l') : '<span></span>'}${a ? img(a.icon, a.champ, 'tpi') : '<span></span>'}<span class="t2-role">${roleIcon((a && a.roleCode) || (b && b.roleCode) || '')}</span>${b ? img(b.icon, b.champ, 'tpi') : '<span></span>'}${b ? tname(b, 'r') : '<span></span>'}`;
+    }
+    return `<div class="t2">${h}</div>`;
+  };
   const games = shown.map((g) => {
     const open = openMatch === g.id;
-    return `<div class="pgw ${open ? 'open' : ''}"><div class="pg ${g.remake ? 'rm' : g.win ? 'w' : 'l'}" data-mid="${esc(g.id)}">
-      <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}</b>${g.lp != null ? `<span class="lp ${g.lp > 0 ? 'up' : 'down'}"><svg viewBox="0 0 10 10"><path d="${g.lp > 0 ? 'M5 2 9 8H1z' : 'M5 8 1 2h8z'}"/></svg>${g.lp > 0 ? '+' : '−'}${Math.abs(g.lp)}<small>LP</small></span>` : ''}<span>${esc(g.queue)}</span><span class="muted">${esc(g.dur)}</span></div>
-      <div class="pg-c">${img(g.icon, g.champ, 'tic')}${g.spells && g.spells.length ? `<span class="pg-sp">${g.spells.map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>` : ''}</div>
-      <div class="pg-ch"><b>${esc(g.champ)}</b><span class="muted pg-role">${g.roleCode ? roleIcon(g.roleCode) : ''}${esc(g.role)}</span></div>
-      <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA${g.kp != null ? ` · %${g.kp} KP` : ''}</span>${g.items && g.items.length ? `<div class="pg-it">${itemsRow(g.items)}</div>` : ''}</div>
-      <div class="pg-cs"><b>${g.cs} CS</b><span class="muted">${g.csm}/dk</span></div>
-      <div class="pg-tm">${g.teams && g.teams.length ? g.teams.map((t) => `<div class="tcol">${t.players.map(tline).join('')}</div>`).join('') : ''}</div>
-      <div class="pg-lb">${lobbyCell(p, g)}</div>
-      <div class="pg-t"><span class="ago"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.6"/></svg>${esc(g.ago)} önce</span>${g.end ? `<small class="when">${fmtWhen(g.end)}</small>` : ''}<i class="pg-arr">${open ? '▲' : '▼'}</i></div>
+    const meP = (g.teams || []).flatMap((t) => t.players).find((x) => x.me);
+    const tags = matchTags(g);
+    const lob = p.lobby && p.lobby[g.id];
+    return `<div class="pgw ${open ? 'open' : ''}"><div class="pg2 ${g.remake ? 'rm' : g.win ? 'w' : 'l'}">
+      <div class="p2-l">
+        <div class="p2-h"><b class="p2-res">${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}</b><span>${esc(g.queue)}</span>${g.lp != null ? `<span class="lp ${g.lp > 0 ? 'up' : 'down'}">${g.lp > 0 ? '+' : '−'}${Math.abs(g.lp)} LP</span>` : ''}<span>${esc(g.dur)}</span><span ${g.end ? `data-tip="${esc(fmtWhen(g.end))}"` : ''}>${esc(g.ago)} önce</span>${lob ? `<span class="p2-lob" data-tip="Bu maçtaki ${lob.n} oyuncunun şu anki Tekli/Çiftli rank ortalaması: ${esc(lob.text)}">Lobi ort. ${miniEmblem(lob.tier)}<b class="tier-${esc(lob.tier)}">${esc(lob.div || '')}</b></span>` : (lob === undefined && g.ver && !g.remake ? '<span class="p2-lob muted">Lobi ort. …</span>' : '')}</div>
+        <div class="p2-b">
+          <div class="p2-c">${img(g.icon, g.champ, 'tic')}<span class="p2-sp">${(g.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>${meP && meP.ks ? `<span class="p2-ks"><img src="${esc(meP.ks)}" alt=""></span>` : ''}</div>
+          <div class="p2-s"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA</span></div>
+          <div class="p2-s"><b>${g.cs} CS</b><span class="muted">${g.csm} CS/dk</span></div>
+          <div class="p2-s"><b>${g.kp != null ? `%${g.kp}` : '–'}</b><span class="muted">Kill kat.</span></div>
+          <div class="p2-it">${g.items && g.items.length ? itemsRow(g.items) : ''}</div>
+        </div>
+        ${tags.length ? `<div class="p2-tags">${tags.map((t) => `<span class="ptag ${t.c}" data-tip="${esc(t.why)}">${esc(t.t)}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="p2-r">${teamsBox(g)}</div>
+      <button type="button" class="p2-x" data-mid="${esc(g.id)}" title="${open ? 'Detayı kapat' : 'Maç detayı'}" aria-label="Maç detayı"><svg viewBox="0 0 16 16"><path d="${open ? 'M3 10l5-5 5 5' : 'M3 6l5 5 5-5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>${open ? detail(g) : ''}</div>`;
   }).join('');
   // geçmiş sezonlar + duolar
