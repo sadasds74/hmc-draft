@@ -11,9 +11,9 @@ const ddragon = require('./lib/ddragon');
 const RiotApi = require('./lib/riot');
 const Scout = require('./lib/scout');
 const { buildModel, playerKey } = require('./lib/model');
-const { buildScout } = require('./lib/scoutModel');
-const { fetchProfile, buildProfile } = require('./lib/profile');
-const { fetchUggProfile } = require('./lib/ugg');
+const { buildScout, TIER_TR } = require('./lib/scoutModel');
+const { fetchProfile, buildProfile, fmtTeams } = require('./lib/profile');
+const { fetchUggProfile, fetchUggLp, fetchUggMatch } = require('./lib/ugg');
 const { fetchPastRanks } = require('./lib/opgg');
 const pastRanksFor = (name, tag, region) => Promise.race([fetchPastRanks(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
 const { Lcu, LcuProvider, RiotProvider } = require('./lib/lcu');
@@ -972,6 +972,37 @@ ipcMain.handle('accounts:remove', (_e, key) => {
 });
 ipcMain.handle('accounts:main', (_e, key) => { const d = loadAccounts(); d.main = String(key).toLowerCase(); saveAccounts(d); return d; });
 
+// İstemciden gelen maçlara u.gg'deki LP değişimini ve sürüm bilgisini ekle
+function mergeLp(matches, map) {
+  for (const m of matches || []) {
+    const x = m && map && map[String(m.id)];
+    if (x) { if (x.lp != null) m.lp = x.lp; m.ver = x.ver; }
+  }
+}
+
+// Maç detayı (satıra tıklanınca): u.gg'den 10 oyuncunun tam istatistiği + rankları; olmazsa istemciden ranklar
+ipcMain.handle('match:detail', async (_e, a) => {
+  try {
+    if (MOCK) return { mock: true };
+    if (a && a.ver) {
+      const t = await fetchUggMatch(a.id, a.ver, a.region || config.platform, a.name, a.tag).catch((e) => { log('u.gg maç detayı: ' + e.message); return null; });
+      if (t) return { teams: fmtTeams(t, { name: a.name, tag: a.tag }, staticData) };
+    }
+    if (lcuOk && Array.isArray(a && a.puuids) && a.puuids.length) {
+      const ranks = {};
+      await Promise.all(a.puuids.map(async (p) => {
+        try {
+          const r = await lcuProv.ranks(p);
+          const best = (r && (r.solo || r.flex)) || null;
+          if (best) ranks[p] = { tier: best.tier.toLowerCase(), text: `${TIER_TR[best.tier] || best.tier}${best.division && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(best.tier) ? ' ' + best.division : ''}`, lp: best.lp, flex: !r.solo };
+        } catch (_) {}
+      }));
+      return { ranks };
+    }
+    return { none: true };
+  } catch (e) { return { error: e.message }; }
+});
+
 // Profil: LoL istemcisi açıksa istemciden, kapalıysa u.gg'den (API anahtarı gerekmez)
 ipcMain.handle('profile:search', async (_e, q) => {
   try {
@@ -990,9 +1021,10 @@ ipcMain.handle('profile:search', async (_e, q) => {
           return { name: me ? name : x.riotIdGameName, tag: me ? tag : x.riotIdTagLine, me, c: me ? m.c : pool[(i * 3 + j + (side === 'ORDER' ? 0 : 5)) % pool.length], pos: posOf[j],
             k: me ? m.k : (i + j * 3) % 11, d: me ? m.d : (i * 2 + j) % 9, a: me ? m.a : (i + j * 5) % 14, cs: me ? m.cs : 40 + ((i * 37 + j * 53) % 200),
             g: me ? m.g : 6000 + ((i * 911 + j * 701) % 9000), dm: me ? m.dm : 5000 + ((i * 1733 + j * 2711) % 26000), lvl: 11 + ((i + j) % 7),
-            items: [3157, 3020, 3089, 4645, 0, 0, 3340].map((it, k) => ((k + j + i) % 5 === 4 ? 0 : it)), spells: [4, me ? 14 : 12] };
+            items: [3157, 3020, 3089, 4645, 0, 0, 3340].map((it, k) => ((k + j + i) % 5 === 4 ? 0 : it)), spells: [4, me ? 14 : 12], ks: 8112,
+            rank: { tier: ['GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'EMERALD'][(i + j) % 5], division: ['I', 'II', 'III', 'IV'][(i + j) % 4], lp: (i * 13 + j * 29) % 100 } };
         });
-        return { ...m, teams: [{ win: m.w, players: mk('ORDER') }, { win: !m.w, players: mk('CHAOS') }] };
+        return { ...m, lp: [420, 440].includes(m.q) ? (m.w ? 19 + (i % 4) : -(16 + (i % 5))) : null, teams: [{ win: m.w, players: mk('ORDER'), ov: { kills: 20 + i, gold: 52000 + i * 900, towers: m.w ? 9 : 3, dragons: m.w ? 3 : 1, barons: m.w ? 1 : 0 } }, { win: !m.w, players: mk('CHAOS'), ov: { kills: 14 + i, gold: 47000 + i * 700, towers: m.w ? 3 : 8, dragons: m.w ? 1 : 3, barons: m.w ? 0 : 1 } }] };
       });
       const pastRanks = [{ season: 'S2025', tier: 'DIAMOND', division: 'IV', lp: 12 }, { season: 'S2024 S3', tier: 'EMERALD', division: 'II', lp: 55 }, { season: 'S2024 S2', tier: 'PLATINUM', division: 'I', lp: 80 }];
       return { ...buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches, pastRanks }, staticData), source: 'örnek veri', region: 'tr1', accounts: loadAccounts() };
@@ -1015,8 +1047,10 @@ ipcMain.handle('profile:search', async (_e, q) => {
         if (me && me.puuid) {
           const accs = addAccount({ name: me.gameName || me.displayName, tag: me.tagLine, region: config.platform }, !loadAccounts().main);
           const pr = pastRanksFor(me.gameName || me.displayName, me.tagLine, config.platform);
+          const lpP = fetchUggLp(me.gameName || me.displayName, me.tagLine, config.platform).catch(() => ({}));
           const d = await fetchProfile(lcuProv, { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' }, 20);
           d.pastRanks = await pr;
+          mergeLp(d.matches, await lpP);
           return { ...buildProfile(d, staticData), source: 'LoL istemcisi', accounts: accs, mine: true };
         }
       }
@@ -1029,8 +1063,10 @@ ipcMain.handle('profile:search', async (_e, q) => {
     let source = '';
     const pr = pastRanksFor(who.name, who.tag, who.region || config.platform);
     if (lcuOk && String(who.region || config.platform).toLowerCase() === String(config.platform).toLowerCase()) {
+      const lpP = fetchUggLp(who.name, who.tag, who.region || config.platform).catch(() => ({}));
       try { d = await fetchProfile(lcuProv, { name: who.name, tag: who.tag }, 20); source = 'LoL istemcisi'; } catch (e) { log('İstemciden profil alınamadı: ' + e.message); }
       if (d && d.error) d = null;
+      if (d) mergeLp(d.matches, await lpP);
     }
     if (!d) { d = await fetchUggProfile(who.name, who.tag, who.region || config.platform, 20); source = 'u.gg'; }
     d.pastRanks = await pr;

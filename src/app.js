@@ -218,6 +218,7 @@ function sumCard(p) {
 
 // ---- hesaplar ----
 let mFilter = 'all';
+const detailCache = {};
 let openMatch = null;
 let accounts = { list: [], main: '' };
 let accForm = false;
@@ -269,23 +270,29 @@ function renderProfile() {
   const tline = (pl) => `<div class="tp ${pl.me ? 'me' : ''}" ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}" title="Profilini aç"` : ''}>${img(pl.icon, pl.champ, 'tpi')}<span>${esc(pl.name || pl.champ)}</span></div>`;
   const itemsRow = (its) => `<span class="its">${(its || []).slice(0, 7).map((x) => x ? `<img src="${esc(x.icon)}" alt="" title="${esc(x.name)}">` : '<i></i>').join('')}</span>`;
   const detail = (g) => {
-    if (!g.teams || !g.teams.length) return '<div class="md muted">Bu maç için ayrıntı yok.</div>';
+    const det = detailCache[g.id];
+    let teams = det && det.teams ? det.teams : g.teams;
+    if (!teams || !teams.length) return `<div class="md muted">${det === 'yukleniyor' ? '<span class="dot"></span>Maç detayı yükleniyor…' : 'Bu maç için ayrıntı yok.'}</div>`;
+    const ranks = det && det.ranks ? det.ranks : null;
     const fmtK = (n) => (n == null ? '–' : n >= 1000 ? `${String(Math.round(n / 100) / 10).replace('.', ',')}b` : String(n));
-    return `<div class="md">${g.teams.map((t, i) => `<table class="mt ${t.win ? 'w' : 'l'}">
-      <tr><th class="mt-h">${t.win ? 'Zafer' : 'Bozgun'} <span class="muted">· ${i === 0 ? 'Senin takımın' : 'Rakip takım'}${t.kills ? ` · ${t.kills} kill` : ''}</span></th><th>KDA</th><th>Hasar</th><th>CS</th><th>Altın</th><th>Eşyalar</th></tr>
-      ${t.players.map((pl) => `<tr class="${pl.me ? 'me' : ''}">
-        <td class="mt-p">${img(pl.icon, pl.champ, 'tic')}<span class="mt-sp">${(pl.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>
+    const maxDm = Math.max(1, ...teams.flatMap((t) => t.players.map((x) => x.dm || 0)));
+    const rankOf = (pl) => pl.rank || (ranks && pl.puuid && ranks[pl.puuid]) || null;
+    const ov = (t) => (t.ov ? `<span class="mt-ov"><b>${t.ov.kills}</b> kill · <b>${fmtK(t.ov.gold)}</b> altın · <b>${t.ov.towers}</b> kule · <b>${t.ov.dragons}</b> ejder · <b>${t.ov.barons}</b> baron</span>` : (t.kills ? `<span class="mt-ov"><b>${t.kills}</b> kill</span>` : ''));
+    return `<div class="md">${det === 'yukleniyor' ? '<div class="muted md-note"><span class="dot"></span>Herkesin eşyaları ve rankları yükleniyor…</div>' : ''}${teams.map((t, i) => `<table class="mt ${t.win ? 'w' : 'l'}">
+      <tr><th class="mt-h" colspan="2">${t.win ? 'Zafer' : 'Bozgun'} <span class="muted">· ${i === 0 ? 'Senin takımın' : 'Rakip takım'}</span> ${ov(t)}</th><th>KDA</th><th>Hasar</th><th>CS</th><th>Altın</th><th>Eşyalar</th></tr>
+      ${t.players.map((pl) => { const rk = rankOf(pl); return `<tr class="${pl.me ? 'me' : ''}">
+        <td class="mt-p">${img(pl.icon, pl.champ, 'tic')}<span class="mt-sp">${(pl.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>${pl.ks ? `<img class="mt-ks" src="${esc(pl.ks)}" alt="">` : ''}
           <div><b ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}"` : ''}>${esc(pl.name || pl.champ)}</b><span class="muted">${roleIcon(pl.roleCode)}${esc(pl.champ)}${pl.lvl ? ` · ${pl.lvl}. sv` : ''}</span></div></td>
+        <td class="mt-rk">${rk ? `${miniEmblem(rk.tier)}<span class="tier-${esc(rk.tier)}">${esc(rk.text)}</span><small>${rk.lp} LP${rk.flex ? ' · esnek' : ''}</small>` : '<span class="muted">Derecesiz</span>'}</td>
         <td>${pl.k != null ? `<b><span class="kk">${pl.k}</span> / <span class="dd">${pl.d}</span> / <span class="aa">${pl.a}</span></b><span class="muted">${pl.kda} KDA</span>` : '<span class="muted">–</span>'}</td>
-        <td class="mt-dm"><span>${fmtK(pl.dm)}</span><div class="bar"><i style="width:${Math.round(((pl.dm || 0) / g.maxDm) * 100)}%"></i></div></td>
+        <td class="mt-dm"><span>${fmtK(pl.dm)}</span><div class="bar"><i style="width:${Math.round(((pl.dm || 0) / maxDm) * 100)}%"></i></div></td>
         <td>${pl.cs != null ? pl.cs : '–'}</td><td>${fmtK(pl.g)}</td>
-        <td>${pl.items && pl.items.length ? itemsRow(pl.items) : '<span class="muted">–</span>'}</td></tr>`).join('')}</table>`).join('')}
-      ${g.teams[0] && g.teams[0].players.some((x) => x.k == null) ? '<div class="muted md-note">Diğer oyuncuların KDA, CS ve eşyaları LoL istemcisi açıkken görünür (internet verisinde sadece hasar var).</div>' : ''}</div>`;
+        <td>${pl.items && pl.items.length ? itemsRow(pl.items) : '<span class="muted">–</span>'}</td></tr>`; }).join('')}</table>`).join('')}</div>`;
   };
   const games = shown.map((g) => {
     const open = openMatch === g.id;
     return `<div class="pgw ${open ? 'open' : ''}"><div class="pg ${g.remake ? 'rm' : g.win ? 'w' : 'l'}" data-mid="${esc(g.id)}">
-      <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}</b><span>${esc(g.queue)}</span><span class="muted">${esc(g.dur)}</span></div>
+      <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}${g.lp != null ? ` <span class="lp ${g.lp > 0 ? 'up' : 'down'}">${g.lp > 0 ? '+' : ''}${g.lp} LP</span>` : ''}</b><span>${esc(g.queue)}</span><span class="muted">${esc(g.dur)}</span></div>
       <div class="pg-c">${img(g.icon, g.champ, 'tic')}${g.spells && g.spells.length ? `<span class="pg-sp">${g.spells.map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>` : ''}</div>
       <div class="pg-ch"><b>${esc(g.champ)}</b><span class="muted pg-role">${g.roleCode ? roleIcon(g.roleCode) : ''}${esc(g.role)}</span></div>
       <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA${g.kp != null ? ` · %${g.kp} KP` : ''}</span></div>
@@ -304,10 +311,10 @@ function renderProfile() {
       <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small></h1><div class="pr-tags">${tags}</div></div>
     </div>
     <div class="pr-grid">
-      ${sumCard(p)}
       <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${rankBox(p.flex, 'Esnek', false)}
         ${past ? `<h3 class="pr-sub">Geçmiş sezonlar <span class="muted">(sezon sonu)</span></h3><div class="ps-list">${past}</div>` : ''}
         ${mast ? `<h3 class="pr-sub">En yüksek ustalık</h3><div class="mst-list">${mast}</div>` : ''}</section>
+      ${sumCard(p)}
       <section class="pr-box"><h3>Şampiyonlar <span class="muted">(son ${p.total} maç)</span></h3>
         <table class="pt"><tr><th>Şampiyon</th><th>Oynadığı</th><th>Kazanma</th></tr>${champs || '<tr><td colspan="3" class="muted">Maç yok</td></tr>'}</table></section>
       <div class="pr-col">
@@ -373,7 +380,18 @@ view.addEventListener('click', async (e) => {
   if (mf) { mFilter = mf.dataset.mf; openMatch = null; renderApp(); return; }
   if (!e.target.closest('[data-rid]')) {
     const mrow = e.target.closest('[data-mid]');
-    if (mrow) { openMatch = openMatch === mrow.dataset.mid ? null : mrow.dataset.mid; renderApp(); return; }
+    if (mrow) {
+      openMatch = openMatch === mrow.dataset.mid ? null : mrow.dataset.mid;
+      const g = openMatch && prof && prof.recent ? prof.recent.find((x) => String(x.id) === openMatch) : null;
+      if (g && !detailCache[g.id] && window.hud && window.hud.matchDetail) {
+        detailCache[g.id] = 'yukleniyor';
+        window.hud.matchDetail({ id: g.id, ver: g.ver, region: prof.region, name: prof.name, tag: prof.tag, puuids: g.puuids })
+          .then((r) => { detailCache[g.id] = r && (r.teams || r.ranks) ? r : 'yok'; renderApp(); })
+          .catch(() => { detailCache[g.id] = 'yok'; renderApp(); });
+      }
+      renderApp();
+      return;
+    }
   }
   const t = e.target.closest('[data-rn]');
   if (t) { rnSel = Number(t.dataset.rn) || 0; rnStatus = null; renderApp(); return; }

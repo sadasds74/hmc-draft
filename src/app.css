@@ -340,3 +340,33 @@ html, body { height: 100%; overflow: hidden; }
 .sum-form i { flex: 1; height: 16px; border-radius: 2px; background: #59606d; }
 .sum-form i.w { background: #2f8fd8; } .sum-form i.l { background: #e0555f; }
 .pr-box.sum .pr-src { text-align: center; margin-top: auto; }
+
+/* 1.3: dereceli solda, özet sağında; maç satırı daha büyük; detayda rank ve takım özeti */
+.pr-grid { grid-template-columns: 320px 200px minmax(0, 1fr) 340px !important; }
+.pg { grid-template-columns: 100px 82px 110px 130px 76px minmax(0, 1fr) 86px !important; min-height: 92px; font-size: 14px; }
+.pg-res b { font-size: 14.5px; }
+.pg-res span { font-size: 12px; }
+.lp { display: inline-block; font-size: 11px; font-weight: 800; padding: 0 5px; border-radius: 3px; margin-left: 2px; vertical-align: 1px; }
+.lp.up { color: #3ddc84; background: rgba(61, 220, 132, 0.12); }
+.lp.down { color: #ff6b6b; background: rgba(255, 91, 91, 0.12); }
+.pg-c { gap: 4px; }
+.pg-c .tic { width: 46px; height: 46px; }
+.pg-sp { flex-direction: row !important; position: absolute; left: 0; bottom: -24px; gap: 3px; }
+.pg-c { flex-direction: column; align-items: flex-start; padding-bottom: 24px; }
+.pg-sp img { width: 21px; height: 21px; border-radius: 3px; }
+.pg-ch b { font-size: 14.5px; }
+.pg-role { font-size: 12px; }
+.pg-role .role-ic.pos { width: 15px; height: 15px; }
+.pg-kda b { font-size: 15px; }
+.pg-kda span, .pg-cs span { font-size: 12px; }
+.pg-cs b { font-size: 14px; }
+.tp { font-size: 12.5px; gap: 6px; }
+.tpi { width: 18px; height: 18px; }
+.pg-t span { font-size: 13px; }
+.mt-ov { font-weight: 500; font-size: 11.5px; color: var(--muted); margin-left: 8px; }
+.mt-ov b { color: #dfe4ea; }
+.mt-rk { white-space: nowrap; font-size: 12px; }
+.mt-rk .emblem-mini { height: 18px; margin: 0 4px 0 0; vertical-align: -4px; }
+.mt-rk small { display: block; font-size: 10.5px; color: var(--muted); padding-left: 22px; }
+.mt-ks { width: 20px; height: 20px; border-radius: 50%; background: #10151c; }
+.mt { font-size: 12.5px; }

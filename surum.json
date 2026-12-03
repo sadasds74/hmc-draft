@@ -1,8 +1,8 @@
 {
-  "version": "1.2.1",
+  "version": "1.3.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.2.1.asar",
-  "size": 537579,
-  "sha256": "304a2e57eeba6720dec660cf6cef47921cff3e4f2ecf6216b5c0362b82a1110a",
-  "notes": "Son maçlar özeti halka grafik olarak derecelinin solunda; 'Birlikte oynadıkları' başlığı."
+  "asar": "guncelleme/app-1.3.0.asar",
+  "size": 548187,
+  "sha256": "156f149c184a0b2d3148f3b68c2f1725ca485228d9c4d80095bc2436c42bba10",
+  "notes": "Maç detayında herkesin eşyaları, KDA'sı, rankı ve takım özeti; maç geçmişinde +/- LP; büyüler yan yana, satırlar büyüdü; özet kartı derecelinin sağında."
 }

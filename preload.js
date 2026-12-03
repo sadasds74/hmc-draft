@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('hud', {
   onTab: (cb) => ipcRenderer.on('app:tab', (_e, t) => cb(t)),
   appReady: () => ipcRenderer.send('app:ready'),
   searchProfile: (q) => ipcRenderer.invoke('profile:search', q),
+  matchDetail: (a) => ipcRenderer.invoke('match:detail', a),
   accounts: {
     list: () => ipcRenderer.invoke('accounts:list'),
     add: (a) => ipcRenderer.invoke('accounts:add', a),
