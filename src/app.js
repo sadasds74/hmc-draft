@@ -217,8 +217,8 @@ function sumCard(p) {
       <div class="sr-in"><b class="wr ${wrCls(p.wr)}">%${p.wr}</b><span>${p.wins}G ${p.total - p.wins}M</span></div></div>
     <div class="sum-kda"><b><span class="kk">${esc(k[0])}</span> / <span class="dd">${esc(k[1])}</span> / <span class="aa">${esc(k[2])}</span></b><span>${esc(p.kdaRatio || '')} KDA</span></div>
     <div class="sum-st">${stats.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-    <div class="sum-fw"><span>Son maçlar <small>(yeniden eskiye)</small></span><div class="sum-form">${wl.map((g) => `<i class="${g.win ? 'w' : 'l'}" title="${g.win ? 'Zafer' : 'Bozgun'} · ${esc(g.champ)} · ${esc(g.ago)} önce">${g.win ? 'G' : 'M'}</i>`).join('')}</div></div>
-    ${p.source ? `<div class="pr-src">Veri: ${esc(p.source)}${p.region ? ' · ' + esc(regLabel(p.region)) : ''}</div>` : ''}
+    <div class="sum-fw"><div class="sum-form" title="Soldan sağa: yeniden eskiye">${wl.map((g) => `<div class="sf ${g.win ? 'w' : 'l'}" title="${g.win ? 'Zafer' : 'Bozgun'} · ${esc(g.champ)} · ${g.k}/${g.d}/${g.a} · ${esc(g.ago)} önce">${img(g.icon, g.champ, 'sf-ic')}</div>`).join('')}</div>
+      <div class="sf-leg"><span class="w">Zafer</span><span class="l">Bozgun</span></div></div>
   </section>`;
 }
 

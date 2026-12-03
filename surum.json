@@ -1,8 +1,8 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.5.1.asar",
-  "size": 569582,
-  "sha256": "027e834ae1d9a1a0a2cc23b74f8ba5345ab105a5fd6f8a4d59817fef7552767e",
-  "notes": "Özet kartı yenilendi: dereceli kartıyla aynı boy, KP / CS/dk / rol, G-M kutucukları."
+  "asar": "guncelleme/app-1.5.2.asar",
+  "size": 571012,
+  "sha256": "b71ec13c851521fa1e119057f35a0963c2c2cba62f820c1004753fc2559bab0d",
+  "notes": "Özet kartında son maçlar şampiyon simgeli kutular; veri yazısı kaldırıldı."
 }
