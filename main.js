@@ -64,6 +64,7 @@ const DEFAULT_CONFIG = {
   macSonuOtomatikAc: true,
   yuklemeEkranindaBaslat: true,
   oyundaKoseTusu: true,
+  oyundaTusIzle: true,
   yenilemeMs: 1000,
   gizliykenBellekBosalt: true,
   donanimHizlandirma: false,
@@ -226,11 +227,22 @@ ipcMain.on('hud:toggle', () => { log('Köşedeki HMC tuşuna tıklandı'); setVi
 let autoShown = false;
 // maç sırasında panel tuşu (oyun kısayolları engellediği için): yalnızca o tuşa bakılır
 const keyWatch = new KeyWatch((m) => log(m));
-let lastHotkeyAt = 0;
+const hotAt = {};
+// aynı basış hem Windows kısayolundan hem izleyiciden gelirse bir kez işlensin
+function fireHotkey(id, src) {
+  if (Date.now() - (hotAt[id] || 0) < 250) return;
+  hotAt[id] = Date.now();
+  log(`Tuş basıldı (${src}): ${id}`);
+  try {
+    if (id === 'hud') setVisible(!visible);
+    else if (id === 'sonraki') { if (visible) changePage(1); }
+    else if (id === 'onceki') { if (visible) changePage(-1); }
+  } catch (e) { log('Tuş hatası: ' + e.message); }
+}
 function updateKeyWatch() {
   const inMatch = mode === 'yukleniyor' || mode === 'oyunda' || mode === 'macsonu';
-  const acc = config && config.kisayollar && config.kisayollar.hudAcKapat;
-  if (inMatch && acc && config.oyundaTusIzle !== false) keyWatch.start(acc, () => { if (Date.now() - lastHotkeyAt < 400) return; lastHotkeyAt = Date.now(); log(`Panel tuşu basıldı (maç içi): ${acc}`); setVisible(!visible); });
+  const k = (config && config.kisayollar) || {};
+  if (inMatch && config.oyundaTusIzle !== false) keyWatch.start([{ id: 'hud', acc: k.hudAcKapat }, { id: 'sonraki', acc: k.sonrakiSayfa }, { id: 'onceki', acc: k.oncekiSayfa }].filter((x) => x.acc), (id) => fireHotkey(id, 'maç içi'));
   else keyWatch.stop();
 }
 function setVisible(v) {
@@ -325,12 +337,12 @@ function registerHotkeys() {
     if (!acc) return;
     // Tab'lı kısayollar (ör. Shift+Tab) her programda kullanılır: yalnızca maç sırasında al
     if (/(^|\+)Tab$/i.test(acc) && !inGame) return;
-    const run = () => { if (label === 'HUD aç/kapat') { if (Date.now() - lastHotkeyAt < 400) return; lastHotkeyAt = Date.now(); } log(`Kısayol basıldı: ${label} (${acc})`); try { fn(); } catch (e) { log(`Kısayol hatası (${label}): ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); } };
+    const run = () => { try { fn(); } catch (e) { log(`Kısayol hatası (${label}): ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); } };
     try { if (!globalShortcut.register(acc, run)) failed.push(`${label} (${acc})`); } catch (_) { failed.push(`${label} (${acc} geçersiz)`); }
   };
-  bind(k.hudAcKapat, () => setVisible(!visible), 'HUD aç/kapat');
-  bind(k.sonrakiSayfa, () => changePage(1), 'Sonraki sayfa');
-  bind(k.oncekiSayfa, () => changePage(-1), 'Önceki sayfa');
+  bind(k.hudAcKapat, () => fireHotkey('hud', 'kısayol'), 'HUD aç/kapat');
+  bind(k.sonrakiSayfa, () => (visible ? fireHotkey('sonraki', 'kısayol') : changePage(1)), 'Sonraki sayfa');
+  bind(k.oncekiSayfa, () => (visible ? fireHotkey('onceki', 'kısayol') : changePage(-1)), 'Önceki sayfa');
   bind(k.ayarlariYenile, reloadConfig, 'Ayarları yenile');
   const got = [k.hudAcKapat, k.sonrakiSayfa, k.oncekiSayfa].filter((a) => a && globalShortcut.isRegistered(a));
   log(`Kısayollar (durum: ${mode}): alınan ${got.join(', ') || 'yok'}${failed.length ? ` · alınamayan ${failed.join(', ')}` : ''}`);
@@ -1018,7 +1030,7 @@ ipcMain.handle('items:apply', async () => {
   try { return await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); } catch (e) { return { error: 'Eklenemedi: ' + e.message }; }
 });
 const CFG_BOOL = ['otomatikAktar', 'runOnerileri', 'counterOnerileri', 'yasakOnerisi', 'secimdeAc', 'secimBitinceKapat',
-  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'animasyonlariAzalt', 'discordDurum', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat', 'oyundaKoseTusu'];
+  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'animasyonlariAzalt', 'discordDurum', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat', 'oyundaKoseTusu', 'oyundaTusIzle'];
 const CFG_REGIONS = ['tr1', 'euw1', 'eun1', 'na1', 'kr', 'ru', 'br1', 'jp1', 'la1', 'la2', 'oc1'];
 ipcMain.handle('cfg:set', (_e, a) => {
   if (!a) return false;

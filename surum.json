@@ -1,8 +1,8 @@
 {
-  "version": "1.12.1",
+  "version": "1.12.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.12.1.asar",
-  "size": 701409,
-  "sha256": "4699250880a5d9716a497c5fa352568c86274d86b4c95eb8335919b14b12f310",
-  "notes": "Maç sırasında panel tuşu çalışıyor (yalnızca o tuşa bakılır)."
+  "asar": "guncelleme/app-1.12.2.asar",
+  "size": 702579,
+  "sha256": "84526f8285d9020e849f1a3f805f38cf70a56fde6baf72fd42fd1194e0779289",
+  "notes": "Maç sırasında panel tuşlarının hepsi çalışıyor (aç/kapat ve sayfa değiştirme)."
 }

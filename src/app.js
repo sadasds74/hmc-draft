@@ -983,6 +983,7 @@ const SET_GROUPS = [
     ['yasakOnerisi', 'Yasak önerileri', '']]],
   ['Oyun içi', [['yuklemeEkranindaBaslat', 'Oyuncuları yükleme ekranında hazırla', 'Ranklar ve son maçlar oyun açılmadan çekilir.'],
     ['oyunBaslayincaAc', 'Yükleme ekranında paneli aç', 'Maç başlayınca panel kendiliğinden kapanır.'],
+    ['oyundaTusIzle', 'Maç sırasında panel tuşları', 'LoL öndeyken kısayolları engeller; maç boyunca yalnızca panel tuşlarına (aç/kapat, sayfa) bakılır.'],
     ['oyundaKoseTusu', 'Oyunda sol üst köşede HMC tuşu', 'Oyun öndeyken kısayol tuşları çalışmayabilir; paneli bu tuşla fareyle açıp kapatırsın.'],
     ['macSonuOtomatikAc', 'Maç bitince özeti aç', '']]],
   ['Discord', [['discordDurum', 'Discord\'da durumumu göster', 'Seçimdeki ve maçtaki şampiyonun, maç süresi ve rankın Discord profilinde görünür.']]],
