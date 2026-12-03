@@ -1,8 +1,8 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.0.1.asar",
-  "size": 382234,
-  "sha256": "ef823f507729b215e964edaf85c67da0d66f86487784f0f7d049c36dafa5ddf3",
-  "notes": "HUD artık her yenilemede yanıp sönmüyor (F5 atmış gibi kaybolma düzeltildi)."
+  "asar": "guncelleme/app-1.0.2.asar",
+  "size": 383673,
+  "sha256": "dd8f72d2c5e72d071358e33770d5e17d1e9b574ad331abbe81b6b34f89be88c5",
+  "notes": "Masaüstüne kısayol oluşturuyor; tepsi menüsünde 'Masaüstüne kısayol oluştur' eklendi."
 }

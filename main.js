@@ -47,7 +47,7 @@ const DEFAULT_CONFIG = {
   bolge: 'europe',
   sonMacSayisi: 20,
   secimdeAc: true,
-  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true,
+  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true, masaustuKisayolu: true,
   dil: 'tr_TR',
   olcek: 1,
   ustBosluk: 60,
@@ -351,6 +351,7 @@ function updateTray() {
     ...(updateInfo ? [updateInfo.file
       ? { label: `Güncelle ve yeniden başlat (${updateInfo.version})`, click: () => updater.install(() => app.quit()) }
       : { label: `Yeni sürüm var (${updateInfo.version}) — indir`, click: () => shell.openExternal(updater.page) }] : []),
+    { label: 'Masaüstüne kısayol oluştur', click: () => { if (desktopShortcut(true)) notify('Kısayol', 'Masaüstüne kısayol oluşturuldu.'); } },
     { label: 'Windows açılınca başlat', type: 'checkbox', checked: !!config.windowsIleBaslat, click: (it) => setAutoStart(it.checked) },
     { label: 'Güncellemeleri otomatik denetle', type: 'checkbox', checked: config.otomatikGuncelle !== false, click: (it) => { saveConfigKey('otomatikGuncelle', it.checked); if (it.checked) checkUpdates(); } },
     { label: `Sürüm ${app.getVersion()} — GitHub sayfası`, click: () => PKG.hmc && PKG.hmc.repo && shell.openExternal(`https://github.com/${PKG.hmc.repo}`) },
@@ -396,6 +397,26 @@ function hideSplash(now) {
     sp.webContents.executeJavaScript("document.body.classList.add('bitti')").catch(() => {});
     setTimeout(() => { if (!sp.isDestroyed()) sp.destroy(); }, 500);
   }, wait);
+}
+
+// Masaüstü kısayolu: ilk açılışta (ve klasör taşınınca) "HMC Draft" kısayolunu oluşturur.
+// Kullanıcı kısayolu silerse tekrar dayatmaz; tepsi menüsünden yeniden oluşturulabilir.
+function desktopShortcut(force) {
+  if (process.platform !== 'win32' || !app.isPackaged || MOCK) return false;
+  try {
+    const rec = path.join(app.getPath('userData'), 'kisayol.json');
+    let last = {};
+    try { last = JSON.parse(fs.readFileSync(rec, 'utf8')); } catch (_) {}
+    if (!force && (config.masaustuKisayolu === false || last.exe === process.execPath)) return false;
+    const lnk = path.join(app.getPath('desktop'), `${APP_NAME}.lnk`);
+    const ok = shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', {
+      target: process.execPath, cwd: path.dirname(process.execPath), icon: process.execPath, iconIndex: 0,
+      description: `${APP_NAME} — League of Legends yardımcısı`, appUserModelId: 'com.hmc.lolhud'
+    });
+    fs.writeFileSync(rec, JSON.stringify({ exe: process.execPath, at: Date.now() }));
+    log(ok ? `Masaüstü kısayolu oluşturuldu: ${lnk}` : 'Masaüstü kısayolu oluşturulamadı');
+    return ok;
+  } catch (e) { log('Kısayol hatası: ' + e.message); return false; }
 }
 
 // Windows açılınca başlat (taşınabilir exe'nin gerçek yolu kullanılır)
@@ -985,6 +1006,7 @@ if (!app.requestSingleInstanceLock()) {
     createTray();
     registerHotkeys();
     applyAutoStart();
+    desktopShortcut(false);
     startUpdater();
     const dd = ddragon.load(config.dil, app.getPath('userData')).then((s) => { staticData = s; push(); return s; });
     await Promise.race([dd, new Promise((r) => setTimeout(r, 4000))]); // simgeler en fazla 4 sn beklenir
