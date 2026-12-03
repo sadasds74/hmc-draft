@@ -202,6 +202,35 @@ function rankBox(r, label, big) {
     </div></div>`;
 }
 
+// Tahmini MMR kutusu (Dereceli kartında)
+function mmrBox(p) {
+  const m = p.mmr;
+  if (m === undefined) return '';
+  if (m === 'yukleniyor') return `<div class="mmr"><div class="mmr-h">Tahmini MMR</div><div class="muted mmr-load"><span class="dot"></span>Hesaplanıyor…</div></div>`;
+  if (!m) return `<div class="mmr"><div class="mmr-h">Tahmini MMR</div><div class="muted mmr-load">Yeterli dereceli maç yok.</div></div>`;
+  const d = m.diff;
+  const dTxt = d == null ? '' : d === 0 ? 'rankınla aynı' : `rankından ${Math.abs(d)} küme ${d > 0 ? 'yukarıda' : 'aşağıda'}`;
+  const bits = [];
+  if (m.gain != null && m.loss != null) bits.push(`Ort. <b class="g">+${m.gain}</b> / <b class="r">−${m.loss}</b> LP`);
+  if (m.lobby) bits.push(`Lobi ort. <b class="tier-${esc(m.lobby.tier)}">${esc(m.lobby.text)}</b>`);
+  return `<div class="mmr" title="Riot gerçek MMR'ı göstermez. Bu değer son dereceli maçlardaki LP kazanç/kayıp farkından ve lobidekilerin rankından tahmin edilir. Güven: ${esc(m.sure)}.">
+    <div class="mmr-h">Tahmini MMR <span class="mmr-s s-${m.sure === 'yüksek' ? 'h' : m.sure === 'orta' ? 'm' : 'l'}">${esc(m.sure)} güven</span></div>
+    <div class="mmr-v">${miniEmblem(m.tier)}<b class="tier-${esc(m.tier)}">${esc(m.text)}</b>${d != null && d !== 0 ? `<span class="mmr-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${esc(dTxt)}</span>` : d === 0 ? `<span class="mmr-d eq">${esc(dTxt)}</span>` : ''}</div>
+    ${bits.length ? `<div class="mmr-i">${bits.join(' · ')}</div>` : ''}
+  </div>`;
+}
+async function loadMmr(p) {
+  if (!p || !p.name || !window.hud.mmr) return;
+  const games = (p.recent || []).filter((g) => g.qid === 420 && !g.remake).map((g) => ({ id: g.id, ver: g.ver, lp: g.lp, win: g.win }));
+  if (!games.length && !p.soloRaw) return;
+  p.mmr = 'yukleniyor';
+  renderApp();
+  let r = null;
+  try { r = await window.hud.mmr({ name: p.name, tag: p.tag, region: curRegion(p), solo: p.soloRaw || null, games }); } catch (_) {}
+  p.mmr = r || null;
+  if (prof === p) renderApp();
+}
+
 // Son maçların özeti: kazanma halkası + form şeridi + KDA
 function sumCard(p) {
   if (!p.total) return `<section class="pr-box sum"><h3>Son maçlar</h3><div class="muted">Maç yok</div></section>`;
@@ -356,7 +385,7 @@ function renderProfile() {
       ${favPanel(p)}
     </div>
     <div class="pr-grid">
-      <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${rankBox(p.flex, 'Esnek', false)}
+      <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${mmrBox(p)}${rankBox(p.flex, 'Esnek', false)}
         ${past ? `<h3 class="pr-sub">Geçmiş sezonlar <span class="muted">(sezon sonu)</span></h3><div class="ps-list">${past}</div>` : ''}
         ${mast ? `<h3 class="pr-sub">En yüksek ustalık</h3><div class="mst-list">${mast}</div>` : ''}</section>
       ${sumCard(p)}
@@ -424,6 +453,7 @@ async function search(q, fromBack) {
   if (prof && prof.accounts) accounts = prof.accounts;
   profLoading = false;
   renderApp();
+  if (prof && prof.name && !prof.error) loadMmr(prof);
 }
 
 // ---- arama: sunucu seçimi + yazarken öneriler (u.gg, Porofessor gibi) ----

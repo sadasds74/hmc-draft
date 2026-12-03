@@ -24,6 +24,7 @@ const frames = require('./lib/frames');
 const Runes = require('./lib/runes');
 const { Updater } = require('./lib/updater');
 const installer = require('./lib/installer');
+const mmr = require('./lib/mmr');
 const { spawn } = require('child_process');
 const PKG = require('./package.json');
 const APP_NAME = PKG.productName;
@@ -1035,6 +1036,37 @@ ipcMain.handle('match:detail', async (_e, a) => {
     }
     return { none: true };
   } catch (e) { return { error: e.message }; }
+});
+
+// Tahmini MMR: LP kazanç/kayıp farkı + son dereceli maçların lobi ortalaması (u.gg maç detayından)
+const mmrCache = new Map();
+ipcMain.handle('profile:mmr', async (_e, a) => {
+  try {
+    if (!a) return null;
+    const games = (a.games || []).slice(0, 20);
+    if (MOCK) {
+      const lob = Array.from({ length: 45 }, (_, i) => mmr.score({ tier: 'EMERALD', division: ['III', 'II', 'I', 'II'][i % 4], lp: (i * 17) % 90 }));
+      return mmr.estimate(a.solo, games, lob);
+    }
+    const lob = [];
+    const lc = (x) => String(x || '').toLowerCase();
+    const withVer = games.filter((g) => g.ver).slice(0, 6);
+    await Promise.all(withVer.map(async (g) => {
+      const k = `${a.region}:${g.id}`;
+      let sc = mmrCache.get(k);
+      if (!sc) {
+        const t = await fetchUggMatch(g.id, g.ver, a.region || config.platform, a.name, a.tag).catch(() => null);
+        sc = [];
+        for (const team of t || []) for (const p of team.players) {
+          if (lc(p.name) === lc(a.name) && lc(p.tag) === lc(a.tag)) continue;
+          if (p.rank && !p.rank.flex) sc.push(mmr.score({ tier: p.rank.tier, division: p.rank.division, lp: p.rank.lp }));
+        }
+        if (t) mmrCache.set(k, sc);
+      }
+      lob.push(...sc);
+    }));
+    return mmr.estimate(a.solo, games, lob);
+  } catch (e) { log('MMR tahmini: ' + e.message); return null; }
 });
 
 // Profil: LoL istemcisi açıksa istemciden, kapalıysa u.gg'den (API anahtarı gerekmez)
