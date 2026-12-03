@@ -220,7 +220,7 @@ function rankBox(r, label, big) {
 function peakBox(p) {
   const k = p.peakInfo;
   if (!k) return '';
-  const row = (r, label) => `<div class="pk-r">${miniEmblem(r.tier)}<div class="pk-t"><span class="pk-l">${label}${r.season && r.season !== 'Bu sezon' ? ` · ${esc(r.season)}` : ''}</span><span class="pk-v"><b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="pk-lp">${r.lp} LP</span></span></div></div>`;
+  const row = (r, label) => `<div class="pk-r" ${TIER_BG[r.tier] ? `style="--tc:${TIER_BG[r.tier]}"` : ''}>${miniEmblem(r.tier)}<div class="pk-t"><span class="pk-l">${label}${r.season && r.season !== 'Bu sezon' ? ` · ${esc(r.season)}` : ''}</span><span class="pk-v"><b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="pk-lp">${r.lp} LP</span></span></div></div>`;
   return `<div class="pk ${k.season && k.all ? 'two' : ''}" title="Tekli/Çiftli'de ulaştığı en yüksek rank (op.gg)">${k.season ? row(k.season, 'Bu sezon en yüksek') : ''}${k.all ? row(k.all, 'Tüm zamanlar') : ''}</div>`;
 }
 
