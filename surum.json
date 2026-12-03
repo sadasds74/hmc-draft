@@ -1,8 +1,8 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.7.3.asar",
-  "size": 605930,
-  "sha256": "59869ae988f68345de3cc593d6606c961d062172117eecfe7c0205d27cf8fbc9",
-  "notes": "Şampiyonlar tablosu bu sezon Tekli/Çiftli; aramada etiket ayrı kutu; öneri listesinde rank amblemi düzeltildi."
+  "asar": "guncelleme/app-1.7.4.asar",
+  "size": 607304,
+  "sha256": "e7ec0cc0e85714758c59ab0032f4d3d52e4d69ad7c538f883c69dffd714f592d",
+  "notes": "Arama: # tuşu doğrudan etiket kutusuna geçer, öneriler etikete göre süzülür."
 }

@@ -429,7 +429,24 @@ async function search(q, fromBack) {
 // ---- arama: sunucu seçimi + yazarken öneriler (u.gg, Porofessor gibi) ----
 const qEl = document.getElementById('q');
 const qtEl = document.getElementById('qt');
-const fullQ = () => qEl.value.trim() + (qtEl.value.trim() ? `#${qtEl.value.trim()}` : '');
+function qParts() {
+  const raw = qEl.value;
+  const i = raw.indexOf('#');
+  const name = (i >= 0 ? raw.slice(0, i) : raw).trim();
+  const tag = ((i >= 0 ? raw.slice(i + 1) : '') + qtEl.value).replace(/#/g, '').trim();
+  return { name, tag };
+}
+const fullQ = () => { const p = qParts(); return p.name + (p.tag ? `#${p.tag}` : ''); };
+// isim kutusundaki "#" etiketi ayrı kutuya taşı
+function splitTag() {
+  const i = qEl.value.indexOf('#');
+  if (i < 0) return false;
+  qtEl.value = (qEl.value.slice(i + 1) + qtEl.value).replace(/#/g, '').slice(0, 5);
+  qEl.value = qEl.value.slice(0, i);
+  qtEl.focus();
+  try { qtEl.setSelectionRange(qtEl.value.length, qtEl.value.length); } catch (_) {}
+  return true;
+}
 const suggEl = document.getElementById('sugg');
 const regEl = document.getElementById('region');
 let selRegion = 'tr1';
@@ -478,7 +495,14 @@ function suggest(text) {
     if (seq !== suggSeq || (document.activeElement !== qEl && document.activeElement !== qtEl)) return;
     const loc = localMatches(t);
     const seen = new Set(loc.map(accK));
-    suggList = [...loc, ...res.filter((x) => !seen.has(accK(x))).map((x) => ({ ...x, region: selRegion, kind: 'ugg' }))].slice(0, 10);
+    const tg = (t.split('#')[1] || '').trim().toLowerCase();
+    const nm = name.toLowerCase();
+    const score = (x) => (x.name.toLowerCase() === nm ? 0 : x.name.toLowerCase().startsWith(nm) ? 1 : 2);
+    let remote = res.filter((x) => !seen.has(accK(x)) && (!tg || String(x.tag).toLowerCase().startsWith(tg)));
+    remote = remote.map((x, i) => ({ x, i })).sort((a, b) => score(a.x) - score(b.x) || a.i - b.i).map((o) => o.x);
+    suggList = [...loc, ...remote.map((x) => ({ ...x, region: selRegion, kind: 'ugg' }))].slice(0, 10);
+    // tam eşleşen tek oyuncu varsa onu seçili getir (Enter ile açılsın)
+    suggSel = tg ? suggList.findIndex((x) => x.name.toLowerCase() === nm && String(x.tag).toLowerCase() === tg) : -1;
     drawSugg();
   }, 220);
 }
@@ -494,8 +518,7 @@ function pickSugg(i) {
 }
 qEl.addEventListener('input', () => {
   // "İsim#TAG" yazılır ya da yapıştırılırsa etiket kendi kutusuna geçer
-  const i = qEl.value.indexOf('#');
-  if (i >= 0) { qtEl.value = (qEl.value.slice(i + 1) + qtEl.value).replace(/#/g, '').slice(0, 5); qEl.value = qEl.value.slice(0, i); qtEl.focus(); qtEl.setSelectionRange(qtEl.value.length, qtEl.value.length); }
+  splitTag();
   suggest(fullQ());
 });
 qtEl.addEventListener('input', () => { qtEl.value = qtEl.value.replace(/#/g, ''); suggest(fullQ()); });
@@ -505,6 +528,10 @@ for (const el of [qEl, qtEl]) {
   el.addEventListener('keydown', suggKeys);
 }
 qtEl.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !qtEl.value) { e.preventDefault(); qEl.focus(); } });
+// "#" tuşu (Türkçe klavyede AltGr+3) isim kutusunda basılınca doğrudan etiket kutusuna geç
+qEl.addEventListener('keydown', (e) => { if (e.key === '#') { e.preventDefault(); qtEl.focus(); try { qtEl.select(); } catch (_) {} } });
+qEl.addEventListener('keyup', () => { if (splitTag()) suggest(fullQ()); });
+qEl.addEventListener('paste', () => setTimeout(() => { if (splitTag()) suggest(fullQ()); }, 0));
 document.querySelector('.q-box').addEventListener('mousedown', (e) => { if (e.target.classList.contains('q-box') || e.target.classList.contains('q-hash')) { e.preventDefault(); (e.target.classList.contains('q-hash') ? qtEl : qEl).focus(); } });
 function suggKeys(e) {
   if (suggEl.hidden || !suggList.length) return;
@@ -517,8 +544,8 @@ suggEl.addEventListener('mousedown', (e) => { const r = e.target.closest('[data-
 
 document.getElementById('search').addEventListener('submit', (e) => {
   e.preventDefault();
-  const name = qEl.value.trim();
-  const tag = qtEl.value.trim();
+  splitTag();
+  const { name, tag } = qParts();
   if (!name) return;
   if (!tag) { if (suggList.length) pickSugg(0); else { qtEl.focus(); qtEl.classList.add('need'); setTimeout(() => qtEl.classList.remove('need'), 1200); } return; }
   hideSugg();
