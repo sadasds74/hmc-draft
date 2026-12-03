@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "electron": "39.8.10",
+  "asar": "guncelleme/app-1.0.0.asar",
+  "size": 381700,
+  "sha256": "29af6270db191437d75c77e99209fdb017dd8a632c79ce280f51d5b7a003c51e",
+  "notes": "İlk sürüm."
+}
