@@ -981,11 +981,8 @@ const SET_GROUPS = [
     ['otomatikAktar', 'Kilitleyince rün ve eşyaları otomatik aktar', 'Kendi rün sayfalarının üstüne yazmaz.'],
     ['counterOnerileri', 'Rakip seçimlerine counter önerileri', ''],
     ['yasakOnerisi', 'Yasak önerileri', '']]],
-  ['Oyun içi', [['yuklemeEkranindaBaslat', 'Oyuncuları yükleme ekranında hazırla', 'Ranklar ve son maçlar oyun açılmadan çekilir.'],
-    ['oyunBaslayincaAc', 'Yükleme ekranında paneli aç', 'Maç başlayınca panel kendiliğinden kapanır.'],
-    ['oyundaTusIzle', 'Maç sırasında panel tuşları', 'LoL öndeyken kısayolları engeller; maç boyunca yalnızca panel tuşlarına (aç/kapat, sayfa) bakılır.'],
-    ['oyundaKoseTusu', 'Oyunda sol üst köşede HMC tuşu', 'Oyun öndeyken kısayol tuşları çalışmayabilir; paneli bu tuşla fareyle açıp kapatırsın.'],
-    ['macSonuOtomatikAc', 'Maç bitince özeti aç', '']]],
+  ['Canlı maç', [['yuklemeEkranindaBaslat', 'Oyuncuları yükleme ekranında hazırla', 'Ranklar ve son maçlar oyun açılmadan çekilir.'],
+    ['macSonuOtomatikAc', 'Maç bitince özeti öne getir', 'Kapalıysa özet Canlı maç sekmesinde bekler.']]],
   ['Discord', [['discordDurum', 'Discord\'da durumumu göster', 'Seçimdeki ve maçtaki şampiyonun, maç süresi ve rankın Discord profilinde görünür.']]],
   ['Güncelleme', [['otomatikGuncelle', 'Güncellemeleri otomatik denetle', 'GitHub\'daki yeni sürümleri kendisi indirir.']]]
 ];
@@ -1010,7 +1007,7 @@ function drawSettingsInner() {
       ${SET_GROUPS.map(([g, rows]) => `<section><h3>${g}</h3>${rows.map(sw).join('')}${g === 'Genel' ? `<label class="set-row"><div><b>Varsayılan sunucu</b><small>Profilim ve oyuncu aramada kullanılır.</small></div><select data-cfgsel="platform">${REGIONS.map(([r, l]) => `<option value="${r}" ${r === v.platform ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
         ${g === 'Discord' ? `<div class="set-row dc-row"><div><b>Discord uygulama kimliği</b><small>Discord geliştirici sayfasında "HMC Draft" adıyla bir uygulama oluştur, <i>Application ID</i>'yi buraya yapıştır.</small><div class="dc-in"><input type="text" inputmode="numeric" data-cfgtext="discordClientId" placeholder="ör. 1312345678901234567" value="${esc(v.discordClientId || '')}"><button class="set-btn" data-act="discord-dev">Sayfayı aç</button></div></div></div>` : ''}
         ${g === 'Güncelleme' ? `<div class="set-row"><div><b>Sürüm ${esc(setData.version)}</b><small>${setData.update ? `Yeni sürüm hazır: ${esc(setData.update.version)}` : 'Yeni sürümleri denetle'}</small></div>${setData.update ? '<button class="set-btn gold" data-act="update-install">Güncelle ve yeniden başlat</button>' : '<button class="set-btn" data-act="update-check">Şimdi denetle</button>'}</div>` : ''}</section>`).join('')}
-      <section><h3>Kısayollar</h3><div class="set-hks">${hk}</div>${hkHelp}</section>
+
       <section><h3>Diğer</h3><div class="set-acts"><button class="set-btn" data-act="shortcut">Masaüstü kısayolu oluştur</button><button class="set-btn" data-act="log">Günlüğü aç</button><button class="set-btn" data-act="config">config.json'u aç</button><button class="set-btn" data-act="github">GitHub sayfası</button>${setData.installed ? '<button class="set-btn danger" data-act="uninstall">HMC Draft\'ı kaldır</button>' : ''}</div></section>
     </div>
     ${setMsg ? `<div class="set-msg">${esc(setMsg)}</div>` : ''}

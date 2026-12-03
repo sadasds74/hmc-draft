@@ -617,3 +617,5 @@ html.embed #root { margin: 0 auto; }
 html.embed .tab[data-pg] { cursor: pointer; pointer-events: auto; }
 html.embed .tab[data-pg]:hover { color: #fff; }
 html.embed * { pointer-events: auto; }
+html.embed .hint { display: none !important; }
+html.embed #root { padding-top: 14px; }

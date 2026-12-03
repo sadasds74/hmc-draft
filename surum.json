@@ -1,8 +1,8 @@
 {
-  "version": "1.12.3",
+  "version": "1.13.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.12.3.asar",
-  "size": 702689,
-  "sha256": "5f4f289885e224a08a38f1630ed27c594226db6e754eb2b07f18aa1172575d42",
-  "notes": "Maçta panel yalnızca oyuncu ve rank sayfasını gösterir."
+  "asar": "guncelleme/app-1.13.0.asar",
+  "size": 703196,
+  "sha256": "93682271bd596fe7e597f7d4e63c3d7a9b2aee1abf9e5dfd2f39aaa3111617e6",
+  "notes": "Oyunun üstündeki panel kaldırıldı; canlı maç ve maç sonu uygulamadaki Canlı maç sekmesinde, kendiliğinden açılıyor."
 }

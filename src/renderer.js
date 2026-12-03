@@ -362,7 +362,7 @@ function render(s) {
     const msg = 'Şu an bir LoL maçında değilsin. Maç başlayınca (yükleme ekranından itibaren) herkesin rankı ve son maçları burada olacak.';
     paint(`<div class="panel wait"><h2><span class="dot"></span>${APP_NAME}</h2><p>${msg}</p>
       ${s.keyOk ? '' : '<p class="warn-t">LoL istemcisi şu an bulunamadı. LoL açık değilse normal.</p>'}
-      <p style="margin-top:8px"><span class="kbd">${esc(s.keys.hudAcKapat)}</span> ile bu pencereyi kapat.</p></div>`);
+      ${document.documentElement.classList.contains('embed') || location.search.includes('embed=1') ? '' : `<p style="margin-top:8px"><span class="kbd">${esc(s.keys.hudAcKapat)}</span> ile bu pencereyi kapat.</p>`}</div>`);
     return;
   }
   let body;

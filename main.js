@@ -209,8 +209,10 @@ function createWindow() {
 // HUD kapalıyken pencere tamamen kapatılır (bellek boşalır), açılınca yeniden oluşturulur.
 // Oyunda sol üst köşede küçük HMC tuşu: oyun penceresi öndeyken kısayollar oyuna takılabildiği için fareyle aç/kapat
 let toggleWin = null;
+// Oyunun üstündeki panel şimdilik kapalı (config.oyunIciPanel: true ile geri açılır); her şey uygulama penceresindeki Canlı maç sekmesinde
+const HUD_ON = () => !!(config && config.oyunIciPanel === true);
 function ensureToggle(show) {
-  if (!show || config.oyundaKoseTusu === false) { if (toggleWin) { try { toggleWin.destroy(); } catch (_) {} toggleWin = null; } return; }
+  if (!show || !HUD_ON() || config.oyundaKoseTusu === false) { if (toggleWin) { try { toggleWin.destroy(); } catch (_) {} toggleWin = null; } return; }
   if (toggleWin) return;
   const d = screen.getPrimaryDisplay().bounds;
   toggleWin = new BrowserWindow({
@@ -242,10 +244,11 @@ function fireHotkey(id, src) {
 function updateKeyWatch() {
   const inMatch = mode === 'yukleniyor' || mode === 'oyunda' || mode === 'macsonu';
   const k = (config && config.kisayollar) || {};
-  if (inMatch && config.oyundaTusIzle !== false) keyWatch.start([{ id: 'hud', acc: k.hudAcKapat }, { id: 'sonraki', acc: k.sonrakiSayfa }, { id: 'onceki', acc: k.oncekiSayfa }].filter((x) => x.acc), (id) => fireHotkey(id, 'maç içi'));
+  if (inMatch && HUD_ON() && config.oyundaTusIzle !== false) keyWatch.start([{ id: 'hud', acc: k.hudAcKapat }, { id: 'sonraki', acc: k.sonrakiSayfa }, { id: 'onceki', acc: k.oncekiSayfa }].filter((x) => x.acc), (id) => fireHotkey(id, 'maç içi'));
   else keyWatch.stop();
 }
 function setVisible(v) {
+  if (!HUD_ON()) { visible = false; if (win) { try { win.destroy(); } catch (_) {} win = null; } return; }
   if (!v) autoShown = false;
   const caller = (new Error().stack || '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*[\\/]/, '(')).join(' < ');
   log(`Oyun içi panel ${v ? 'açılıyor' : 'kapanıyor'} (pencere ${win ? 'var' : 'yok'}, durum: ${mode}) ← ${caller}`);
@@ -340,9 +343,9 @@ function registerHotkeys() {
     const run = () => { try { fn(); } catch (e) { log(`Kısayol hatası (${label}): ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); } };
     try { if (!globalShortcut.register(acc, run)) failed.push(`${label} (${acc})`); } catch (_) { failed.push(`${label} (${acc} geçersiz)`); }
   };
-  bind(k.hudAcKapat, () => fireHotkey('hud', 'kısayol'), 'HUD aç/kapat');
-  bind(k.sonrakiSayfa, () => (visible ? fireHotkey('sonraki', 'kısayol') : changePage(1)), 'Sonraki sayfa');
-  bind(k.oncekiSayfa, () => (visible ? fireHotkey('onceki', 'kısayol') : changePage(-1)), 'Önceki sayfa');
+  if (HUD_ON()) bind(k.hudAcKapat, () => fireHotkey('hud', 'kısayol'), 'HUD aç/kapat');
+  if (HUD_ON()) bind(k.sonrakiSayfa, () => (visible ? fireHotkey('sonraki', 'kısayol') : changePage(1)), 'Sonraki sayfa');
+  if (HUD_ON()) bind(k.oncekiSayfa, () => (visible ? fireHotkey('onceki', 'kısayol') : changePage(-1)), 'Önceki sayfa');
   bind(k.ayarlariYenile, reloadConfig, 'Ayarları yenile');
   const got = [k.hudAcKapat, k.sonrakiSayfa, k.oncekiSayfa].filter((a) => a && globalShortcut.isRegistered(a));
   log(`Kısayollar (durum: ${mode}): alınan ${got.join(', ') || 'yok'}${failed.length ? ` · alınamayan ${failed.join(', ')}` : ''}`);
@@ -418,7 +421,7 @@ function updateTray() {
     { type: 'separator' },
     { label: 'Profil', click: () => openAppWindow('profil') },
     { label: 'Şampiyon seçimi', click: () => openAppWindow('secim') },
-    { label: visible ? 'Oyun içi paneli gizle' : 'Oyun içi paneli göster', accelerator: k.hudAcKapat, registerAccelerator: false, click: () => setVisible(!visible) },
+    { label: 'Canlı maç', click: () => openAppWindow('canli') },
     ...(updateInfo ? [{ type: 'separator' }, updateInfo.file
       ? { label: `Güncelle ve yeniden başlat (${updateInfo.version})`, click: () => updater.install(() => app.quit()) }
       : { label: `Yeni sürüm var (${updateInfo.version})`, click: () => shell.openExternal(updater.page) }] : []),
@@ -521,7 +524,7 @@ function startUpdater() {
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')).resize({ width: 16, height: 16, quality: 'best' });
   tray = new Tray(icon);
-  tray.on('click', () => { log('Tepsi simgesine tıklandı'); setVisible(!visible); });
+  tray.on('click', () => { if (HUD_ON()) setVisible(!visible); else openAppWindow(mode === 'bekleniyor' ? (csState.active ? 'secim' : 'profil') : 'canli'); });
   updateTray();
 }
 
@@ -660,11 +663,11 @@ async function checkPregame() {
 }
 
 // ---------- uygulama penceresi (şampiyon seçimi + profil) ----------
-function openAppWindow(tab) {
+// quiet: pencereyi öne almadan (oyunun odağını çalmadan) aç ya da sekmeyi değiştir
+function openAppWindow(tab, quiet) {
   if (appWin) {
-    if (appWin.isMinimized()) appWin.restore();
-    appWin.show();
-    appWin.focus();
+    if (!quiet) { if (appWin.isMinimized()) appWin.restore(); appWin.show(); appWin.focus(); }
+    else if (!appWin.isVisible()) appWin.showInactive();
     appWin.webContents.send('app:tab', tab);
     return;
   }
@@ -675,7 +678,7 @@ function openAppWindow(tab) {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true }
   });
   appWin.loadFile(path.join(__dirname, 'src', 'app.html'), { query: { tab } });
-  appWin.once('ready-to-show', () => { if (appWin) { appWin.show(); appWin.focus(); } });
+  appWin.once('ready-to-show', () => { if (!appWin) return; if (quiet) appWin.showInactive(); else { appWin.show(); appWin.focus(); } });
   const ws = () => appWin && appWin.webContents.send('win:state', { max: appWin.isMaximized() });
   appWin.on('maximize', ws);
   appWin.on('unmaximize', ws);
@@ -1420,7 +1423,10 @@ async function tick() {
   const isGame = mode === 'oyunda' || mode === 'macsonu';
   if (wasGame !== isGame && /Tab/i.test(Object.values(config.kisayollar || {}).join(' '))) registerHotkeys();
   // oyun başlayınca açık uygulama penceresi seçim ekranındaysa Canlı maç sekmesine geçsin
-  if (before !== 'oyunda' && mode === 'oyunda' && appWin && !appWin.isDestroyed()) appWin.webContents.send('app:tab', 'canli?');
+  // maç yüklenirken / başlayınca Canlı maç sekmesi açılır (oyunun önüne geçmeden); maç bitince özet aynı sekmede öne gelir
+  const isLive = (m) => m === 'yukleniyor' || m === 'oyunda';
+  if (!MOCK && !isLive(before) && isLive(mode) && before !== 'macsonu') { log('Maç başlıyor: Canlı maç sekmesi açılıyor'); openAppWindow('canli', true); }
+  if (!MOCK && before !== 'macsonu' && mode === 'macsonu' && config.macSonuOtomatikAc !== false) { log('Maç bitti: özet açılıyor'); openAppWindow('canli', false); }
   push();
   try { updatePresence(); } catch (_) {}
   setTimeout(tick, mode === 'oyunda' ? Math.max(500, Number(config.yenilemeMs) || 1000) : 2500);
@@ -1499,7 +1505,6 @@ if (!app.requestSingleInstanceLock()) {
     hideSplash(false, () => { openMain(); if (oldDir) setTimeout(() => installer.offerCleanup(oldDir).catch(() => {}), 1500); });
     if (MOCK_CS) { mockChampSelect(); openAppWindow('secim'); }
     else if (MOCK) setVisible(true);
-    else if (!process.argv.includes('--baslangic')) notify('çalışıyor', `${config.kisayollar.hudAcKapat}: HUD aç/kapat · ${config.kisayollar.sonrakiSayfa}: sayfa değiştir.`);
   });
   app.on('will-quit', () => { globalShortcut.unregisterAll(); try { keyWatch.stop(); } catch (_) {} });
   app.on('window-all-closed', () => {});
