@@ -1,8 +1,8 @@
 {
-  "version": "1.8.1",
+  "version": "1.8.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.8.1.asar",
-  "size": 627833,
-  "sha256": "1c1ed557cf877dfe69612d0c9474299ab3052b72ded2c986d5f0c2747a869fe9",
-  "notes": "Daha çok profil etiketi; kısayollar Ayarlar'dan değiştirilebiliyor."
+  "asar": "guncelleme/app-1.8.2.asar",
+  "size": 633406,
+  "sha256": "ea2c667ec35341ab0b61af2696b84bf647a8a54f4e4a11e7b101f09e65a8bd72",
+  "notes": "Hafif efektler (açılış, halka, kartlar, satır ışıması), Animasyonları azalt seçeneği; Duo sever etiketi."
 }

@@ -54,7 +54,7 @@ const DEFAULT_CONFIG = {
   bolge: 'europe',
   sonMacSayisi: 20,
   secimdeAc: true,
-  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true, masaustuKisayolu: true, acilistaPencere: true,
+  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true, masaustuKisayolu: true, acilistaPencere: true, animasyonlariAzalt: false,
   dil: 'tr_TR',
   olcek: 1,
   ustBosluk: 60,
@@ -931,7 +931,7 @@ ipcMain.handle('items:apply', async () => {
   try { return await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); } catch (e) { return { error: 'Eklenemedi: ' + e.message }; }
 });
 const CFG_BOOL = ['otomatikAktar', 'runOnerileri', 'counterOnerileri', 'yasakOnerisi', 'secimdeAc', 'secimBitinceKapat',
-  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
+  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'animasyonlariAzalt', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
 const CFG_REGIONS = ['tr1', 'euw1', 'eun1', 'na1', 'kr', 'ru', 'br1', 'jp1', 'la1', 'la2', 'oc1'];
 ipcMain.handle('cfg:set', (_e, a) => {
   if (!a) return false;

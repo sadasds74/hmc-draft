@@ -26,11 +26,25 @@ const POS_TR = { TOP: 'Üst', JUNGLE: 'Orman', MIDDLE: 'Orta', BOTTOM: 'Nişanc�
 
 const PHASE_TR = { PLANNING: 'Planlama', BAN_PICK: 'Yasaklama ve seçim', FINALIZATION: 'Son hazırlık', GAME_STARTING: 'Oyun başlıyor' };
 
-function setTab(t) {
-  tab = t;
-  view.addEventListener('change', (e) => {
+view.addEventListener('change', (e) => {
   if (e.target.matches('[data-auto]') && window.hud.setConfig) window.hud.setConfig('otomatikAktar', e.target.checked);
 });
+// kısa efekt sınıfı: yalnızca o an çizilen öğeler canlanır, sonraki yeniden çizimlerde tekrar oynamaz
+const fxTimers = {};
+function fx(cls, ms) {
+  if (document.body.classList.contains('no-fx')) return;
+  view.classList.remove(cls); void view.offsetWidth; view.classList.add(cls);
+  clearTimeout(fxTimers[cls]); fxTimers[cls] = setTimeout(() => view.classList.remove(cls), ms);
+}
+function countUp(el, to, ms = 700, prefix = '') {
+  if (!el || document.body.classList.contains('no-fx')) return;
+  const t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - k, 3); el.textContent = prefix + Math.round(to * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function setTab(t) {
+  if (tab !== t) setTimeout(() => fx('fx-tab', 320), 0);
+  tab = t;
 for (const b of document.querySelectorAll('.a-tab')) b.classList.toggle('on', b.dataset.tab === t);
   renderApp();
 }
@@ -228,7 +242,7 @@ async function loadMmr(p) {
   let r = null;
   try { r = await window.hud.mmr({ name: p.name, tag: p.tag, region: curRegion(p), solo: p.soloRaw || null, games }); } catch (_) {}
   p.mmr = r || null;
-  if (prof === p) renderApp();
+  if (prof === p) { renderApp(); fx('fx-mmr', 800); }
 }
 
 // Son maçların özeti: kazanma halkası + form şeridi + KDA
@@ -244,7 +258,7 @@ function sumCard(p) {
   const stats = [['Ort. KP', kp != null ? `%${Math.round(kp)}` : '–'], ['CS/dk', csm != null ? String(Math.round(csm * 10) / 10).replace('.', ',') : '–'], ['Rol', topRole ? esc(topRole.name) : '–']];
   const k = p.kdaParts || [0, 0, 0];
   return `<section class="pr-box sum"><h3>Son ${p.total} maç</h3>
-    <div class="sum-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="sr-bg"/><circle cx="55" cy="55" r="${r}" class="sr-w" stroke-dasharray="${(c * p.wr) / 100} ${c}"/></svg>
+    <div class="sum-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="sr-bg"/><circle cx="55" cy="55" r="${r}" class="sr-w" stroke-dasharray="${c} ${c}" style="--c:${c};stroke-dashoffset:${c - (c * p.wr) / 100}"/></svg>
       <div class="sr-in"><b class="wr ${wrCls(p.wr)}">%${p.wr}</b><span>${p.wins}G ${p.total - p.wins}M</span></div></div>
     <div class="sum-kda"><b><span class="kk">${esc(k[0])}</span> / <span class="dd">${esc(k[1])}</span> / <span class="aa">${esc(k[2])}</span></b><span>${esc(p.kdaRatio || '')} KDA</span></div>
     <div class="sum-st">${stats.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
@@ -453,7 +467,11 @@ async function search(q, fromBack) {
   if (prof && prof.accounts) accounts = prof.accounts;
   profLoading = false;
   renderApp();
-  if (prof && prof.name && !prof.error) loadMmr(prof);
+  if (prof && prof.name && !prof.error) {
+    fx('fx-enter', 1600);
+    countUp(view.querySelector('.sr-in b.wr'), prof.wr || 0, 800, '%');
+    loadMmr(prof);
+  }
 }
 
 // ---- arama: sunucu seçimi + yazarken öneriler (u.gg, Porofessor gibi) ----
@@ -644,6 +662,7 @@ view.addEventListener('click', async (e) => {
     const mrow = e.target.closest('[data-mid]');
     if (mrow) {
       openMatch = openMatch === mrow.dataset.mid ? null : mrow.dataset.mid;
+      if (openMatch) setTimeout(() => fx('fx-md', 500), 0);
       const g = openMatch && prof && prof.recent ? prof.recent.find((x) => String(x.id) === openMatch) : null;
       if (g && !detailCache[g.id] && window.hud && window.hud.matchDetail) {
         detailCache[g.id] = 'yukleniyor';
@@ -701,7 +720,8 @@ let setData = null;
 let setMsg = '';
 const SET_GROUPS = [
   ['Genel', [['windowsIleBaslat', 'Windows açılınca başlat', 'Bilgisayar açılınca tepside sessizce başlar.'],
-    ['acilistaPencere', 'Açılışta profil penceresini göster', '']]],
+    ['acilistaPencere', 'Açılışta profil penceresini göster', ''],
+    ['animasyonlariAzalt', 'Animasyonları azalt', 'Zayıf bilgisayarlar için efektleri kapatır.']]],
   ['Şampiyon seçimi', [['secimdeAc', 'Seçim başlayınca pencereyi aç', 'Maç bulununca otomatik olarak Şampiyon seçimi sekmesine geçer.'],
     ['secimBitinceKapat', 'Seçim bitince pencereyi kapat', ''],
     ['runOnerileri', 'Rün önerileri', 'u.gg verisiyle sağ panelde rün sayfaları.'],
@@ -801,10 +821,12 @@ setEl.addEventListener('click', async (e) => {
 });
 setEl.addEventListener('change', async (e) => {
   const c = e.target.closest('[data-cfg]');
-  if (c) { await window.hud.setConfig(c.dataset.cfg, c.checked); if (setData) setData.values[c.dataset.cfg] = c.checked; return; }
+  if (c) { await window.hud.setConfig(c.dataset.cfg, c.checked); if (setData) setData.values[c.dataset.cfg] = c.checked; if (c.dataset.cfg === 'animasyonlariAzalt') document.body.classList.toggle('no-fx', c.checked); return; }
   const sel = e.target.closest('[data-cfgsel]');
   if (sel) { await window.hud.setConfig(sel.dataset.cfgsel, sel.value); if (setData) setData.values[sel.dataset.cfgsel] = sel.value; selRegion = sel.value; regEl.value = sel.value; try { localStorage.setItem('hmc-sunucu', sel.value); } catch (_) {} }
 });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !setEl.hidden) closeSettings(); });
 
 if (openSetAtStart) setTimeout(openSettings, 300);
+
+if (window.hud && window.hud.getConfig) window.hud.getConfig().then((c) => { if (c && c.values && c.values.animasyonlariAzalt) document.body.classList.add('no-fx'); }).catch(() => {});
