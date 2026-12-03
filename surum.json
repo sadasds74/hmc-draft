@@ -1,8 +1,8 @@
 {
-  "version": "1.8.6",
+  "version": "1.9.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.8.6.asar",
-  "size": 643387,
-  "sha256": "a93940831ae4ac8a609569e1a414ed42ee93ae83ef8f888a80aeb03e447b1fcf",
-  "notes": "En yüksek rank kutusu yeniden düzenlendi."
+  "asar": "guncelleme/app-1.9.0.asar",
+  "size": 655001,
+  "sha256": "464fb6a97ecaaed0ad958778f145c65f6d38c5d930b28bf6024fd7727ca8f2fb",
+  "notes": "Son maçlar kartı yenilendi; Roller ve Birlikte oynadıkları için Tekli/Çiftli filtresi; şampiyon sıralaması; yeni etiket görünümü."
 }

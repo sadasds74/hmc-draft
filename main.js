@@ -13,7 +13,7 @@ const Scout = require('./lib/scout');
 const { buildModel, playerKey } = require('./lib/model');
 const { buildScout, TIER_TR } = require('./lib/scoutModel');
 const { fetchProfile, buildProfile, fmtTeams } = require('./lib/profile');
-const { fetchUggSeasonChamps, fetchUggProfile, fetchUggLp, fetchUggMatch, fetchUggMatchPage, suggestPlayers } = require('./lib/ugg');
+const { fetchChampRanks, fetchUggSeasonChamps, fetchUggProfile, fetchUggLp, fetchUggMatch, fetchUggMatchPage, suggestPlayers } = require('./lib/ugg');
 const { fetchPastRanks, peaksOf } = require('./lib/opgg');
 const seasonChampsFor = (name, tag, region) => Promise.race([fetchUggSeasonChamps(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
 const pastRanksFor = (name, tag, region) => Promise.race([fetchPastRanks(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
@@ -1063,6 +1063,15 @@ ipcMain.handle('match:detail', async (_e, a) => {
     }
     return { none: true };
   } catch (e) { return { error: e.message }; }
+});
+
+// Şampiyon sıralaması (bölgede ve dünyada ilk 100'de mi?)
+ipcMain.handle('profile:champRanks', async (_e, a) => {
+  try {
+    if (!a || !a.name) return {};
+    if (MOCK) return Object.fromEntries((a.ids || []).map((id, i) => [id, { reg: i === 0 ? 12 : i === 2 ? 87 : null, world: i === 0 ? 64 : null, regN: 100, worldN: 100 }]));
+    return await fetchChampRanks(a.name, a.tag, a.region || config.platform, a.ids || []);
+  } catch (e) { log('Şampiyon sıralaması: ' + e.message); return {}; }
 });
 
 // Tahmini MMR: LP kazanç/kayıp farkı + son dereceli maçların lobi ortalaması (u.gg maç detayından)

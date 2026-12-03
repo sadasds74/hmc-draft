@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('hud', {
   matchDetail: (a) => ipcRenderer.invoke('match:detail', a),
   moreMatches: (m) => ipcRenderer.invoke('profile:more', m),
   mmr: (a) => ipcRenderer.invoke('profile:mmr', a),
+  champRanks: (a) => ipcRenderer.invoke('profile:champRanks', a),
   suggest: (a) => ipcRenderer.invoke('profile:suggest', a),
   defaultRegion: () => ipcRenderer.invoke('app:region'),
   accounts: {
