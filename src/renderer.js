@@ -155,7 +155,7 @@ function pcard(p, opts = {}) {
     + (extra > 0 ? `<span class="ptag more" title="${esc(sortedTags.slice(MAX_TAGS).map((t) => t.t).join(', '))}">+${extra}</span>` : '');
   const grpTxt = p.premade ? (p.premade.size === 2 ? 'DUO' : `${p.premade.size}'${p.premade.size === 3 || p.premade.size === 4 ? 'LÜ' : 'Lİ'}`) : '';
   const grp = p.premade ? `<span class="grp g${p.premade.group}" title="Birlikte giren ${p.premade.size === 2 ? 'duo' : `${p.premade.size} kişilik grup`} (aynı renktekiler birlikte)">${grpTxt}</span>` : '';
-  const head = `<div class="pc-h">${p.me ? '<span class="pp-me">SEN</span>' : p.focus ? '<span class="pp-me fc">ARANAN</span>' : ''}<span class="pc-n">${esc(p.name)}</span>${grp}${p.picking ? '<span class="pc-pick">seçiyor</span>' : ''}</div>`;
+  const head = `<div class="pc-h">${p.me ? '<span class="pp-me">SEN</span>' : p.focus ? '<span class="pp-me fc">ARANAN</span>' : ''}<span class="pc-n" ${p.tag && p.status !== 'gizli' ? `data-open="${esc(p.name + '#' + p.tag)}" title="Profilini aç"` : ''}>${esc(p.name)}</span>${grp}${p.picking ? '<span class="pc-pick">seçiyor</span>' : ''}</div>`;
   // gizli / yükleniyor kartları: sade (derecesiz) çerçeve + splash
   const plainFrame = '';
   const plainExtra = '';
@@ -449,5 +449,5 @@ if (window.hud && document.body.dataset.page !== 'app') {
 // Uygulama penceresine gömülüyse: düz arka plan, sekmelere tıklanabilir
 if (location.search.includes('embed=1')) {
   document.documentElement.classList.add('embed');
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-unwatch]') && window.hud.unwatch) { window.hud.unwatch(); return; } const t = e.target.closest('[data-pg]'); if (t && window.hud.embedPage) window.hud.embedPage(Number(t.dataset.pg)); });
+  document.addEventListener('click', (e) => { const op = e.target.closest('[data-open]'); if (op && window.hud.openProfile) { popHide(); window.hud.openProfile(op.dataset.open); return; } if (e.target.closest('[data-unwatch]') && window.hud.unwatch) { window.hud.unwatch(); return; } const t = e.target.closest('[data-pg]'); if (t && window.hud.embedPage) window.hud.embedPage(Number(t.dataset.pg)); });
 }

@@ -1,8 +1,8 @@
 {
-  "version": "1.16.5",
+  "version": "1.16.6",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.16.5.asar",
-  "size": 760618,
-  "sha256": "81fdb91ebd4101552e1226b1c36ac80ddc167843014c4d78074517aed1aad1c7",
-  "notes": "Canlı maç: sade kartlar, VS ayırıcı, takım zeminleri, kazanma oranı renkleri, kartın üstünde detay ve rankın üstünde geçmiş sezonlar"
+  "asar": "guncelleme/app-1.16.6.asar",
+  "size": 761819,
+  "sha256": "b3059c2088253eb9d9442b5c32c34b5d0c332682d8362a19af511a55debd00ce",
+  "notes": "Canlı maç kartında isme tıklayınca oyuncunun profili açılır"
 }

@@ -1116,6 +1116,7 @@ if (window.hud) {
   window.hud.onEmblems((m) => { EMBLEMS = m || {}; renderApp(); });
   window.hud.onFrames((m) => { setFrames(m); renderApp(); });
   window.hud.onApp((st) => { cs = st; if (tab === 'secim') renderApp(); });
+  if (window.hud.onOpenProfile) window.hud.onOpenProfile((a) => { if (!a || !a.name) return; document.getElementById('q').value = a.name; const qt = document.getElementById('qt'); if (qt) qt.value = a.tag || ''; setTab('profil'); search({ name: a.name, tag: a.tag, region: a.region }); });
   if (window.hud.onRuneMeta) window.hud.onRuneMeta((m) => { RUNE_META = m; if (tab === 'secim') renderApp(); });
   window.hud.onTab((t) => { if (t === 'canli?') { if (tab === 'secim') setTab('canli'); return; } if (t === 'ayarlar') { if (!prof) search(''); openSettings(); return; } if (t === 'profil' && !prof) search(''); else setTab(t); });
   window.hud.appReady();

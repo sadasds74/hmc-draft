@@ -672,3 +672,4 @@ html.embed .foot { border-top: 0; padding: 14px 2px 0; }
 .vs-sep b { font-size: 20px; font-weight: 900; letter-spacing: 3px; color: #c8aa6e; text-shadow: 0 0 14px rgba(200, 170, 110, 0.45); }
 
 .watch-who { font-size: 15px; font-weight: 800; color: #f0e6d2; margin: 0 12px 0 10px; } .watch-who small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.pc-n[data-open] { cursor: pointer; pointer-events: auto; } .pc-n[data-open]:hover { color: #fff; text-decoration: underline; }

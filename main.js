@@ -1308,6 +1308,12 @@ ipcMain.handle('hud:past', async (_e, a) => {
     return (list || []).map((r) => ({ season: r.season, tier: String(r.tier).toLowerCase(), text: `${TIER_TR[r.tier] || r.tier}${r.division ? ' ' + r.division : ''}`, lp: r.lp }));
   } catch (_) { return []; }
 });
+// Canlı maç kartında isme tıklanınca: Profil sekmesinde o oyuncu açılır
+ipcMain.on('hud:openprofile', (_e, rid) => {
+  const r = String(rid || ''); const i = r.lastIndexOf('#');
+  if (i <= 0 || !appWin || appWin.isDestroyed()) return;
+  appWin.webContents.send('app:openprofile', { name: r.slice(0, i), tag: r.slice(i + 1), region: (watch && watch.region) || config.platform });
+});
 ipcMain.on('profile:unwatch', () => { watch = null; if (watchScout) watchScout.stop(); push(); });
 
 // Meta sekmesi: yamanın tier listesi
