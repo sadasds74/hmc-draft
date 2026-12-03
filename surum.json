@@ -1,8 +1,8 @@
 {
-  "version": "1.16.3",
+  "version": "1.16.4",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.16.3.asar",
-  "size": 751160,
-  "sha256": "e8e64f92729e4f45b12d80023d1963d4006cbfa2448bd1e71825faba9cbdad66",
-  "notes": "Discord durumu artık tek tuşla açılıyor; uygulama kimliği girmek gerekmiyor"
+  "asar": "guncelleme/app-1.16.4.asar",
+  "size": 752027,
+  "sha256": "0131d5cfed62acb11c174eedd811045bd2bea97ea71ae656cdaba1cc7c652256",
+  "notes": "Discord durumu boştayken de görünür (Profilde geziyor vb.)"
 }

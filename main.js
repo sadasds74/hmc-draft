@@ -1554,6 +1554,8 @@ let myRankText = '';
 const GAME_MODE_TR = { CLASSIC: 'Sihirdar Vadisi', ARAM: 'ARAM', CHERRY: 'Arena', URF: 'URF', ONEFORALL: 'Hepsi Bir', NEXUSBLITZ: 'Nexus Blitz', PRACTICETOOL: 'Antrenman' };
 // Herkes aynı Discord uygulamasını kullanır (kimlik herkese açık bir sayıdır, gizli değildir)
 const DISCORD_APP_ID = '1578171795054526526';
+let uiTab = 'profil'; let idleSince = 0;
+ipcMain.on('app:tabnow', (_e, t) => { uiTab = String(t || 'profil'); try { updatePresence(); } catch (_) {} });
 function updatePresence() {
   if (!config || config.discordDurum !== true) { discord.setClientId(''); return; }
   discord.setClientId(DISCORD_APP_ID);
@@ -1590,6 +1592,12 @@ function updatePresence() {
     };
   }
   if (!(csState && csState.active)) csSince = 0;
+  // boşta: uygulama penceresi açıksa hangi sekmede olduğunu gösterir
+  if (!act && appWin && !appWin.isDestroyed() && appWin.isVisible()) {
+    if (!idleSince) idleSince = Date.now();
+    const txt = { profil: 'Profilde geziyor', meta: 'Meta listesine bakıyor', secim: 'Şampiyon seçimi ekranında', canli: watch ? 'Canlı maç izliyor' : 'Canlı maç ekranında' }[uiTab] || 'Profilde geziyor';
+    act = { type: 0, details: txt, state: myRankText || 'HMC Draft', timestamps: { start: idleSince }, assets: { large_image: HMC_LOGO, large_text: 'HMC Draft' }, status_display_type: 2 };
+  } else idleSince = 0;
   discord.set(act);
 }
 

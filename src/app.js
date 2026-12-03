@@ -57,6 +57,7 @@ function countUp(el, to, ms = 700, prefix = '') {
 function setTab(t) {
   if (tab !== t) setTimeout(() => fx('fx-tab', 320), 0);
   tab = t;
+  try { window.hud.tabNow(t); } catch (_) {}
 for (const b of document.querySelectorAll('.a-tab')) b.classList.toggle('on', b.dataset.tab === t);
   // Canlı maç: oyun içi panelin aynısı, uygulama penceresine gömülü
   const lf = document.getElementById('live');
