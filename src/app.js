@@ -292,8 +292,11 @@ function renderProfile() {
     ...(p.peak ? [`<span class="ptag good">Peak: ${miniEmblem(p.peak.tier)}${esc(p.peak.text)}</span>`] : []),
     ...p.tags.map((t) => `<span class="ptag ${t.tone}">${esc(t.t)}</span>`)
   ].join('');
-  const champs = p.champs.map((c) => `<tr><td class="pc-cell">${img(c.icon, c.name, 'tic')}<div><b>${esc(c.name)}</b><div class="muted">${esc(c.kda)} <span class="m">(${c.ratio})</span></div>${c.mastery ? `<div class="m">${esc(c.mastery)}</div>` : ''}</div></td>
-      <td><div class="bar b1"><i style="width:${(c.n / p.maxN) * 100}%"></i></div><span>${c.n}</span></td>
+  const useSeason = p.seasonChamps && p.seasonChamps.length;
+  const cList = useSeason ? p.seasonChamps : p.champs;
+  const cMax = useSeason ? p.seasonMaxN : p.maxN;
+  const champs = cList.map((c) => `<tr><td class="pc-cell">${img(c.icon, c.name, 'tic')}<div><b>${esc(c.name)}</b><div class="muted">${esc(c.kda)} <span class="m">(${c.ratio})</span></div>${c.mastery ? `<div class="m">${esc(c.mastery)}</div>` : ''}</div></td>
+      <td><div class="bar b1"><i style="width:${(c.n / cMax) * 100}%"></i></div><span>${c.n}</span></td>
       <td><div class="bar b2"><i class="${wrCls(c.wr)}" style="width:${c.wr}%"></i></div><span>%${c.wr}</span></td></tr>`).join('');
   const roles = p.roles.map((r) => `<tr><td class="pc-cell">${roleIcon(r.code)}<b>${esc(r.name)}</b></td>
       <td><div class="bar b1"><i style="width:${(r.n / p.maxR) * 100}%"></i></div><span>${r.n}</span></td>
@@ -357,7 +360,7 @@ function renderProfile() {
         ${past ? `<h3 class="pr-sub">Geçmiş sezonlar <span class="muted">(sezon sonu)</span></h3><div class="ps-list">${past}</div>` : ''}
         ${mast ? `<h3 class="pr-sub">En yüksek ustalık</h3><div class="mst-list">${mast}</div>` : ''}</section>
       ${sumCard(p)}
-      <section class="pr-box"><h3>Şampiyonlar <span class="muted">(son ${p.total} maç)</span></h3>
+      <section class="pr-box"><h3>Şampiyonlar <span class="muted">${useSeason ? '(Tekli/Çiftli · bu sezon)' : `(son ${p.total} maç)`}</span></h3>
         <table class="pt"><tr><th>Şampiyon</th><th>Oynadığı</th><th>Kazanma</th></tr>${champs || '<tr><td colspan="3" class="muted">Maç yok</td></tr>'}</table></section>
       <div class="pr-col">
       <section class="pr-box"><h3>Roller</h3>
@@ -425,6 +428,8 @@ async function search(q, fromBack) {
 
 // ---- arama: sunucu seçimi + yazarken öneriler (u.gg, Porofessor gibi) ----
 const qEl = document.getElementById('q');
+const qtEl = document.getElementById('qt');
+const fullQ = () => qEl.value.trim() + (qtEl.value.trim() ? `#${qtEl.value.trim()}` : '');
 const suggEl = document.getElementById('sugg');
 const regEl = document.getElementById('region');
 let selRegion = 'tr1';
@@ -432,7 +437,7 @@ try { selRegion = localStorage.getItem('hmc-sunucu') || selRegion; } catch (_) {
 regEl.innerHTML = REGIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
 regEl.value = selRegion;
 if (window.hud && window.hud.defaultRegion) window.hud.defaultRegion().then((r) => { let saved = null; try { saved = localStorage.getItem('hmc-sunucu'); } catch (_) {} if (!saved && r) { selRegion = r; regEl.value = r; } });
-regEl.addEventListener('change', () => { selRegion = regEl.value; try { localStorage.setItem('hmc-sunucu', selRegion); } catch (_) {} suggest(qEl.value); });
+regEl.addEventListener('change', () => { selRegion = regEl.value; try { localStorage.setItem('hmc-sunucu', selRegion); } catch (_) {} suggest(fullQ()); });
 let suggList = [];
 let suggSel = -1;
 let suggTimer = null;
@@ -470,7 +475,7 @@ function suggest(text) {
   const seq = ++suggSeq;
   suggTimer = setTimeout(async () => {
     const res = await window.hud.suggest({ q: name, region: selRegion }).catch(() => []);
-    if (seq !== suggSeq || document.activeElement !== qEl) return;
+    if (seq !== suggSeq || (document.activeElement !== qEl && document.activeElement !== qtEl)) return;
     const loc = localMatches(t);
     const seen = new Set(loc.map(accK));
     suggList = [...loc, ...res.filter((x) => !seen.has(accK(x))).map((x) => ({ ...x, region: selRegion, kind: 'ugg' }))].slice(0, 10);
@@ -481,31 +486,43 @@ function pickSugg(i) {
   const x = suggList[i];
   if (!x) return;
   hideSugg();
-  qEl.value = `${x.name}#${x.tag}`;
+  qEl.value = x.name;
+  qtEl.value = x.tag;
   const a = { name: x.name, tag: x.tag, region: x.region || selRegion };
   rememberSearch(a);
   search(a);
 }
-qEl.addEventListener('input', () => suggest(qEl.value));
-qEl.addEventListener('focus', () => suggest(qEl.value));
-qEl.addEventListener('blur', () => setTimeout(hideSugg, 150));
-qEl.addEventListener('keydown', (e) => {
+qEl.addEventListener('input', () => {
+  // "İsim#TAG" yazılır ya da yapıştırılırsa etiket kendi kutusuna geçer
+  const i = qEl.value.indexOf('#');
+  if (i >= 0) { qtEl.value = (qEl.value.slice(i + 1) + qtEl.value).replace(/#/g, '').slice(0, 5); qEl.value = qEl.value.slice(0, i); qtEl.focus(); qtEl.setSelectionRange(qtEl.value.length, qtEl.value.length); }
+  suggest(fullQ());
+});
+qtEl.addEventListener('input', () => { qtEl.value = qtEl.value.replace(/#/g, ''); suggest(fullQ()); });
+for (const el of [qEl, qtEl]) {
+  el.addEventListener('focus', () => suggest(fullQ()));
+  el.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== qEl && document.activeElement !== qtEl) hideSugg(); }, 150));
+  el.addEventListener('keydown', suggKeys);
+}
+qtEl.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !qtEl.value) { e.preventDefault(); qEl.focus(); } });
+document.querySelector('.q-box').addEventListener('mousedown', (e) => { if (e.target.classList.contains('q-box') || e.target.classList.contains('q-hash')) { e.preventDefault(); (e.target.classList.contains('q-hash') ? qtEl : qEl).focus(); } });
+function suggKeys(e) {
   if (suggEl.hidden || !suggList.length) return;
   if (e.key === 'ArrowDown') { e.preventDefault(); suggSel = (suggSel + 1) % suggList.length; drawSugg(); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); suggSel = (suggSel - 1 + suggList.length) % suggList.length; drawSugg(); }
   else if (e.key === 'Escape') hideSugg();
   else if (e.key === 'Enter' && suggSel >= 0) { e.preventDefault(); pickSugg(suggSel); }
-});
+}
 suggEl.addEventListener('mousedown', (e) => { const r = e.target.closest('[data-sg]'); if (r) { e.preventDefault(); pickSugg(Number(r.dataset.sg)); } });
 
 document.getElementById('search').addEventListener('submit', (e) => {
   e.preventDefault();
-  const q = qEl.value.trim();
-  if (!q) return;
-  const i = q.lastIndexOf('#');
-  if (i < 1) { if (suggList.length) pickSugg(0); else { prof = { error: 'İsmi etiketiyle birlikte yaz: İsim#TAG ya da listeden seç.' }; setTab('profil'); } return; }
+  const name = qEl.value.trim();
+  const tag = qtEl.value.trim();
+  if (!name) return;
+  if (!tag) { if (suggList.length) pickSugg(0); else { qtEl.focus(); qtEl.classList.add('need'); setTimeout(() => qtEl.classList.remove('need'), 1200); } return; }
   hideSugg();
-  const a = { name: q.slice(0, i).trim(), tag: q.slice(i + 1).trim(), region: selRegion };
+  const a = { name, tag, region: selRegion };
   rememberSearch(a);
   search(a);
 });

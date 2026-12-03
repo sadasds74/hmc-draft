@@ -1,8 +1,8 @@
 {
-  "version": "1.7.2",
+  "version": "1.7.3",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.7.2.asar",
-  "size": 600921,
-  "sha256": "fbd2ae6672ebe353f6228797f40a4f7724e77af5704f264d58a1031c0ffcf7a1",
-  "notes": "Kendi kendini kurma (taşıyarak): masaüstü ve Başlat menüsü kısayolu, Uygulamalar listesinden kaldırma; ayarlardan iki seçenek kaldırıldı."
+  "asar": "guncelleme/app-1.7.3.asar",
+  "size": 605930,
+  "sha256": "59869ae988f68345de3cc593d6606c961d062172117eecfe7c0205d27cf8fbc9",
+  "notes": "Şampiyonlar tablosu bu sezon Tekli/Çiftli; aramada etiket ayrı kutu; öneri listesinde rank amblemi düzeltildi."
 }

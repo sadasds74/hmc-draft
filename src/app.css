@@ -552,3 +552,18 @@ html, body { height: 100%; overflow: hidden; }
 .set-msg { padding: 10px 18px; border-top: 1px solid #2d3644; font-size: 12.5px; color: var(--gold2); }
 .set-btn.danger { color: #ff8a8a; border-color: rgba(255, 91, 91, 0.35); }
 .set-btn.danger:hover { color: #fff; background: rgba(224, 85, 95, 0.35); border-color: #e0555f; }
+
+/* arama: isim ve #etiket ayrı kutular, tek çerçeve içinde */
+.q-box { display: flex; align-items: center; width: 290px; border: 1px solid #364252; border-radius: 4px; background: #222a36; cursor: text; transition: border-color .15s, box-shadow .15s; }
+.q-box:focus-within { border-color: var(--gold); box-shadow: 0 0 8px rgba(200, 170, 110, 0.18); }
+.a-search .q-box input { border: 0 !important; background: none !important; padding: 6px 10px; min-width: 0; box-shadow: none; }
+.a-search .q-box #q { flex: 1; width: auto; }
+.a-search .q-box #qt { width: 64px; flex: none; padding-left: 4px; text-transform: none; }
+.q-hash { color: var(--muted); font-weight: 700; padding: 0 2px 0 6px; border-left: 1px solid #364252; line-height: 22px; cursor: text; user-select: none; }
+.q-box:focus-within .q-hash { border-left-color: rgba(200, 170, 110, 0.4); }
+#qt.need { animation: needTag .6s; }
+@keyframes needTag { 0%, 100% { background: none; } 30% { background: rgba(224, 85, 95, 0.25); } }
+/* öneri listesindeki rank amblemi: sabit kutu, ortalı */
+.sg-r { gap: 5px !important; }
+.sg-r .emblem-mini, .ps .emblem-mini { width: 26px !important; height: 20px !important; object-fit: contain; display: block; margin: 0 !important; vertical-align: 0 !important; flex: none; }
+.ps { align-items: center; }
