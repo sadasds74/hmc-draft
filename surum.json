@@ -1,8 +1,8 @@
 {
-  "version": "1.7.5",
+  "version": "1.7.6",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.7.5.asar",
-  "size": 607458,
-  "sha256": "1d4163836c755039cc676aaf2dd1ddef8562e36f91ec4d43ddce25db33a0cb02",
-  "notes": "Arama: # tuşu doğrudan etiket kutusuna geçer, öneriler etikete göre süzülür; rank amblemlerindeki çerçeve kaldırıldı."
+  "asar": "guncelleme/app-1.7.6.asar",
+  "size": 608616,
+  "sha256": "9e033f93848154bfa985067976e06cd4e230b8e0b7b663887b867b5432042d03",
+  "notes": "Arama geçmişindeki oyuncular × ile silinebiliyor; rank amblemi çerçevesiz; # tuşu etiket kutusuna geçer."
 }

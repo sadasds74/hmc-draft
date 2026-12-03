@@ -472,6 +472,7 @@ function drawSugg() {
       ${x.iconUrl ? `<img src="${esc(x.iconUrl)}" alt="">` : `<span class="sg-k">${x.kind === 'hesap' ? '★' : '↺'}</span>`}
       <div class="sg-n"><b>${esc(x.name)}</b><small>#${esc(x.tag)}${x.level ? ` · ${x.level}. seviye` : ''}${x.kind === 'hesap' ? ' · hesabın' : x.kind === 'son' ? ' · son arama' : ''}</small></div>
       ${x.tier ? `<span class="sg-r">${miniEmblem(x.tier.toLowerCase())}<span class="tier-${esc(x.tier.toLowerCase())}">${esc(x.tierText || '')}</span></span>` : `<span class="sg-reg">${esc(regLabel(x.region || selRegion))}</span>`}
+      ${x.kind === 'son' ? `<button type="button" class="sg-del" data-sgdel="${i}" title="Geçmişten sil" aria-label="Geçmişten sil">×</button>` : ''}
     </div>`).join('');
   suggEl.hidden = false;
 }
@@ -540,7 +541,21 @@ function suggKeys(e) {
   else if (e.key === 'Escape') hideSugg();
   else if (e.key === 'Enter' && suggSel >= 0) { e.preventDefault(); pickSugg(suggSel); }
 }
-suggEl.addEventListener('mousedown', (e) => { const r = e.target.closest('[data-sg]'); if (r) { e.preventDefault(); pickSugg(Number(r.dataset.sg)); } });
+suggEl.addEventListener('mousedown', (e) => {
+  const del = e.target.closest('[data-sgdel]');
+  if (del) {
+    e.preventDefault(); e.stopPropagation();
+    const x = suggList[Number(del.dataset.sgdel)];
+    if (x) {
+      recentSearches = recentSearches.filter((a) => accK(a) !== accK(x));
+      try { localStorage.setItem('hmc-sonaramalar', JSON.stringify(recentSearches)); } catch (_) {}
+      suggList = suggList.filter((y) => y !== x);
+      suggSel = -1;
+      drawSugg();
+    }
+    return;
+  }
+  const r = e.target.closest('[data-sg]'); if (r) { e.preventDefault(); pickSugg(Number(r.dataset.sg)); } });
 
 document.getElementById('search').addEventListener('submit', (e) => {
   e.preventDefault();
