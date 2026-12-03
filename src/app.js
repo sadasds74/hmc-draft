@@ -200,6 +200,22 @@ function rankBox(r, label, big) {
     </div></div>`;
 }
 
+// Son maçların özeti: kazanma halkası + form şeridi + KDA
+function sumCard(p) {
+  if (!p.total) return `<section class="pr-box sum"><h3>Son maçlar</h3><div class="muted">Maç yok</div></section>`;
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const wl = p.recent.filter((g) => !g.remake).slice(0, 20).reverse();
+  const k = p.kdaParts || [0, 0, 0];
+  return `<section class="pr-box sum"><h3>Son ${p.total} maç</h3>
+    <div class="sum-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="sr-bg"/><circle cx="55" cy="55" r="${r}" class="sr-w" stroke-dasharray="${(c * p.wr) / 100} ${c}"/></svg>
+      <div class="sr-in"><b class="wr ${wrCls(p.wr)}">%${p.wr}</b><span>${p.wins}G ${p.total - p.wins}M</span></div></div>
+    <div class="sum-kda"><b><span class="kk">${esc(k[0])}</span> / <span class="dd">${esc(k[1])}</span> / <span class="aa">${esc(k[2])}</span></b><span>${esc(p.kdaRatio || '')} KDA</span></div>
+    <div class="sum-form" title="Eskiden yeniye">${wl.map((g) => `<i class="${g.win ? 'w' : 'l'}"></i>`).join('')}</div>
+    ${p.source ? `<div class="pr-src">Veri: ${esc(p.source)}${p.region ? ' · ' + esc(regLabel(p.region)) : ''}</div>` : ''}
+  </section>`;
+}
+
 // ---- hesaplar ----
 let mFilter = 'all';
 let openMatch = null;
@@ -281,14 +297,14 @@ function renderProfile() {
   // geçmiş sezonlar + duolar
   const past = (p.pastRanks || []).map((r) => `<div class="ps"><span class="ps-s">${esc(r.season)}</span>${miniEmblem(r.tier)}<b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="muted">${r.lp} LP</span></div>`).join('');
   const duos = (p.duos || []).map((x) => `<tr data-rid="${esc(x.name)}#${esc(x.tag)}" class="duo" title="Profilini aç"><td class="pc-cell">${img(x.icon, x.champ, 'tic')}<div><b>${esc(x.name)}</b><span class="muted">#${esc(x.tag)}</span></div></td>
-      <td><b>${x.n}</b> <span class="muted">maç</span></td><td><div class="bar b2"><i class="${wrCls(x.wr)}" style="width:${x.wr}%"></i></div><span>%${x.wr}</span> <span class="muted">(${x.w}G ${x.n - x.w}M)</span></td></tr>`).join('');
+      <td><b>${x.n}</b> <span class="muted">maç</span></td><td title="${x.w} galibiyet, ${x.n - x.w} mağlubiyet"><div class="bar b2"><i class="${wrCls(x.wr)}" style="width:${x.wr}%"></i></div><span>%${x.wr}</span></td></tr>`).join('');
   return `${accBar(cur)}<div class="pr">
     <div class="pr-head">
       <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
       <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small></h1><div class="pr-tags">${tags}</div></div>
-      <div class="pr-sum">${p.total ? `Son ${p.total} maç: <b class="wr ${wrCls(p.wr)}">%${p.wr}</b> · ${esc(p.kda)}` : ''}${p.source ? `<div class="pr-src">Veri: ${esc(p.source)}${p.region ? ' · ' + esc(regLabel(p.region)) : ''}</div>` : ''}</div>
     </div>
     <div class="pr-grid">
+      ${sumCard(p)}
       <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${rankBox(p.flex, 'Esnek', false)}
         ${past ? `<h3 class="pr-sub">Geçmiş sezonlar <span class="muted">(sezon sonu)</span></h3><div class="ps-list">${past}</div>` : ''}
         ${mast ? `<h3 class="pr-sub">En yüksek ustalık</h3><div class="mst-list">${mast}</div>` : ''}</section>
@@ -297,7 +313,7 @@ function renderProfile() {
       <div class="pr-col">
       <section class="pr-box"><h3>Roller</h3>
         <table class="pt"><tr><th>Rol</th><th>Oynadığı</th><th>Kazanma</th></tr>${roles || '<tr><td colspan="3" class="muted">Bilgi yok</td></tr>'}</table></section>
-      <section class="pr-box"><h3>Birlikte oynadıkların <span class="muted">(son ${p.total} maç)</span></h3>
+      <section class="pr-box"><h3>Birlikte oynadıkları <span class="muted">(son ${p.total} maç)</span></h3>
         ${duos ? `<table class="pt"><tr><th>Oyuncu</th><th>Birlikte</th><th>Kazanma</th></tr>${duos}</table>` : `<div class="muted">${p.hasTeams ? 'Son maçlarda aynı kişiyle iki kez oynamamışsın.' : 'Takım bilgisi yok.'}</div>`}</section>
       </div>
     </div>

@@ -1,8 +1,8 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.2.0.asar",
-  "size": 534938,
-  "sha256": "18c2007e2a51f4c71a940deeb6335fa99725cce72719f98e24bbb82489d3e945",
-  "notes": "Profil: resmi rol simgeleri, birlikte oynadıkların, geçmiş sezon rankları; maç geçmişinde kuyruk filtresi, iki takım ve tıklayınca açılan maç detayı."
+  "asar": "guncelleme/app-1.2.1.asar",
+  "size": 537579,
+  "sha256": "304a2e57eeba6720dec660cf6cef47921cff3e4f2ecf6216b5c0362b82a1110a",
+  "notes": "Son maçlar özeti halka grafik olarak derecelinin solunda; 'Birlikte oynadıkları' başlığı."
 }
