@@ -29,7 +29,7 @@ document.addEventListener('error', (e) => {
 
 function header(s) {
   const k = s.keys || {};
-  const tabs = s.pages.map((p, i) => `<span class="tab ${p === s.page ? 'on' : ''}" data-pg="${i}">${PAGE_LABEL[p]}</span>`).join('');
+  const tabs = s.pages.length > 1 ? s.pages.map((p, i) => `<span class="tab ${p === s.page ? 'on' : ''}" data-pg="${i}">${PAGE_LABEL[p]}</span>`).join('') : '';
   const badge = s.mode === 'macsonu' ? '<span class="badge end">MAÇ SONU</span>'
     : s.mode === 'yukleniyor' ? '<span class="badge load">YÜKLEME EKRANI</span>' : '';
   return `<div class="top">
@@ -37,7 +37,7 @@ function header(s) {
     <div class="tabs">${tabs}</div>
     ${badge}${s.mock ? '<span class="badge mock">ÖRNEK VERİ</span>' : ''}
     <div class="spacer"></div>
-    <span class="hint"><span class="kbd">${esc(k.sonrakiSayfa)}</span> sayfa · <span class="kbd">${esc(k.hudAcKapat)}</span> kapat</span>
+    <span class="hint">${s.pages.length > 1 ? `<span class="kbd">${esc(k.sonrakiSayfa)}</span> sayfa · ` : ''}<span class="kbd">${esc(k.hudAcKapat)}</span> kapat</span>
     ${s.clock ? `<span class="clock">${esc(s.clock)}</span>` : ''}
   </div>`;
 }

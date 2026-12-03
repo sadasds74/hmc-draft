@@ -39,7 +39,7 @@ const MOCK = process.argv.includes('--mock') || process.argv.includes('--mock-so
 const MOCK_END = process.argv.includes('--mock-son');
 const MOCK_CS = process.argv.includes('--mock-secim');
 const PAGES = {
-  oyun: ['oyuncular', 'takim'],
+  oyun: ['oyuncular'], // maçta yalnızca rankların göründüğü oyuncu sayfası
   son: ['skor', 'oyuncular', 'takim', 'ben', 'olaylar']
 };
 

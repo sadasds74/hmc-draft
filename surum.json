@@ -1,8 +1,8 @@
 {
-  "version": "1.12.2",
+  "version": "1.12.3",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.12.2.asar",
-  "size": 702579,
-  "sha256": "84526f8285d9020e849f1a3f805f38cf70a56fde6baf72fd42fd1194e0779289",
-  "notes": "Maç sırasında panel tuşlarının hepsi çalışıyor (aç/kapat ve sayfa değiştirme)."
+  "asar": "guncelleme/app-1.12.3.asar",
+  "size": 702689,
+  "sha256": "5f4f289885e224a08a38f1630ed27c594226db6e754eb2b07f18aa1172575d42",
+  "notes": "Maçta panel yalnızca oyuncu ve rank sayfasını gösterir."
 }
