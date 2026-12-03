@@ -1,8 +1,8 @@
 {
-  "version": "1.16.4",
+  "version": "1.16.5",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.16.4.asar",
-  "size": 752027,
-  "sha256": "0131d5cfed62acb11c174eedd811045bd2bea97ea71ae656cdaba1cc7c652256",
-  "notes": "Discord durumu boştayken de görünür (Profilde geziyor vb.)"
+  "asar": "guncelleme/app-1.16.5.asar",
+  "size": 760618,
+  "sha256": "81fdb91ebd4101552e1226b1c36ac80ddc167843014c4d78074517aed1aad1c7",
+  "notes": "Canlı maç: sade kartlar, VS ayırıcı, takım zeminleri, kazanma oranı renkleri, kartın üstünde detay ve rankın üstünde geçmiş sezonlar"
 }

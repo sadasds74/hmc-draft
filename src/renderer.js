@@ -13,7 +13,8 @@ const gold = (g) => (Math.abs(g) >= 1000 ? `${(g / 1000).toFixed(1).replace('.',
 const dec = (n, d = 1) => (n == null ? '–' : n.toFixed(d).replace('.', ','));
 const img = (src, alt, cls = '') =>
   src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}">` : `<div class="ph ${cls}">${esc(String(alt || '').slice(0, 3))}</div>`;
-const wrCls = (wr) => (wr == null ? '' : wr >= 55 ? 'up' : wr < 47 ? 'down' : '');
+// kazanma oranı: %50 ve altı kırmızı, %50-60 arası yeşil, %60 ve üstü sarı
+const wrCls = (wr) => (wr == null ? '' : wr >= 60 ? 'hi' : wr > 50 ? 'up' : 'down');
 
 // Resim yüklenemezse (internet yok vb.) kısaltma göster
 document.addEventListener('error', (e) => {
@@ -35,7 +36,7 @@ function header(s) {
   return `<div class="top">
     <div class="brand">${brandHtml()}</div>
     <div class="tabs">${tabs}</div>
-    ${badge}${s.watch ? `<span class="badge watch"><i></i>İZLENİYOR · ${esc(s.watch.who)}</span><span class="muted">${esc(s.queue || '')}</span><button class="unwatch" data-unwatch>İzlemeyi kapat</button>` : ''}${s.mock ? '<span class="badge mock">ÖRNEK VERİ</span>' : ''}
+    ${badge}${s.watch ? `<span class="badge watch"><i></i>İZLENİYOR</span><b class="watch-who">${esc(s.watch.who.split('#')[0])}<small>#${esc(s.watch.who.split('#')[1] || '')}</small></b><span class="muted">${esc(s.queue || '')}</span><button class="unwatch" data-unwatch>İzlemeyi kapat</button>` : ''}${s.mock ? '<span class="badge mock">ÖRNEK VERİ</span>' : ''}
     <div class="spacer"></div>
     <span class="hint">${s.pages.length > 1 ? `<span class="kbd">${esc(k.sonrakiSayfa)}</span> sayfa · ` : ''}<span class="kbd">${esc(k.hudAcKapat)}</span> kapat</span>
     ${s.clock ? `<span class="clock">${esc(s.clock)}</span>` : ''}
@@ -93,6 +94,60 @@ const TONE = (t) => (t.tone || (t.good ? 'good' : 'bad'));
 const TAG_ORDER = [/İLK KEZ/, /SMURF/, /OTOFİL/, /YASAKLANDI/, /MAĞLUBİYET/, /GALİBİYET|SERİDE/, /MAIN/, /YENİ HESAP/, /acemisi/, /GÜNÜN İLK/, /UZUN SÜRE/, /KDA/, /HASAR/, /GÖRÜŞ/];
 const tagRank = (t) => { const i = TAG_ORDER.findIndex((re) => re.test(t.t)); return i < 0 ? 99 : i; };
 const MAX_TAGS = 5;
+// ---- kartın üstüne gelince detay, rankın üstüne gelince geçmiş sezonlar ----
+const CARD_BY_RID = {};
+const PAST = {};
+let popEl = null; let popKey = '';
+function popHide() { if (popEl) popEl.hidden = true; popKey = ''; }
+function popShow(anchor, key, html, side) {
+  if (!popEl) { popEl = document.createElement('div'); popEl.className = 'pop'; document.body.appendChild(popEl); }
+  popKey = key; popEl.innerHTML = html; popEl.hidden = false;
+  const r = anchor.getBoundingClientRect(); const w = popEl.offsetWidth; const h = popEl.offsetHeight;
+  let x = side ? r.right + 8 : r.left + r.width / 2 - w / 2;
+  if (x + w > innerWidth - 8) x = side ? r.left - w - 8 : innerWidth - w - 8;
+  let y = side ? r.top : r.bottom + 6;
+  if (y + h > innerHeight - 8) y = Math.max(8, side ? innerHeight - h - 8 : r.top - h - 6);
+  popEl.style.left = `${Math.max(8, x) + scrollX}px`; popEl.style.top = `${y + scrollY}px`;
+}
+function pastHtml(rid) {
+  const v = PAST[rid];
+  const body = v === undefined || v === 'yukleniyor' ? '<div class="m"><span class="dot"></span>yükleniyor…</div>'
+    : !v.length ? '<div class="m">Geçmiş sezon kaydı yok.</div>'
+      : v.map((x) => `<div class="pop-r">${`<span class="pop-s">${esc(x.season)}</span>`}${miniEmblem(x.tier)}<b class="tier-${esc(x.tier)}">${esc(x.text)}</b><span class="m">${x.lp} LP</span></div>`).join('');
+  return `<div class="pop-h">Geçmiş sezonlar <span class="m">(sezon sonu)</span></div>${body}`;
+}
+function detailHtml(p) {
+  const rk = (r, l) => (r ? `<div class="pop-r">${miniEmblem(r.tier)}<b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="m">${r.lp} LP · ${l} · %${r.wr} (${r.games} maç)</span></div>` : `<div class="pop-r"><span class="m">${l}: Derecesiz</span></div>`);
+  const rec = (p.recent || []).filter((m) => !m.loading).slice(0, 10).map((m) => `<div class="pop-m ${m.remake ? 'rm' : m.win ? 'w' : 'l'}">${img(m.icon, m.champ, 'pop-ci')}<b>${esc(m.kda || '')}</b><span class="m">${esc(m.queue || '')}</span></div>`).join('');
+  const tags = (p.tags || []).map((t) => `<div class="pop-t"><span class="ptag ${TONE(t)}">${esc(t.t)}</span>${t.why ? `<span class="m">${esc(t.why)}</span>` : ''}</div>`).join('');
+  return `<div class="pop-h">${esc(p.name)}${p.tag ? `<span class="m">#${esc(p.tag)}</span>` : ''}${p.level ? `<span class="m"> · Seviye ${p.level}</span>` : ''}</div>
+    ${rk(p.solo, 'Tekli/Çiftli')}${rk(p.flex, 'Esnek')}
+    ${p.mastery && !p.mastery.first ? `<div class="pop-r"><span class="m">${esc(p.champ)} ustalığı:</span><b>${esc(p.mastery.text)}</b>${p.mastery.last ? `<span class="m">son: ${esc(p.mastery.last)}</span>` : ''}</div>` : ''}
+    ${rec ? `<div class="pop-h2">Son maçlar</div><div class="pop-ms">${rec}</div>` : ''}
+    ${tags ? `<div class="pop-h2">Etiketler</div>${tags}` : ''}`;
+}
+document.addEventListener('mouseover', (e) => {
+  const rkEl = e.target.closest && e.target.closest('[data-past]');
+  if (rkEl) {
+    const rid = rkEl.dataset.past;
+    if (popKey !== 'r:' + rid) popShow(rkEl, 'r:' + rid, pastHtml(rid), true);
+    if (PAST[rid] === undefined && window.hud.pastRanks) {
+      PAST[rid] = 'yukleniyor';
+      const [name, tag] = rid.split('#');
+      window.hud.pastRanks({ name, tag }).then((v) => { PAST[rid] = v || []; if (popKey === 'r:' + rid) popShow(rkEl, 'r:' + rid, pastHtml(rid), true); }).catch(() => { PAST[rid] = []; });
+    }
+    return;
+  }
+  const card = e.target.closest && e.target.closest('.pc[data-rid]');
+  if (card && card.dataset.rid && CARD_BY_RID[card.dataset.rid]) {
+    if (popKey !== 'c:' + card.dataset.rid) popShow(card, 'c:' + card.dataset.rid, detailHtml(CARD_BY_RID[card.dataset.rid]), true);
+    return;
+  }
+  popHide();
+});
+document.addEventListener('mouseleave', popHide);
+let popScroll = '0,0';
+window.addEventListener('scroll', () => { const k = `${scrollX},${scrollY}`; if (k !== popScroll) { popScroll = k; popHide(); } }, true);
 function pcard(p, opts = {}) {
   const sortedTags = [...p.tags].sort((a, b) => tagRank(a) - tagRank(b));
   const extra = sortedTags.length - MAX_TAGS;
@@ -102,8 +157,8 @@ function pcard(p, opts = {}) {
   const grp = p.premade ? `<span class="grp g${p.premade.group}" title="Birlikte giren ${p.premade.size === 2 ? 'duo' : `${p.premade.size} kişilik grup`} (aynı renktekiler birlikte)">${grpTxt}</span>` : '';
   const head = `<div class="pc-h">${p.me ? '<span class="pp-me">SEN</span>' : p.focus ? '<span class="pp-me fc">ARANAN</span>' : ''}<span class="pc-n">${esc(p.name)}</span>${grp}${p.picking ? '<span class="pc-pick">seçiyor</span>' : ''}</div>`;
   // gizli / yükleniyor kartları: sade (derecesiz) çerçeve + splash
-  const plainFrame = FRAMES_OK.unranked ? 'oframe fr-unranked' : 'framed tier-bg-unranked';
-  const plainExtra = `${p.champArt ? `<img class="pc-art" src="${esc(p.champArt)}" alt="">` : ''}${FRAMES_OK.unranked ? '<div class="pc-frame"></div>' : ''}`;
+  const plainFrame = '';
+  const plainExtra = '';
   if (p.status === 'gizli') {
     return `<div class="pc ${plainFrame} ${p.team} ${p.me ? 'me' : ''}">${plainExtra}${head}
       <div class="pc-sec">${img(p.champIcon, p.champ || '?', 'pc-ci')}<div><b>${esc(p.champ || 'Şampiyon seçilmedi')}</b>${p.intent ? ' <span class="m">(niyet)</span>' : ''}</div></div>
@@ -124,7 +179,9 @@ function pcard(p, opts = {}) {
       <div class="m">${p.mastery ? (p.mastery.first ? '<span class="new">Hiç oynamamış</span>' : `Ustalık ${esc(p.mastery.text)}`) : ''}</div>
     </div></div>`;
   const r = p.solo || p.flex;
-  const rankSec = `<div class="pc-sec">${crest(r)}<div class="pc-t">
+  const rid = p.tag ? `${p.name}#${p.tag}` : '';
+  if (rid) CARD_BY_RID[rid] = p;
+  const rankSec = `<div class="pc-sec pc-rk" ${rid ? `data-past="${esc(rid)}"` : ''}>${crest(r)}<div class="pc-t">
       <div><b class="tier-${esc(r ? r.tier : 'unranked')} rkt">${r ? esc(r.text) : 'Derecesiz'}</b> ${r ? `<span class="m">${r.lp} LP</span>` : ''}</div>
       ${r ? `<div class="m">(${p.solo ? 'Tekli' : 'Esnek'})${p.peak ? ` Peak: ${miniEmblem(p.peak.tier)}<span class="tier-${esc(p.peak.tier)}">${esc(p.peak.text)}</span>` : ''}</div>
       <div class="m"><b class="wr ${wrCls(r.wr)}">%${r.wr}</b> kazanma (${r.games} maç)</div>`
@@ -138,11 +195,11 @@ function pcard(p, opts = {}) {
       <div title="Son 30 gün"><span class="bn">30<sup>g</sup></span><span><b>${p.month.n}${p.month.partial ? '+' : ''}</b> maç${p.month.n ? `<br><b>${p.month.w}</b> galibiyet` : ''}</span></div>
     </div>`;
   const dots = p.recent.length ? `<div class="pp-dots">${p.recent.map((m) => (m.loading ? '<i class="ld"></i>' : `<i class="${m.remake ? 'rm' : m.win ? 'w' : 'l'}"></i>`)).join('')}</div>` : '';
-  const art = p.champArt ? `<img class="pc-art" src="${esc(p.champArt)}" alt="">` : '';
+  const art = '';
   const frameTier = r ? r.tier : 'unranked';
   // orijinal yükleme ekranı çerçevesi varsa onu, yoksa çizilmiş çerçeveyi kullan
-  const orig = FRAMES_OK[frameTier];
-  const frameCls = orig ? `oframe fr-${esc(frameTier)}` : `framed tier-bg-${esc(frameTier)}`;
+  const orig = false; // rank çerçeveleri kapalı: sade kart
+  const frameCls = '';
   return `<div class="pc ${frameCls} ${p.team} ${p.me ? 'me' : ''}" data-rid="${esc(p.tag ? p.name + '#' + p.tag : '')}">${art}${orig ? '<div class="pc-frame"></div>' : ''}${head}${champSec}${rankSec}${roleSec}${split}${dots}
     <div class="pc-tags">${tags}</div></div>`;
 }
@@ -174,8 +231,8 @@ function pagePlayers(s) {
   const pl = s.players;
   if (!pl) return waitBody(s);
   const [a, b] = pl.teams;
-  const row = (t) => `<div class="pc-row">${t.players.map((p) => pcard(p)).join('')}</div>`;
-  return `<div class="ingame"><div class="ig-cards">${row(a)}${row(b)}</div>${sidePanel(pl)}</div>` + keyNote(s, pl);
+  const row = (t, cls) => `<div class="pc-team ${cls}"><div class="pc-row">${t.players.map((p) => pcard(p)).join('')}</div></div>`;
+  return `<div class="ingame"><div class="ig-cards">${row(a, 'ally')}<div class="vs-sep"><i></i><b>VS</b><i></i></div>${row(b, 'enemy')}</div>${sidePanel(pl)}</div>` + keyNote(s, pl);
 }
 
 function keyNote(s, pl) {

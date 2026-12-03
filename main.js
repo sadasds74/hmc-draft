@@ -1293,11 +1293,20 @@ ipcMain.handle('profile:watch', async (_e, a) => {
       watchScout.sig = s; watchScout.players = {}; watchScout.done = true;
       for (const p of r) watchScout.players[p.key] = p.bot ? { status: 'bot' } : { status: 'tamam', solo: p._u.rank || null, flex: null, matches: [], matchIds: [] };
     }
-    watch = { roster: r, who: `${a.name}#${a.tag}`, queue: QUEUE_TR[g.queueId] || 'Maç', secs: g.secs, at: Date.now(), full: !!pv };
+    watch = { region: a.region || config.platform, roster: r, who: `${a.name}#${a.tag}`, queue: QUEUE_TR[g.queueId] || 'Maç', secs: g.secs, at: Date.now(), full: !!pv };
     log(`Canlı maç izleniyor: ${watch.who} (${pv ? pv.name : 'u.gg'})`);
     pushSoon();
     return { ok: true };
   } catch (e) { log('İzleme: ' + e.message); return { error: 'Canlı maç alınamadı.' }; }
+});
+// Canlı maç kartında rankın üstüne gelince: geçmiş sezon rankları (op.gg, önbellekli)
+ipcMain.handle('hud:past', async (_e, a) => {
+  try {
+    if (!a || !a.name || !a.tag) return [];
+    if (MOCK) return [{ season: 'S2025', tier: 'diamond', text: 'Elmas IV', lp: 12 }, { season: 'S2024 S3', tier: 'emerald', text: 'Zümrüt II', lp: 55 }, { season: 'S2024 S2', tier: 'platinum', text: 'Platin I', lp: 80 }];
+    const list = await pastRanksFor(a.name, a.tag, (watch && watch.region) || config.platform);
+    return (list || []).map((r) => ({ season: r.season, tier: String(r.tier).toLowerCase(), text: `${TIER_TR[r.tier] || r.tier}${r.division ? ' ' + r.division : ''}`, lp: r.lp }));
+  } catch (_) { return []; }
 });
 ipcMain.on('profile:unwatch', () => { watch = null; if (watchScout) watchScout.stop(); push(); });
 

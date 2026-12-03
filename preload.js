@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('hud', {
   watchLive: (a) => ipcRenderer.invoke('profile:watch', a),
   unwatch: () => ipcRenderer.send('profile:unwatch'),
   tabNow: (t) => ipcRenderer.send('app:tabnow', t),
+  pastRanks: (a) => ipcRenderer.invoke('hud:past', a),
   cachedProfile: (q) => ipcRenderer.invoke('profile:cached', q),
   profileExtras: (a) => ipcRenderer.invoke('profile:extras', a),
   champRanks: (a) => ipcRenderer.invoke('profile:champRanks', a),

@@ -124,6 +124,7 @@ body {
 .wr { font-weight: 700; }
 .wr.up { color: var(--good); }
 .wr.down { color: var(--bad); }
+.wr.hi { color: #f0c44c; }
 .pill { font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); color: var(--muted); }
 .pill.hot { background: rgba(255, 120, 60, 0.2); color: #ffa36b; }
 .pill.new { background: rgba(255, 220, 90, 0.18); color: #ffd866; }
@@ -565,20 +566,29 @@ body {
 }
 .pc.framed .pc-h .pp-me { left: 16px; }
 
-/* orijinal yükleme ekranı çerçevesi (9 dilimli: köşeler ve üst süs bozulmadan ölçeklenir) */
-.pc.oframe { container-type: inline-size; border: 0; border-radius: 0; background: #222a35; padding: 0 5px 6px; overflow: visible; }
-.pc.oframe .pc-art { top: 4px; left: 4px; right: 4px; width: calc(100% - 8px); }
+/* orijinal yükleme ekranı çerçevesi (9 dilimli: köşeler ve üst süs bozulmadan ölçeklenir).
+   Kartın zemini çerçevenin iç kenarına oturur; dışarı taşan kutu yoktur. */
+.pc.oframe { container-type: inline-size; border: 0; border-radius: 0; background: none; padding: 0 9px 10px; overflow: visible; }
+.pc.oframe > *, .pc.oframe::before { --u: calc(100cqw / 420); }
+.pc.oframe::before { content: ''; position: absolute; z-index: -3; left: calc(var(--u) * 9); right: calc(var(--u) * 9); top: calc(var(--u) * 24); bottom: calc(var(--u) * 9);
+  border-radius: calc(var(--u) * 24); background: linear-gradient(180deg, #263040 0%, #1e2632 38%, #19202a 100%); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); }
+.pc.oframe .pc-art { top: calc(var(--u) * 24); left: calc(var(--u) * 9); right: calc(var(--u) * 9); width: calc(100% - var(--u) * 18); height: calc(var(--u) * 330); border-radius: calc(var(--u) * 24) calc(var(--u) * 24) 0 0; opacity: 0.5; }
 .pc-frame {
   position: absolute; inset: 0; z-index: 6; pointer-events: none;
   border-style: solid; border-color: transparent;
   border-width: calc(100cqw * 100 / 420) calc(100cqw * 46 / 420) calc(100cqw * 80 / 420) calc(100cqw * 46 / 420);
   border-image-slice: 100 46 80 46; border-image-repeat: stretch;
-  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
 }
-.pc.oframe .pc-h { padding-top: calc(100cqw * 34 / 420 + 6px); background: transparent; border-bottom-width: 2px; }
-.pc.oframe.me { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(200, 170, 110, 0.5); }
-.pc.oframe .pc-h .pp-me { left: 10px; top: calc(100cqw * 34 / 420 + 6px); }
-.pc.oframe .pc-tags { padding-bottom: calc(100cqw * 30 / 420); }
+.pc.oframe .pc-h { padding-top: calc(var(--u) * 62); padding-bottom: 7px; background: transparent; border-bottom-width: 1px; }
+.pc.oframe .pc-sec, .pc.oframe .pc-split { background: transparent; }
+.pc.oframe.me { box-shadow: none; }
+.pc.oframe.me .pc-frame { filter: drop-shadow(0 0 4px rgba(240, 214, 150, 0.95)) drop-shadow(0 0 14px rgba(200, 170, 110, 0.55)); }
+.pc.oframe.me::before { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(200, 170, 110, 0.35); }
+.pc.oframe .pc-h .pp-me { left: calc(var(--u) * 22); top: calc(var(--u) * 62 + 1px); }
+.pc.oframe .pc-tags { padding-bottom: calc(var(--u) * 26); padding-left: calc(var(--u) * 26); padding-right: calc(var(--u) * 26); }
+.pc.oframe .pp-dots { margin-left: calc(var(--u) * 8); margin-right: calc(var(--u) * 8); }
+.pc.oframe .c-msg { padding-bottom: calc(var(--u) * 40); }
 
 .ptag.more { border-color: #5d6b7d; color: #c9d1db; background: rgba(255,255,255,0.05); }
 
@@ -637,3 +647,28 @@ html.embed .foot { border-top: 0; padding: 14px 2px 0; }
 .unwatch { font: inherit; font-size: 12px; margin-left: 10px; padding: 4px 10px; border-radius: 4px; border: 1px solid #3a4658; background: #222a36; color: #dfe4ea; cursor: pointer; pointer-events: auto; }
 .unwatch:hover { border-color: #c8aa6e; color: #fff; }
 .pp-me.fc { background: #e5252a; color: #fff; }
+
+/* ---- üstüne gelince açılan bilgi kutusu ---- */
+.pop { position: absolute; z-index: 50; width: max-content; max-width: 340px; padding: 10px 12px; border-radius: 6px; background: #161c25; border: 1px solid #3a4658; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6); font-size: 12px; pointer-events: none; }
+.pop-h { font-weight: 800; font-size: 13px; color: #f0e6d2; margin-bottom: 6px; } .pop-h .m { font-weight: 500; margin-left: 4px; }
+.pop-h2 { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 9px 0 4px; border-top: 1px solid #2a3442; padding-top: 7px; }
+.pop-r { display: flex; align-items: center; gap: 6px; padding: 2px 0; white-space: nowrap; } .pop-r .emblem-mini, .pop-r .emblem { width: 20px; height: 20px; }
+.pop-s { min-width: 62px; color: var(--muted); font-weight: 700; }
+.pop-ms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; }
+.pop-m { display: flex; align-items: center; gap: 6px; padding: 2px 5px; border-left: 3px solid #5b6675; border-radius: 2px; background: rgba(255, 255, 255, 0.03); white-space: nowrap; }
+.pop-m.w { border-left-color: var(--good); } .pop-m.l { border-left-color: var(--bad); }
+.pop-ci { width: 20px !important; height: 20px !important; border-radius: 3px; }
+.pop-t { display: flex; align-items: baseline; gap: 7px; padding: 2px 0; } .pop-t .m { white-space: normal; line-height: 1.3; }
+.pc-rk { cursor: help; }
+
+/* ---- canlı maç: dar kartlar, takım zeminleri ve VS ayırıcı ---- */
+.pc-team { padding: 14px 14px 16px; border-radius: 8px; }
+.pc-team.ally { background: linear-gradient(180deg, rgba(46, 204, 122, 0.20) 0%, rgba(46, 204, 122, 0.07) 55%, rgba(46, 204, 122, 0) 100%); }
+.pc-team.enemy { background: linear-gradient(0deg, rgba(229, 72, 77, 0.20) 0%, rgba(229, 72, 77, 0.07) 55%, rgba(229, 72, 77, 0) 100%); }
+.pc-team .pc-row, html.embed .pc-team .pc-row { grid-template-columns: repeat(5, minmax(0, 204px)); justify-content: center; gap: 12px; margin-top: 0; }
+.vs-sep { display: flex; align-items: center; gap: 16px; margin: 14px 8px; }
+.vs-sep i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(200, 170, 110, 0.6)); }
+.vs-sep i:last-child { background: linear-gradient(270deg, transparent, rgba(200, 170, 110, 0.6)); }
+.vs-sep b { font-size: 20px; font-weight: 900; letter-spacing: 3px; color: #c8aa6e; text-shadow: 0 0 14px rgba(200, 170, 110, 0.45); }
+
+.watch-who { font-size: 15px; font-weight: 800; color: #f0e6d2; margin: 0 12px 0 10px; } .watch-who small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 2px; }
