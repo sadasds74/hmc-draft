@@ -443,3 +443,18 @@ html, body { height: 100%; overflow: hidden; }
 /* oyuncu etiketi (#TAG) gri */
 .tg { font-size: .86em; font-weight: 500; color: #6f7a88 !important; margin-left: 2px; text-decoration: none !important; }
 .tp.duo .tg, .tp.me .tg, .mt tr.duo .tg { color: #7e7766 !important; }
+
+/* özet kartı: dereceli kartıyla aynı boy, düzenli alt kısım */
+.pr-box.sum { align-self: stretch; justify-content: space-between; gap: 12px; }
+.sum-st { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-top: 1px solid #2d3644; border-bottom: 1px solid #2d3644; padding: 8px 0; }
+.sum-st div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sum-st span { font-size: 10.5px; color: var(--muted); }
+.sum-st b { font-size: 13px; }
+.sum-fw { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.sum-fw > span { font-size: 11px; color: var(--muted); text-align: center; }
+.sum-fw small { opacity: .75; }
+.sum-form { display: grid !important; grid-template-columns: repeat(5, 1fr); gap: 4px !important; }
+.sum-form i { height: 20px !important; flex: none !important; border-radius: 3px !important; font-style: normal; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; }
+.sum-form i.w { background: rgba(47, 143, 216, 0.22) !important; color: #6cb6f0; box-shadow: inset 0 0 0 1px rgba(47, 143, 216, 0.5); }
+.sum-form i.l { background: rgba(224, 85, 95, 0.2) !important; color: #f08088; box-shadow: inset 0 0 0 1px rgba(224, 85, 95, 0.5); }
+.pr-grid { align-items: stretch !important; }

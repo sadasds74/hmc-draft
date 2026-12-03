@@ -205,13 +205,19 @@ function sumCard(p) {
   if (!p.total) return `<section class="pr-box sum"><h3>Son maçlar</h3><div class="muted">Maç yok</div></section>`;
   const r = 44;
   const c = 2 * Math.PI * r;
-  const wl = p.recent.filter((g) => !g.remake).slice(0, 20).reverse();
+  const wl = p.recent.filter((g) => !g.remake).slice(0, 20);
+  const avg = (f) => { const v = wl.map(f).filter((x) => x != null && !isNaN(x)); return v.length ? v.reduce((a2, b) => a2 + b, 0) / v.length : null; };
+  const kp = avg((g) => g.kp);
+  const csm = avg((g) => (g.csm ? Number(String(g.csm).replace(',', '.')) : null));
+  const topRole = (p.roles || [])[0];
+  const stats = [['Ort. KP', kp != null ? `%${Math.round(kp)}` : '–'], ['CS/dk', csm != null ? String(Math.round(csm * 10) / 10).replace('.', ',') : '–'], ['Rol', topRole ? esc(topRole.name) : '–']];
   const k = p.kdaParts || [0, 0, 0];
   return `<section class="pr-box sum"><h3>Son ${p.total} maç</h3>
     <div class="sum-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="sr-bg"/><circle cx="55" cy="55" r="${r}" class="sr-w" stroke-dasharray="${(c * p.wr) / 100} ${c}"/></svg>
       <div class="sr-in"><b class="wr ${wrCls(p.wr)}">%${p.wr}</b><span>${p.wins}G ${p.total - p.wins}M</span></div></div>
     <div class="sum-kda"><b><span class="kk">${esc(k[0])}</span> / <span class="dd">${esc(k[1])}</span> / <span class="aa">${esc(k[2])}</span></b><span>${esc(p.kdaRatio || '')} KDA</span></div>
-    <div class="sum-form" title="Eskiden yeniye">${wl.map((g) => `<i class="${g.win ? 'w' : 'l'}"></i>`).join('')}</div>
+    <div class="sum-st">${stats.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="sum-fw"><span>Son maçlar <small>(yeniden eskiye)</small></span><div class="sum-form">${wl.map((g) => `<i class="${g.win ? 'w' : 'l'}" title="${g.win ? 'Zafer' : 'Bozgun'} · ${esc(g.champ)} · ${esc(g.ago)} önce">${g.win ? 'G' : 'M'}</i>`).join('')}</div></div>
     ${p.source ? `<div class="pr-src">Veri: ${esc(p.source)}${p.region ? ' · ' + esc(regLabel(p.region)) : ''}</div>` : ''}
   </section>`;
 }

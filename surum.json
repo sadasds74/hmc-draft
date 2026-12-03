@@ -1,8 +1,8 @@
 {
-  "version": "1.5.0",
+  "version": "1.5.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.5.0.asar",
-  "size": 567542,
-  "sha256": "1a739727cdd6da63b0fb6f1046e04218f776ddc04689ccbc0b9a9137ef6a4de1",
-  "notes": "Maç geçmişi kaydırdıkça eski maçları yüklüyor; geri tuşu; duo vurgusu; gri #etiketler; detay tablosu hizalı; bin yerine k."
+  "asar": "guncelleme/app-1.5.1.asar",
+  "size": 569582,
+  "sha256": "027e834ae1d9a1a0a2cc23b74f8ba5345ab105a5fd6f8a4d59817fef7552767e",
+  "notes": "Özet kartı yenilendi: dereceli kartıyla aynı boy, KP / CS/dk / rol, G-M kutucukları."
 }
