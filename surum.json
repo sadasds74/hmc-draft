@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.0.0.asar",
-  "size": 381700,
-  "sha256": "29af6270db191437d75c77e99209fdb017dd8a632c79ce280f51d5b7a003c51e",
-  "notes": "İlk sürüm."
+  "asar": "guncelleme/app-1.0.1.asar",
+  "size": 382234,
+  "sha256": "ef823f507729b215e964edaf85c67da0d66f86487784f0f7d049c36dafa5ddf3",
+  "notes": "HUD artık her yenilemede yanıp sönmüyor (F5 atmış gibi kaybolma düzeltildi)."
 }

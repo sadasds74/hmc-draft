@@ -338,14 +338,25 @@ function waitBody(s) {
   return `<div class="wait-in"><span class="dot"></span>Oyuncu listesi bekleniyor…</div>`;
 }
 
+// Aynı içerik tekrar çizilmez; içerik değişince de panel baştan açılış animasyonu oynatmaz
+// (yoksa her yenilemede sayfa F5'lenmiş gibi yanıp sönüyordu).
+let lastHtml = '';
+function paint(html) {
+  if (html === lastHtml) return;
+  const first = !lastHtml;
+  lastHtml = html;
+  root.classList.toggle('steady', !first);
+  root.innerHTML = html;
+}
+
 function render(s) {
   root.style.paddingTop = `${Number(s.ustBosluk) || 60}px`;
   const hasContent = (s.mode === 'macsonu' && s.post) || s.players;
   if (!hasContent) {
     const msg = 'Şu an bir LoL maçında değilsin. Maç başlayınca (yükleme ekranından itibaren) herkesin rankı ve son maçları burada olacak.';
-    root.innerHTML = `<div class="panel wait"><h2><span class="dot"></span>${APP_NAME}</h2><p>${msg}</p>
+    paint(`<div class="panel wait"><h2><span class="dot"></span>${APP_NAME}</h2><p>${msg}</p>
       ${s.keyOk ? '' : '<p class="warn-t">LoL istemcisi şu an bulunamadı. LoL açık değilse normal.</p>'}
-      <p style="margin-top:8px"><span class="kbd">${esc(s.keys.hudAcKapat)}</span> ile bu pencereyi kapat.</p></div>`;
+      <p style="margin-top:8px"><span class="kbd">${esc(s.keys.hudAcKapat)}</span> ile bu pencereyi kapat.</p></div>`);
     return;
   }
   let body;
@@ -357,7 +368,7 @@ function render(s) {
     default: body = pagePlayers(s);
   }
   const notes = s.staticOk ? '' : '<div class="note">Simgeler indirilemedi (internet bağlantısını kontrol et).</div>';
-  root.innerHTML = `<div class="panel">${header(s)}${body}${notes}</div>`;
+  paint(`<div class="panel">${header(s)}${body}${notes}</div>`);
 }
 
 let lastState = null;

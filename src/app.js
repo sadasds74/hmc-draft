@@ -242,8 +242,12 @@ function renderProfile() {
   </div>`;
 }
 
+let lastView = '';
 function renderApp() {
-  view.innerHTML = tab === 'profil' ? renderProfile() : renderCS();
+  const html = tab === 'profil' ? renderProfile() : renderCS();
+  if (html === lastView) return; // değişmeyen ekranı yeniden çizme (titreme olmasın)
+  lastView = html;
+  view.innerHTML = html;
 }
 
 async function search(q) {
