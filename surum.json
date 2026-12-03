@@ -1,8 +1,8 @@
 {
-  "version": "1.16.2",
+  "version": "1.16.3",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.16.2.asar",
-  "size": 751570,
-  "sha256": "daf25b2b852efe7f93d69513015ac5357714615d36aee03fba3ea04501fedb44",
-  "notes": "Profil simgesindeki rank çerçevesi kaldırıldı"
+  "asar": "guncelleme/app-1.16.3.asar",
+  "size": 751160,
+  "sha256": "e8e64f92729e4f45b12d80023d1963d4006cbfa2448bd1e71825faba9cbdad66",
+  "notes": "Discord durumu artık tek tuşla açılıyor; uygulama kimliği girmek gerekmiyor"
 }

@@ -1552,9 +1552,11 @@ let csSince = 0;
 let lastQueueName = '';
 let myRankText = '';
 const GAME_MODE_TR = { CLASSIC: 'Sihirdar Vadisi', ARAM: 'ARAM', CHERRY: 'Arena', URF: 'URF', ONEFORALL: 'Hepsi Bir', NEXUSBLITZ: 'Nexus Blitz', PRACTICETOOL: 'Antrenman' };
+// Herkes aynı Discord uygulamasını kullanır (kimlik herkese açık bir sayıdır, gizli değildir)
+const DISCORD_APP_ID = '1578171795054526526';
 function updatePresence() {
-  if (!config || config.discordDurum !== true || !/^\d{15,22}$/.test(String(config.discordClientId || ''))) { discord.setClientId(''); return; }
-  discord.setClientId(config.discordClientId);
+  if (!config || config.discordDurum !== true) { discord.setClientId(''); return; }
+  discord.setClientId(DISCORD_APP_ID);
   const assets = (champ) => {
     const c = champ ? champOf(champ) : null;
     const img = c && staticData ? staticData.champImg(c) : null;
