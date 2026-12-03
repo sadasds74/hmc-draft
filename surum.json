@@ -1,8 +1,8 @@
 {
-  "version": "1.9.1",
+  "version": "1.10.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.9.1.asar",
-  "size": 655492,
-  "sha256": "d0c1046f9e1d73adf44cf5ca89fca5d18e537f7194ce40547f3700a6f12eb8b9",
-  "notes": "En yüksek rank kutusu o rankın renginde."
+  "asar": "guncelleme/app-1.10.0.asar",
+  "size": 679584,
+  "sha256": "200f94b0c474190bfc395b466e33f73dd87e93c4a0314117ec8eaad55756352f",
+  "notes": "LP geçmişi grafiği, koridor rakipleri, oyun saatleri, takım dizilimi analizi, Discord durumu."
 }

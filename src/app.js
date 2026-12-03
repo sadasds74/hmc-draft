@@ -50,6 +50,18 @@ for (const b of document.querySelectorAll('.a-tab')) b.classList.toggle('on', b.
 }
 
 // ---------------- Şampiyon seçimi ----------------
+// Takım dizilimi: sınıflar, ön saf, hasar türü ve uyarılar (senin takımın ve görünen rakipler)
+function compBox(comp) {
+  if (!comp || (!comp.ally && !comp.enemy)) return '';
+  const side = (c, label, mine) => {
+    if (!c) return `<div class="cp-side"><div class="cp-h">${label}</div><div class="muted">Henüz seçim yok.</div></div>`;
+    return `<div class="cp-side ${mine ? 'mine' : ''}"><div class="cp-h">${label} <span class="muted">(${c.n}/5)</span></div>
+      <div class="cp-cls">${c.classes.map((x) => `<span>${esc(x.t)}${x.n > 1 ? ` <b>×${x.n}</b>` : ''}</span>`).join('')}<span class="cp-fr">Ön saf <b>${c.front}</b></span></div>
+      <div class="cp-dmg"><div class="cp-bar"><i style="width:${c.ad}%"></i></div><div class="cp-bl"><span>AD %${c.ad}</span><span>AP %${c.ap}</span></div></div>
+      ${c.notes.length ? `<div class="cp-notes">${c.notes.map((n) => `<div class="cp-n ${n.c}">${esc(n.t)}</div>`).join('')}</div>` : ''}</div>`;
+  };
+  return `<div class="cp"><h4>Takım dizilimi</h4><div class="cp-grid">${side(comp.ally, 'Senin takımın', true)}${side(comp.enemy, 'Rakip takım', false)}</div></div>`;
+}
 function renderCS() {
   if (!cs || !cs.active) {
     return `<div class="a-empty"><h2>Şampiyon seçimi bekleniyor</h2>
@@ -85,6 +97,7 @@ function renderCS() {
     <div class="cs-grid ${cs.runes ? 'with-rn' : ''}"><div class="cs-left">
       <div class="pc-row">${cards}</div>
       ${my ? teamCard({ ...my, label: 'Takım analizi' }) : ''}
+      ${compBox(cs.comp)}
       ${hidden ? `<div class="note">${hidden} takım arkadaşının ismi gizli: Riot dereceli seçimde isimleri oyun başlayana kadar gizliyor. Oyun başlayınca HUD'da (F7) herkes görünür.</div>` : ''}
       <div class="cs-enemy"><h4>Rakip seçimleri${ctr.length ? ` <span class="muted">· kilitlenen şampiyona karşı ${esc(POS_TR[cs.myPos] || '')} rolünde en iyi seçimler (U.GG, Zümrüt+)</span>` : ''}</h4><div class="en-row">${enemy}</div></div>
     </div>${renderRunes(cs.runes)}</div>
@@ -359,6 +372,118 @@ function fmtWhen(t) {
   return `${d.getDate()} ${ay} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+// ---- LP geçmişi grafiği (Tekli/Çiftli; maç başı LP değişiminden geriye doğru hesaplanır) ----
+const TIERS_A = ['iron', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'challenger'];
+const TIER_NAME = { iron: 'Demir', bronze: 'Bronz', silver: 'Gümüş', gold: 'Altın', platinum: 'Platin', emerald: 'Zümrüt', diamond: 'Elmas', master: 'Ustalık', grandmaster: 'Büyük Ustalık', challenger: 'Şampiyonluk' };
+const DIVS = ['IV', 'III', 'II', 'I'];
+function rScore(r) {
+  if (!r || !r.tier) return null;
+  const t = TIERS_A.indexOf(String(r.tier).toLowerCase());
+  if (t < 0) return null;
+  if (t >= 7) return 2800 + (Number(r.lp) || 0);
+  return t * 400 + Math.max(0, DIVS.indexOf(String(r.division || 'IV').toUpperCase())) * 100 + Math.min(99, Number(r.lp) || 0);
+}
+function rText(sc) {
+  if (sc >= 2800) return `Ustalık+ ${Math.round(sc - 2800)} LP`;
+  const t = Math.max(0, Math.min(6, Math.floor(sc / 400)));
+  const d = Math.max(0, Math.min(3, Math.floor((sc - t * 400) / 100)));
+  return `${TIER_NAME[TIERS_A[t]]} ${DIVS[d]} ${Math.round(sc - t * 400 - d * 100)} LP`;
+}
+function rShort(sc) {
+  if (sc >= 2800) return 'U+';
+  const t = Math.max(0, Math.min(6, Math.floor(sc / 400)));
+  const d = Math.max(0, Math.min(3, Math.floor((sc - t * 400) / 100)));
+  return `${TIER_NAME[TIERS_A[t]].slice(0, 1)}${['4', '3', '2', '1'][d]}`;
+}
+function lpChart(p) {
+  const head = '<h3>LP geçmişi <span class="muted">(Tekli/Çiftli)</span></h3>';
+  const now = rScore(p.soloRaw);
+  const games = [];
+  for (const g of p.recent) {
+    if (g.remake || g.qid !== 420) continue;
+    if (g.lp == null) break; // zincir kopmasın
+    games.push(g);
+  }
+  if (now == null || games.length < 3) return `<section class="pr-box lpb">${head}<div class="muted lp-empty">Grafik için LP bilgisi olan en az 3 Tekli/Çiftli maç gerekiyor.</div></section>`;
+  // yeniden eskiye: her maçtan sonraki puan
+  const pts = [];
+  let sc = now;
+  for (const g of games) { pts.push({ sc, g }); sc -= g.lp; }
+  pts.push({ sc, g: null });
+  pts.reverse(); // eskiden yeniye
+  let lo = Math.min(...pts.map((x) => x.sc));
+  let hi = Math.max(...pts.map((x) => x.sc));
+  const pad = Math.max(15, (hi - lo) * 0.12);
+  lo -= pad; hi += pad;
+  const W = 1000; const H = 160;
+  const X = (i) => (i / (pts.length - 1)) * W;
+  const Y = (v) => H - ((v - lo) / (hi - lo)) * H;
+  const line = pts.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x.sc).toFixed(1)}`).join(' ');
+  const area = `${line} L${W},${H} L0,${H} Z`;
+  const grid = [];
+  for (let v = Math.ceil(lo / 100) * 100; v <= hi; v += 100) grid.push(v);
+  const col = TIER_BG[(p.solo && p.solo.tier) || ''] || '200, 170, 110';
+  const net = now - pts[0].sc;
+  return `<section class="pr-box lpb" style="--lc:${col}">${head.replace('</h3>', ` <span class="lp-net ${net >= 0 ? 'g' : 'r'}">${net >= 0 ? '+' : '−'}${Math.abs(net)} LP · ${games.length} maç</span></h3>`)}
+    <div class="lpc">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(${col})" stop-opacity=".35"/><stop offset="1" stop-color="rgb(${col})" stop-opacity="0"/></linearGradient></defs>
+        ${grid.map((v) => `<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="lpgl"/>`).join('')}
+        <path d="${area}" fill="url(#lpg)"/><path d="${line}" class="lpl"/></svg>
+      ${grid.map((v) => `<span class="lpy" style="top:${((Y(v) / H) * 100).toFixed(2)}%">${rShort(v + 1)}</span>`).join('')}
+      ${pts.map((x, i) => (x.g ? `<span class="lpd ${x.g.win ? 'w' : 'l'}" style="left:${((X(i) / W) * 100).toFixed(2)}%;top:${((Y(x.sc) / H) * 100).toFixed(2)}%" title="${x.g.lp > 0 ? '+' : '−'}${Math.abs(x.g.lp)} LP · ${esc(x.g.champ)} · ${esc(x.g.ago)} önce&#10;${esc(rText(x.sc))}"></span>` : '')).join('')}
+    </div>
+    <div class="lp-ax"><span>${esc(rText(pts[0].sc))}</span><span>Şimdi: <b>${esc(rText(now))}</b></span></div>
+  </section>`;
+}
+// ---- koridor rakipleri: zorlandığı ve ezdiği şampiyonlar ----
+function laneBox(p) {
+  const by = {};
+  let total = 0;
+  for (const g of p.recent) {
+    if (g.remake || !g.roleCode || !g.teams) continue;
+    const enemyT = g.teams.find((t) => !t.players.some((x) => x.me));
+    const opp = enemyT && enemyT.players.find((x) => x.roleCode === g.roleCode);
+    if (!opp) continue;
+    total++;
+    const x = by[opp.champ] || (by[opp.champ] = { champ: opp.champ, icon: opp.icon, n: 0, w: 0 });
+    x.n++; if (g.win) x.w++;
+  }
+  const all = Object.values(by);
+  const minN = all.some((x) => x.n >= 2) ? 2 : 1;
+  const pool = all.filter((x) => x.n >= minN);
+  const hard = pool.filter((x) => x.w / x.n < 0.5).sort((a, b) => a.w / a.n - b.w / b.n || b.n - a.n).slice(0, 4);
+  const easy = pool.filter((x) => x.w / x.n > 0.5).sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n).slice(0, 4);
+  const row = (x) => { const wr = Math.round((x.w / x.n) * 100); return `<div class="ln-r">${img(x.icon, x.champ, 'tic')}<b>${esc(x.champ)}</b><span class="ln-n">${x.w}G ${x.n - x.w}M</span><span class="wr ${wrCls(wr)}">%${wr}</span></div>`; };
+  return `<section class="pr-box lnb"><h3>Koridor rakipleri <span class="muted">(${total} maç)</span></h3>
+    ${total ? `<div class="ln-col"><div class="ln-h r">Zorlandığı</div>${hard.map(row).join('') || '<div class="muted ln-e">Kaybettiği rakip yok.</div>'}</div>
+    <div class="ln-col"><div class="ln-h g">Ezdiği</div>${easy.map(row).join('') || '<div class="muted ln-e">Henüz yok.</div>'}</div>` : '<div class="muted">Rol bilgisi olan maç yok.</div>'}
+    ${total && total < 30 ? '<div class="muted ln-tip">Daha çok maç yükledikçe (maç geçmişini kaydır) liste güçlenir.</div>' : ''}
+  </section>`;
+}
+// ---- oyun saatleri ısı haritası ----
+function heatBox(p) {
+  const DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const BL = ['00–04', '04–08', '08–12', '12–16', '16–20', '20–24'];
+  const cell = Array.from({ length: 7 }, () => Array.from({ length: 6 }, () => ({ n: 0, w: 0 })));
+  let total = 0;
+  for (const g of p.recent) {
+    if (g.remake || !g.end) continue;
+    const d = new Date(g.end - (g.durS || 0) * 1000);
+    const c = cell[(d.getDay() + 6) % 7][Math.floor(d.getHours() / 4)];
+    c.n++; if (g.win) c.w++; total++;
+  }
+  if (!total) return `<section class="pr-box htb"><h3>Oyun saatleri</h3><div class="muted">Maç yok.</div></section>`;
+  const max = Math.max(...cell.flat().map((c) => c.n));
+  const bt = BL.map((_, b) => cell.reduce((a, row) => ({ n: a.n + row[b].n, w: a.w + row[b].w }), { n: 0, w: 0 }));
+  const most = bt.map((x, i) => ({ ...x, i })).sort((a, b) => b.n - a.n)[0];
+  const best = bt.map((x, i) => ({ ...x, i })).filter((x) => x.n >= 3).sort((a, b) => b.w / b.n - a.w / a.n)[0];
+  return `<section class="pr-box htb"><h3>Oyun saatleri <span class="muted">(${total} maç)</span></h3>
+    <div class="ht"><span></span>${BL.map((b) => `<span class="ht-c">${b.slice(0, 2)}</span>`).join('')}
+      ${cell.map((row, di) => `<span class="ht-d">${DAYS[di]}</span>${row.map((c, bi) => `<i style="--a:${c.n ? (0.18 + 0.82 * c.n / max).toFixed(2) : 0}" title="${DAYS[di]} ${BL[bi]} · ${c.n} maç${c.n ? ` · %${Math.round((c.w / c.n) * 100)} kazanma` : ''}">${c.n || ''}</i>`).join('')}`).join('')}
+    </div>
+    <div class="ht-s"><span>En çok: <b>${BL[most.i]}</b></span>${best ? `<span>En iyi: <b>${BL[best.i]}</b> <span class="wr ${wrCls(Math.round((best.w / best.n) * 100))}">%${Math.round((best.w / best.n) * 100)}</span></span>` : ''}</div>
+  </section>`;
+}
 const TIER_BG = { iron: '156, 139, 132', bronze: '196, 127, 69', silver: '184, 195, 206', gold: '232, 191, 80', platinum: '79, 209, 189', emerald: '55, 214, 122',
   diamond: '126, 166, 255', master: '201, 131, 255', grandmaster: '255, 100, 100', challenger: '255, 226, 122' };
 function renderProfile() {
@@ -478,6 +603,7 @@ function renderProfile() {
         ${duos ? `<table class="pt"><tr><th>Oyuncu</th><th>Birlikte</th><th>Kazanma</th></tr>${duos}</table>` : `<div class="muted">${p.hasTeams ? (sideF === 'solo' ? 'Tekli/Çiftli maçlarda aynı kişiyle iki kez oynamamış.' : 'Son maçlarda aynı kişiyle iki kez oynamamış.') : 'Takım bilgisi yok.'}</div>`}</section>
       </div>
     </div>
+    <div class="pr-row2">${lpChart(p)}${laneBox(p)}${heatBox(p)}</div>
     <section class="pr-box"><h3 class="pg-h">Maç geçmişi ${filterBar}</h3><div class="pg-list">${games || '<div class="muted">Bu filtrede maç yok.</div>'}</div>${p.more || moreLoading ? `<div class="pg-more">${moreLoading ? '<span class="dot"></span>Daha eski maçlar yükleniyor…' : moreErr ? `${esc(moreErr)} <button data-more="1">Tekrar dene</button>` : '<button data-more="1">Daha eski maçları yükle</button>'}</div>` : (p.recent.length > 20 ? `<div class="pg-more muted">Tüm maçlar yüklendi (${p.recent.length})</div>` : '')}</section>
   </div></div>`;
 }
@@ -830,6 +956,7 @@ const SET_GROUPS = [
   ['Oyun içi', [['yuklemeEkranindaBaslat', 'Oyuncuları yükleme ekranında hazırla', 'Ranklar ve son maçlar oyun açılmadan çekilir.'],
     ['oyunBaslayincaAc', 'Oyun başlayınca paneli aç', 'Kapalıysa F7 ile açarsın.'],
     ['macSonuOtomatikAc', 'Maç bitince özeti aç', '']]],
+  ['Discord', [['discordDurum', 'Discord\'da durumumu göster', 'Seçimdeki ve maçtaki şampiyonun, maç süresi ve rankın Discord profilinde görünür.']]],
   ['Güncelleme', [['otomatikGuncelle', 'Güncellemeleri otomatik denetle', 'GitHub\'daki yeni sürümleri kendisi indirir.']]]
 ];
 const HK_TR = { hudAcKapat: 'HUD aç/kapat', sonrakiSayfa: 'Sonraki sayfa', oncekiSayfa: 'Önceki sayfa', ayarlariYenile: 'Ayarları yenile' };
@@ -851,6 +978,7 @@ function drawSettingsInner() {
     <div class="set-top"><h2>Ayarlar</h2><button class="set-x" data-setclose="1" title="Kapat">×</button></div>
     <div class="set-body">
       ${SET_GROUPS.map(([g, rows]) => `<section><h3>${g}</h3>${rows.map(sw).join('')}${g === 'Genel' ? `<label class="set-row"><div><b>Varsayılan sunucu</b><small>Profilim ve oyuncu aramada kullanılır.</small></div><select data-cfgsel="platform">${REGIONS.map(([r, l]) => `<option value="${r}" ${r === v.platform ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+        ${g === 'Discord' ? `<div class="set-row dc-row"><div><b>Discord uygulama kimliği</b><small>Discord geliştirici sayfasında "HMC Draft" adıyla bir uygulama oluştur, <i>Application ID</i>'yi buraya yapıştır.</small><div class="dc-in"><input type="text" inputmode="numeric" data-cfgtext="discordClientId" placeholder="ör. 1312345678901234567" value="${esc(v.discordClientId || '')}"><button class="set-btn" data-act="discord-dev">Sayfayı aç</button></div></div></div>` : ''}
         ${g === 'Güncelleme' ? `<div class="set-row"><div><b>Sürüm ${esc(setData.version)}</b><small>${setData.update ? `Yeni sürüm hazır: ${esc(setData.update.version)}` : 'Yeni sürümleri denetle'}</small></div>${setData.update ? '<button class="set-btn gold" data-act="update-install">Güncelle ve yeniden başlat</button>' : '<button class="set-btn" data-act="update-check">Şimdi denetle</button>'}</div>` : ''}</section>`).join('')}
       <section><h3>Kısayollar</h3><div class="set-hks">${hk}</div>${hkHelp}</section>
       <section><h3>Diğer</h3><div class="set-acts"><button class="set-btn" data-act="shortcut">Masaüstü kısayolu oluştur</button><button class="set-btn" data-act="log">Günlüğü aç</button><button class="set-btn" data-act="config">config.json'u aç</button><button class="set-btn" data-act="github">GitHub sayfası</button>${setData.installed ? '<button class="set-btn danger" data-act="uninstall">HMC Draft\'ı kaldır</button>' : ''}</div></section>
@@ -921,6 +1049,14 @@ setEl.addEventListener('click', async (e) => {
 setEl.addEventListener('change', async (e) => {
   const c = e.target.closest('[data-cfg]');
   if (c) { await window.hud.setConfig(c.dataset.cfg, c.checked); if (setData) setData.values[c.dataset.cfg] = c.checked; if (c.dataset.cfg === 'animasyonlariAzalt') document.body.classList.toggle('no-fx', c.checked); return; }
+  const tx = e.target.closest('[data-cfgtext]');
+  if (tx) {
+    const ok = await window.hud.setConfig(tx.dataset.cfgtext, tx.value.trim());
+    if (ok && setData) setData.values[tx.dataset.cfgtext] = tx.value.trim();
+    setMsg = ok ? 'Kaydedildi.' : 'Geçersiz kimlik: yalnızca rakamlardan oluşan uygulama kimliğini yapıştır.';
+    drawSettings();
+    return;
+  }
   const sel = e.target.closest('[data-cfgsel]');
   if (sel) { await window.hud.setConfig(sel.dataset.cfgsel, sel.value); if (setData) setData.values[sel.dataset.cfgsel] = sel.value; selRegion = sel.value; regEl.value = sel.value; try { localStorage.setItem('hmc-sunucu', sel.value); } catch (_) {} }
 });

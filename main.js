@@ -25,6 +25,7 @@ const Runes = require('./lib/runes');
 const { Updater } = require('./lib/updater');
 const installer = require('./lib/installer');
 const mmr = require('./lib/mmr');
+const { DiscordPresence } = require('./lib/discord');
 const { spawn } = require('child_process');
 const PKG = require('./package.json');
 const APP_NAME = PKG.productName;
@@ -54,7 +55,7 @@ const DEFAULT_CONFIG = {
   bolge: 'europe',
   sonMacSayisi: 20,
   secimdeAc: true,
-  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true, masaustuKisayolu: true, acilistaPencere: true, animasyonlariAzalt: false,
+  secimBitinceKapat: true, runOnerileri: true, counterOnerileri: true, yasakOnerisi: true, otomatikAktar: true, windowsIleBaslat: false, otomatikGuncelle: true, acilisAnimasyonu: true, masaustuKisayolu: true, acilistaPencere: true, animasyonlariAzalt: false, discordDurum: false, discordClientId: '',
   dil: 'tr_TR',
   olcek: 1,
   ustBosluk: 60,
@@ -621,10 +622,40 @@ function sendCS() {
   if (!appWin) return;
   let state = { active: false, reason: lcuOk || MOCK ? '' : 'LoL istemcisi bulunamadı.' };
   if (csState.active) {
-    state = { ...csState, players: buildScout(csState.roster, csScout, staticData, { enabled: true, bans: new Set((csState.bans || []).map((b) => String(b.key))) }), runes: buildRunes(), counters: buildCounters(), myPos: myPosition() };
+    state = { ...csState, players: buildScout(csState.roster, csScout, staticData, { enabled: true, bans: new Set((csState.bans || []).map((b) => String(b.key))) }), runes: buildRunes(), counters: buildCounters(), myPos: myPosition(),
+      comp: { ally: compOf((csState.roster || []).map((p) => p.champKey)), enemy: compOf((csState.enemy || []).map((e) => e.champKey)) } };
     delete state.roster;
   }
   appWin.webContents.send('app:cs', state);
+}
+// ---------- takım dizilimi (şampiyon sınıfları ve hasar türü) ----------
+const CLASS_TR = { Tank: 'Tank', Fighter: 'Savaşçı', Assassin: 'Suikastçı', Mage: 'Büyücü', Marksman: 'Nişancı', Support: 'Destek' };
+function compOf(keys) {
+  const champs = (keys || []).filter(Boolean).map((k) => champOf(k)).filter(Boolean);
+  const n = champs.length;
+  if (!n) return null;
+  const cls = {};
+  for (const c of champs) { const t = (c.tags || [])[0]; if (t) cls[t] = (cls[t] || 0) + 1; }
+  const front = champs.filter((c) => (c.tags || []).includes('Tank') || (c.tags || [])[0] === 'Fighter').length;
+  let wSum = 0; let apSum = 0;
+  for (const c of champs) {
+    const t = (c.tags || [])[0];
+    const w = t === 'Support' ? 0.5 : t === 'Tank' ? 0.6 : 1;
+    const atk = Number(c.atk) || 0; const mag = Number(c.mag) || 0;
+    wSum += w; apSum += w * (atk + mag > 0 ? mag / (atk + mag) : 0.5);
+  }
+  const ap = Math.round((apSum / Math.max(0.01, wSum)) * 100);
+  const notes = [];
+  if (n >= 3) {
+    if (front === 0) notes.push({ c: 'bad', t: 'Ön saf yok: savaşı başlatacak ve hasarı karşılayacak kimse yok.' });
+    else if (front >= 3) notes.push({ c: 'good', t: 'Sağlam ön saf.' });
+    if (ap >= 72) notes.push({ c: 'warn', t: `Hasar ağırlıklı büyü (%${ap} AP): rakip büyü direnci alırsa zorlanır.` });
+    else if (ap <= 28) notes.push({ c: 'warn', t: `Hasar ağırlıklı fiziksel (%${100 - ap} AD): rakip zırh alırsa zorlanır.` });
+    else notes.push({ c: 'good', t: 'Dengeli hasar (AD ve AP).' });
+    if ((cls.Assassin || 0) >= 2) notes.push({ c: 'info', t: 'Suikastçı ağırlıklı: tek tek avlamaya uygun.' });
+    if (!cls.Marksman && n >= 4) notes.push({ c: 'info', t: 'Nişancı yok: kuleleri yıkmak yavaş olabilir.' });
+  }
+  return { n, ap, ad: 100 - ap, front, classes: Object.entries(cls).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ t: CLASS_TR[k] || k, n: v })), notes };
 }
 // ---------- rün önerileri ----------
 const runeKey = (p) => `${p.champKey}:${p.position || ''}`;
@@ -935,10 +966,11 @@ ipcMain.handle('items:apply', async () => {
   try { return await runes.applyItemSet(csRunes.build, me.champName, me.champKey, csState.mapId || 11); } catch (e) { return { error: 'Eklenemedi: ' + e.message }; }
 });
 const CFG_BOOL = ['otomatikAktar', 'runOnerileri', 'counterOnerileri', 'yasakOnerisi', 'secimdeAc', 'secimBitinceKapat',
-  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'animasyonlariAzalt', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
+  'windowsIleBaslat', 'otomatikGuncelle', 'acilistaPencere', 'animasyonlariAzalt', 'discordDurum', 'macSonuOtomatikAc', 'oyunBaslayincaAc', 'yuklemeEkranindaBaslat'];
 const CFG_REGIONS = ['tr1', 'euw1', 'eun1', 'na1', 'kr', 'ru', 'br1', 'jp1', 'la1', 'la2', 'oc1'];
 ipcMain.handle('cfg:set', (_e, a) => {
   if (!a) return false;
+  if (a.key === 'discordClientId') { const v = String(a.value || '').trim(); if (v && !/^\d{15,22}$/.test(v)) return false; saveConfigKey('discordClientId', v); try { updatePresence(); } catch (_) {} return true; }
   if (a.key === 'platform') { if (!CFG_REGIONS.includes(a.value)) return false; saveConfigKey('platform', a.value); return true; }
   if (!CFG_BOOL.includes(a.key)) return false;
   const v = !!a.value;
@@ -974,7 +1006,7 @@ ipcMain.handle('cfg:hotkey', (_e, a) => {
 ipcMain.handle('cfg:all', () => {
   const o = {};
   for (const k of CFG_BOOL) o[k] = config[k] !== false && (config[k] !== undefined ? !!config[k] : !!DEFAULT_CONFIG[k]);
-  return { values: { ...o, platform: config.platform || 'tr1' }, version: app.getVersion(), hotkeys: config.kisayollar || {}, installed: installer.enabled(MOCK) && installer.isInstalled(),
+  return { values: { ...o, platform: config.platform || 'tr1', discordClientId: config.discordClientId || '' }, version: app.getVersion(), hotkeys: config.kisayollar || {}, installed: installer.enabled(MOCK) && installer.isInstalled(),
     update: updateInfo ? { version: updateInfo.version, ready: !!updateInfo.file } : null };
 });
 ipcMain.handle('app:action', async (_e, act) => {
@@ -990,6 +1022,7 @@ ipcMain.handle('app:action', async (_e, act) => {
   if (act === 'uninstall') { if (await installer.uninstall()) setTimeout(() => app.quit(), 300); return { msg: '' }; }
   if (act === 'hk-pause') { globalShortcut.unregisterAll(); return { msg: '' }; }
   if (act === 'hk-resume') { registerHotkeys(); return { msg: '' }; }
+  if (act === 'discord-dev') { shell.openExternal('https://discord.com/developers/applications'); return { msg: '' }; }
   if (act === 'github') { if (PKG.hmc && PKG.hmc.repo) shell.openExternal(`https://github.com/${PKG.hmc.repo}`); return { msg: '' }; }
   return { msg: '' };
 });
@@ -1158,6 +1191,7 @@ async function profileSearch(q) {
     d.opPeaks = peaksOf(d.pastRanks);
           d.opPeaks = peaksOf(d.pastRanks);
           d.seasonChamps = await scP;
+          try { const so = d.rk && d.rk.solo; myRankText = so && so.tier ? `${TIER_TR[so.tier] || so.tier}${so.division && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(so.tier) ? ' ' + so.division : ''} · ${so.lp || 0} LP` : ''; } catch (_) {}
           mergeLp(d.matches, await lpP);
           return { ...buildProfile(d, staticData), source: 'LoL istemcisi', accounts: accs, mine: true, more: d.matches.length >= 20 ? { kind: 'lcu', puuid: d.puuid, name: d.name, tag: d.tag, region: config.platform, beg: 20 } : null };
         }
@@ -1219,6 +1253,52 @@ ipcMain.handle('profile:more', async (_e, m) => {
   }
 });
 
+// ---------- Discord durumu ----------
+const discord = new DiscordPresence((m) => log(m));
+const HMC_LOGO = 'https://raw.githubusercontent.com/sadasds74/hmc-draft/main/assets/icon.png';
+let csSince = 0;
+let lastQueueName = '';
+let myRankText = '';
+const GAME_MODE_TR = { CLASSIC: 'Sihirdar Vadisi', ARAM: 'ARAM', CHERRY: 'Arena', URF: 'URF', ONEFORALL: 'Hepsi Bir', NEXUSBLITZ: 'Nexus Blitz', PRACTICETOOL: 'Antrenman' };
+function updatePresence() {
+  if (!config || config.discordDurum !== true || !/^\d{15,22}$/.test(String(config.discordClientId || ''))) { discord.setClientId(''); return; }
+  discord.setClientId(config.discordClientId);
+  const assets = (champ) => {
+    const c = champ ? champOf(champ) : null;
+    const img = c && staticData ? staticData.champImg(c) : null;
+    return { large_image: img || HMC_LOGO, large_text: c ? c.name : 'HMC Draft', small_image: HMC_LOGO, small_text: 'HMC Draft' };
+  };
+  let act = null;
+  if (mode === 'oyunda' && liveData && liveData.gameData) {
+    const me = (roster || []).find((p) => p.me) || null;
+    const lp = (liveData.allPlayers || []).find((p) => me && (p.riotIdGameName || '') === me.name) || null;
+    const sc = lp && lp.scores ? `${lp.scores.kills || 0}/${lp.scores.deaths || 0}/${lp.scores.assists || 0}` : '';
+    const qn = lastQueueName || GAME_MODE_TR[liveData.gameData.gameMode] || 'Maçta';
+    act = {
+      type: 0,
+      details: `${me ? me.champName : 'Maçta'} · ${qn}`,
+      state: [sc ? `KDA ${sc}` : '', myRankText].filter(Boolean).join(' · ') || 'Maçta',
+      timestamps: { start: Math.round(Date.now() - (Number(liveData.gameData.gameTime) || 0) * 1000) },
+      assets: assets(me && (me.champKey || me.champId)),
+      status_display_type: 2
+    };
+  } else if (csState && csState.active) {
+    if (!csSince) csSince = Date.now();
+    if (csState.queue) lastQueueName = csState.queue;
+    const me = (csState.roster || []).find((p) => p.me) || null;
+    act = {
+      type: 0,
+      details: me && me.champKey ? `Seçimde: ${(champOf(me.champKey) || {}).name || ''}` : 'Şampiyon seçiminde',
+      state: [csState.queue, myRankText].filter(Boolean).join(' · ') || 'Şampiyon seçimi',
+      timestamps: { start: csSince },
+      assets: assets(me && me.champKey),
+      status_display_type: 2
+    };
+  }
+  if (!(csState && csState.active)) csSince = 0;
+  discord.set(act);
+}
+
 // ---------- ana döngü ----------
 async function tick() {
   const before = mode;
@@ -1244,6 +1324,7 @@ async function tick() {
 
   if (before !== mode) updateTray();
   push();
+  try { updatePresence(); } catch (_) {}
   setTimeout(tick, mode === 'oyunda' ? Math.max(500, Number(config.yenilemeMs) || 1000) : 2500);
 }
 
