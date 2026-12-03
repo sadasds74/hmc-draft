@@ -1,8 +1,8 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.8.0.asar",
-  "size": 616813,
-  "sha256": "7a62de7faee65712e26bbadf0c09c926cb1f97992b39b634e466afec6a19a714",
-  "notes": "Tahmini MMR: LP kazanç/kayıp farkı ve lobi ortalamasından."
+  "asar": "guncelleme/app-1.8.1.asar",
+  "size": 627833,
+  "sha256": "1c1ed557cf877dfe69612d0c9474299ab3052b72ded2c986d5f0c2747a869fe9",
+  "notes": "Daha çok profil etiketi; kısayollar Ayarlar'dan değiştirilebiliyor."
 }

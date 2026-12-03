@@ -319,7 +319,7 @@ function renderProfile() {
   const p = prof;
   const tags = [
     ...(p.peak ? [`<span class="ptag good">Peak: ${miniEmblem(p.peak.tier)}${esc(p.peak.text)}</span>`] : []),
-    ...p.tags.map((t) => `<span class="ptag ${t.tone}">${esc(t.t)}</span>`)
+    ...p.tags.map((t) => `<span class="ptag ${t.tone}" ${t.why ? `title="${esc(t.why)}"` : ''}>${esc(t.t)}</span>`)
   ].join('');
   const useSeason = p.seasonChamps && p.seasonChamps.length;
   const cList = useSeason ? p.seasonChamps : p.champs;
@@ -715,16 +715,25 @@ const SET_GROUPS = [
 ];
 const HK_TR = { hudAcKapat: 'HUD aç/kapat', sonrakiSayfa: 'Sonraki sayfa', oncekiSayfa: 'Önceki sayfa', ayarlariYenile: 'Ayarları yenile' };
 function drawSettings() {
+  const sb = setEl.querySelector('.set-body');
+  const keepTop = sb ? sb.scrollTop : 0;
+  drawSettingsInner();
+  const nb = setEl.querySelector('.set-body');
+  if (nb) nb.scrollTop = keepTop;
+}
+function drawSettingsInner() {
   if (!setData) { setEl.innerHTML = '<div class="set-card"><div class="a-empty"><span class="dot"></span>Ayarlar yükleniyor…</div></div>'; return; }
   const v = setData.values;
   const sw = ([k, l, d]) => `<label class="set-row"><div><b>${l}</b>${d ? `<small>${d}</small>` : ''}</div><input type="checkbox" data-cfg="${k}" ${v[k] ? 'checked' : ''}><span class="sw"></span></label>`;
-  const hk = Object.entries(setData.hotkeys || {}).map(([k, x]) => `<div class="set-hk"><span>${HK_TR[k] || k}</span><kbd>${esc(x)}</kbd></div>`).join('');
+  const hk = Object.keys(HK_TR).map((k) => { const x = (setData.hotkeys || {})[k] || ''; const rec = hkRec && hkRec.key === k;
+    return `<div class="set-hk ${rec ? 'rec' : ''}"><span>${HK_TR[k]}</span><button type="button" class="hk-btn" data-hk="${k}" title="Değiştirmek için tıkla">${rec ? (hkRec.accel ? esc(hkRec.accel) : 'Tuşlara bas…') : esc(x || '—')}</button></div>`; }).join('');
+  const hkHelp = hkRec ? `<div class="hk-help">${hkRec.err ? `<span class="r">${esc(hkRec.err)}</span>` : hkRec.accel ? '<b>Enter</b> ile kaydet · <b>Esc</b> ile vazgeç' : 'Yeni kısayolu bas (ör. F7, Ctrl+Shift+H) · <b>Esc</b> ile vazgeç'}</div>` : '<div class="hk-help muted">Değiştirmek istediğin kısayola tıkla.</div>';
   setEl.innerHTML = `<div class="set-card" role="dialog" aria-label="Ayarlar">
     <div class="set-top"><h2>Ayarlar</h2><button class="set-x" data-setclose="1" title="Kapat">×</button></div>
     <div class="set-body">
       ${SET_GROUPS.map(([g, rows]) => `<section><h3>${g}</h3>${rows.map(sw).join('')}${g === 'Genel' ? `<label class="set-row"><div><b>Varsayılan sunucu</b><small>Profilim ve oyuncu aramada kullanılır.</small></div><select data-cfgsel="platform">${REGIONS.map(([r, l]) => `<option value="${r}" ${r === v.platform ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
         ${g === 'Güncelleme' ? `<div class="set-row"><div><b>Sürüm ${esc(setData.version)}</b><small>${setData.update ? `Yeni sürüm hazır: ${esc(setData.update.version)}` : 'Yeni sürümleri denetle'}</small></div>${setData.update ? '<button class="set-btn gold" data-act="update-install">Güncelle ve yeniden başlat</button>' : '<button class="set-btn" data-act="update-check">Şimdi denetle</button>'}</div>` : ''}</section>`).join('')}
-      <section><h3>Kısayollar</h3><div class="set-hks">${hk}</div></section>
+      <section><h3>Kısayollar</h3><div class="set-hks">${hk}</div>${hkHelp}</section>
       <section><h3>Diğer</h3><div class="set-acts"><button class="set-btn" data-act="shortcut">Masaüstü kısayolu oluştur</button><button class="set-btn" data-act="log">Günlüğü aç</button><button class="set-btn" data-act="config">config.json'u aç</button><button class="set-btn" data-act="github">GitHub sayfası</button>${setData.installed ? '<button class="set-btn danger" data-act="uninstall">HMC Draft\'ı kaldır</button>' : ''}</div></section>
     </div>
     ${setMsg ? `<div class="set-msg">${esc(setMsg)}</div>` : ''}
@@ -735,11 +744,53 @@ async function openSettings() {
   try { setData = await window.hud.getConfig(); } catch (_) { setData = { values: {}, version: '', hotkeys: {} }; }
   drawSettings();
 }
-function closeSettings() { setEl.hidden = true; }
+function closeSettings() { if (hkRec) stopRec(); setEl.hidden = true; }
+// ---- kısayol kaydetme ----
+let hkRec = null;
+const CODE_KEY = { Space: 'Space', Tab: 'Tab', Backspace: 'Backspace', Delete: 'Delete', Insert: 'Insert', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
+  ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
+  Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`', Pause: 'Pause', ScrollLock: 'Scrolllock', PrintScreen: 'PrintScreen',
+  NumpadAdd: 'numadd', NumpadSubtract: 'numsub', NumpadMultiply: 'nummult', NumpadDivide: 'numdiv', NumpadDecimal: 'numdec' };
+function accelOf(e) {
+  const c = e.code || '';
+  let key = null;
+  let free = false; // değiştiricisiz kullanılabilir mi
+  if (/^F([1-9]|1[0-9]|2[0-4])$/.test(c)) { key = c; free = true; }
+  else if (/^Key[A-Z]$/.test(c)) key = c.slice(3);
+  else if (/^Digit[0-9]$/.test(c)) key = c.slice(5);
+  else if (/^Numpad[0-9]$/.test(c)) { key = 'num' + c.slice(6); free = true; }
+  else if (CODE_KEY[c]) { key = CODE_KEY[c]; free = ['Insert', 'Home', 'End', 'PageUp', 'PageDown', 'Pause', 'Scrolllock', 'numadd', 'numsub', 'nummult', 'numdiv', 'numdec', 'Delete'].includes(key); }
+  if (!key) return { partial: [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean).join('+') };
+  const mods = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean);
+  if (!free && !mods.filter((m) => m !== 'Shift').length) return { err: 'Bu tuş tek başına olmaz (yazı yazarken çalışır). Ctrl ya da Alt ile birlikte bas.' };
+  return { accel: [...mods, key].join('+') };
+}
+function startRec(k) { hkRec = { key: k, accel: '', err: '' }; window.hud.action('hk-pause').catch(() => {}); drawSettings(); }
+function stopRec() { hkRec = null; window.hud.action('hk-resume').catch(() => {}); drawSettings(); }
+window.addEventListener('keydown', async (e) => {
+  if (!hkRec || setEl.hidden) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === 'Escape') { stopRec(); return; }
+  if (e.key === 'Enter' && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    if (!hkRec.accel) return;
+    const r = await window.hud.setHotkey(hkRec.key, hkRec.accel).catch(() => ({ ok: false, msg: 'Kaydedilemedi.' }));
+    if (r && r.ok) { setData.hotkeys = r.hotkeys; hkRec = null; setMsg = 'Kısayol kaydedildi.'; drawSettings(); }
+    else { hkRec.err = (r && r.msg) || 'Kaydedilemedi.'; hkRec.accel = ''; window.hud.action('hk-pause').catch(() => {}); drawSettings(); }
+    return;
+  }
+  const r = accelOf(e);
+  if (r.accel) { hkRec.accel = r.accel; hkRec.err = ''; }
+  else if (r.err) { hkRec.err = r.err; hkRec.accel = ''; }
+  else if (r.partial) { hkRec.accel = ''; hkRec.err = ''; }
+  drawSettings();
+}, true);
 document.getElementById('settings').addEventListener('click', () => (setEl.hidden ? openSettings() : closeSettings()));
 setEl.addEventListener('mousedown', (e) => { if (e.target === setEl) closeSettings(); });
 setEl.addEventListener('click', async (e) => {
   if (e.target.closest('[data-setclose]')) { closeSettings(); return; }
+  const hb = e.target.closest('[data-hk]');
+  if (hb) { if (hkRec && hkRec.key === hb.dataset.hk) stopRec(); else startRec(hb.dataset.hk); return; }
+  if (hkRec && !e.target.closest('.set-hks')) stopRec();
   const b = e.target.closest('[data-act]');
   if (b) {
     b.disabled = true;

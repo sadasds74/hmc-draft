@@ -29,5 +29,6 @@ contextBridge.exposeInMainWorld('hud', {
   applyItems: () => ipcRenderer.invoke('items:apply'),
   setConfig: (key, value) => ipcRenderer.invoke('cfg:set', { key, value }),
   getConfig: () => ipcRenderer.invoke('cfg:all'),
+  setHotkey: (key, accel) => ipcRenderer.invoke('cfg:hotkey', { key, accel }),
   action: (a) => ipcRenderer.invoke('app:action', a)
 });

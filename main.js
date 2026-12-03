@@ -281,7 +281,7 @@ function registerHotkeys() {
   bind(k.sonrakiSayfa, () => changePage(1), 'Sonraki sayfa');
   bind(k.oncekiSayfa, () => changePage(-1), 'Önceki sayfa');
   bind(k.ayarlariYenile, reloadConfig, 'Ayarları yenile');
-  if (failed.length) notify('Kısayol alınamadı', `Başka bir program kullanıyor olabilir: ${failed.join(', ')}. config.json'dan değiştirebilirsin.`);
+  if (failed.length) notify('Kısayol alınamadı', `Başka bir program kullanıyor olabilir: ${failed.join(', ')}. Ayarlar → Kısayollar'dan değiştirebilirsin.`);
 }
 
 function changePage(step) {
@@ -945,6 +945,27 @@ ipcMain.handle('cfg:set', (_e, a) => {
   sendCSSoon();
   return true;
 });
+// Kısayol değiştirme (Ayarlar → Kısayollar)
+const HK_KEYS = { hudAcKapat: 'HUD aç/kapat', sonrakiSayfa: 'Sonraki sayfa', oncekiSayfa: 'Önceki sayfa', ayarlariYenile: 'Ayarları yenile' };
+ipcMain.handle('cfg:hotkey', (_e, a) => {
+  if (!a || !HK_KEYS[a.key] || typeof a.accel !== 'string' || !a.accel.trim()) return { ok: false, msg: 'Geçersiz kısayol.' };
+  const accel = a.accel.trim();
+  const cur = config.kisayollar || {};
+  if (String(cur[a.key] || '').toLowerCase() === accel.toLowerCase()) { registerHotkeys(); return { ok: true, hotkeys: cur }; }
+  const other = Object.keys(HK_KEYS).find((k) => k !== a.key && String(cur[k] || '').toLowerCase() === accel.toLowerCase());
+  if (other) { registerHotkeys(); return { ok: false, msg: `Bu tuş zaten "${HK_KEYS[other]}" için kullanılıyor.` }; }
+  globalShortcut.unregisterAll();
+  let free = false;
+  try { free = globalShortcut.register(accel, () => {}); if (free) globalShortcut.unregister(accel); } catch (_) { registerHotkeys(); return { ok: false, msg: 'Bu tuş kısayol olarak kullanılamıyor.' }; }
+  if (!free) { registerHotkeys(); return { ok: false, msg: 'Bu tuşu başka bir program kullanıyor.' }; }
+  config.kisayollar = { ...cur, [a.key]: accel };
+  saveConfigKey('kisayollar', config.kisayollar);
+  registerHotkeys();
+  updateTray();
+  log(`Kısayol değişti: ${HK_KEYS[a.key]} → ${accel}`);
+  return { ok: true, hotkeys: config.kisayollar };
+});
+
 // Ayarlar penceresi
 ipcMain.handle('cfg:all', () => {
   const o = {};
@@ -963,6 +984,8 @@ ipcMain.handle('app:action', async (_e, act) => {
   if (act === 'log') { if (log.file()) shell.openPath(log.file()); return { msg: '' }; }
   if (act === 'config') { shell.openPath(CONFIG_PATH); return { msg: '' }; }
   if (act === 'uninstall') { if (await installer.uninstall()) setTimeout(() => app.quit(), 300); return { msg: '' }; }
+  if (act === 'hk-pause') { globalShortcut.unregisterAll(); return { msg: '' }; }
+  if (act === 'hk-resume') { registerHotkeys(); return { msg: '' }; }
   if (act === 'github') { if (PKG.hmc && PKG.hmc.repo) shell.openExternal(`https://github.com/${PKG.hmc.repo}`); return { msg: '' }; }
   return { msg: '' };
 });
