@@ -240,3 +240,18 @@ body.maxed .win-ctl .i-res { display: block; }
 .acc-msg { color: #ff8a90; font-size: 12px; }
 .acc-first .acc-form { margin-top: 10px; justify-content: center; }
 .pr-src { font-size: 11px; color: var(--muted); margin-top: 3px; text-align: right; }
+
+/* kaydırma çubuğu: Windows'un beyaz çubuğu yerine ince, koyu, temaya uygun çubuk.
+   Üst şerit sabit kalır, sadece içerik kayar (çubuk başlığın altından başlar). */
+html { color-scheme: dark; }
+html, body { height: 100%; overflow: hidden; }
+#app { height: 100vh; min-height: 0; display: flex; flex-direction: column; }
+.a-top { position: relative; flex: none; }
+#view { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(200, 170, 110, 0.28); border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(200, 170, 110, 0.5); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+::-webkit-scrollbar-corner { background: transparent; }
+.rn { top: 10px; }

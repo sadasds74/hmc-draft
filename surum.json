@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.1.0.asar",
-  "size": 511439,
-  "sha256": "ea9c87aadb2dc398e1b40328993dbba4eaa2d8480c5137bd6e53a76be4bb032c",
-  "notes": "Hesap ekle (birden çok hesap), LoL kapalıyken profil u.gg'den, açılışta profil otomatik, kendi pencere tuşları, yeni görev çubuğu simgesi, pencere logo animasyonu bitince açılıyor."
+  "asar": "guncelleme/app-1.1.1.asar",
+  "size": 512772,
+  "sha256": "20b09bb321205d8578cb9df6d859f6e1b6272a6f632a1bedbe6720473ea1fb1c",
+  "notes": "Beyaz kaydırma çubuğu yerine ince koyu çubuk; üst şerit sabit kalıyor."
 }
