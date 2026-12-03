@@ -205,6 +205,7 @@ function createWindow() {
 
 // HUD kapalıyken pencere tamamen kapatılır (bellek boşalır), açılınca yeniden oluşturulur.
 function setVisible(v) {
+  log(`Oyun içi panel ${v ? 'açılıyor' : 'kapanıyor'} (pencere ${win ? 'var' : 'yok'}, durum: ${mode})`);
   visible = v;
   if (v) {
     if (!win) createWindow();
@@ -279,12 +280,14 @@ function registerHotkeys() {
   const k = config.kisayollar;
   const bind = (acc, fn, label) => {
     if (!acc) return;
-    try { if (!globalShortcut.register(acc, fn)) failed.push(`${label} (${acc})`); } catch (_) { failed.push(`${label} (${acc} geçersiz)`); }
+    const run = () => { log(`Kısayol basıldı: ${label} (${acc})`); try { fn(); } catch (e) { log(`Kısayol hatası (${label}): ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); } };
+    try { if (!globalShortcut.register(acc, run)) failed.push(`${label} (${acc})`); } catch (_) { failed.push(`${label} (${acc} geçersiz)`); }
   };
   bind(k.hudAcKapat, () => setVisible(!visible), 'HUD aç/kapat');
   bind(k.sonrakiSayfa, () => changePage(1), 'Sonraki sayfa');
   bind(k.oncekiSayfa, () => changePage(-1), 'Önceki sayfa');
   bind(k.ayarlariYenile, reloadConfig, 'Ayarları yenile');
+  log(failed.length ? `Kısayollar: alınamayanlar ${failed.join(', ')}` : `Kısayollar hazır: ${[k.hudAcKapat, k.sonrakiSayfa, k.oncekiSayfa].filter(Boolean).join(', ')}`);
   if (failed.length) notify('Kısayol alınamadı', `Başka bir program kullanıyor olabilir: ${failed.join(', ')}. Ayarlar → Kısayollar'dan değiştirebilirsin.`);
 }
 
