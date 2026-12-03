@@ -824,3 +824,17 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
 
 .duo-ic { width: 15px; height: 15px; fill: #8a94a2; flex: none; margin-left: 5px; vertical-align: -2px; opacity: .9; }
 .tp .duo-ic { width: 14px; height: 14px; }
+
+/* profil etiketleri: dikdörtgen, noktasız */
+.pr-tags .ptag { border-radius: 4px !important; padding: 4px 10px !important; gap: 0 !important; }
+.pr-tags .ptag::before { display: none !important; }
+.pr-tags .ptag[data-tip] { cursor: help; }
+/* bilgi baloncuğu */
+.tip { position: fixed; z-index: 200; max-width: 280px; padding: 7px 11px; border-radius: 6px; font-size: 12px; line-height: 1.4; font-weight: 600;
+  color: #eef1f5; background: linear-gradient(180deg, #2a3341, #222a36); border: 1px solid rgba(200, 170, 110, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.3); pointer-events: none;
+  opacity: 0; transform: translateY(4px); transition: opacity .12s ease-out, transform .12s ease-out; }
+.tip.on { opacity: 1; transform: none; }
+.tip::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg);
+  background: #222a36; border-right: 1px solid rgba(200, 170, 110, 0.35); border-bottom: 1px solid rgba(200, 170, 110, 0.35); }
+.tip.below::after { bottom: auto; top: -6px; background: #2a3341; border: 0; border-left: 1px solid rgba(200, 170, 110, 0.35); border-top: 1px solid rgba(200, 170, 110, 0.35); }

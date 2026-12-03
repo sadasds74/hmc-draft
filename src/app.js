@@ -516,7 +516,7 @@ function renderProfile() {
   const p = prof;
   const tags = [
     ...(p.peak ? [`<span class="ptag good">Peak: ${miniEmblem(p.peak.tier)}${esc(p.peak.text)}</span>`] : []),
-    ...p.tags.map((t) => `<span class="ptag ${t.tone}" ${t.why ? `title="${esc(t.why)}"` : ''}>${esc(t.t)}</span>`)
+    ...p.tags.map((t) => `<span class="ptag ${t.tone}" ${t.why ? `data-tip="${esc(t.why)}"` : ''}>${esc(t.t)}</span>`)
   ].join('');
   const useSeason = p.seasonChamps && p.seasonChamps.length;
   const cList = useSeason ? p.seasonChamps : p.champs;
@@ -1089,3 +1089,34 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !setEl.hid
 if (openSetAtStart) setTimeout(openSettings, 300);
 
 if (window.hud && window.hud.getConfig) window.hud.getConfig().then((c) => { if (c && c.values && c.values.animasyonlariAzalt) document.body.classList.add('no-fx'); }).catch(() => {});
+
+// ---- şık bilgi baloncuğu: data-tip olan öğelerin üstüne gelince ----
+const tipEl = document.createElement('div');
+tipEl.className = 'tip';
+tipEl.hidden = true;
+document.body.appendChild(tipEl);
+let tipFor = null;
+function placeTip() {
+  if (!tipFor || !tipFor.isConnected) { tipEl.hidden = true; tipFor = null; return; }
+  const r = tipFor.getBoundingClientRect();
+  const w = tipEl.offsetWidth; const h = tipEl.offsetHeight;
+  let x = r.left + r.width / 2 - w / 2;
+  x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
+  let y = r.top - h - 9;
+  let below = false;
+  if (y < 8) { y = r.bottom + 9; below = true; }
+  tipEl.style.left = `${x}px`; tipEl.style.top = `${y}px`;
+  tipEl.classList.toggle('below', below);
+  tipEl.style.setProperty('--ax', `${Math.max(10, Math.min(w - 10, r.left + r.width / 2 - x))}px`);
+}
+document.addEventListener('mouseover', (e) => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (t === tipFor) return;
+  tipFor = t;
+  if (!t) { tipEl.classList.remove('on'); tipEl.hidden = true; return; }
+  tipEl.textContent = t.dataset.tip;
+  tipEl.hidden = false;
+  placeTip();
+  requestAnimationFrame(() => tipEl.classList.add('on'));
+});
+document.addEventListener('scroll', () => { if (tipFor) placeTip(); }, true);

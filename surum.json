@@ -1,8 +1,8 @@
 {
-  "version": "1.10.3",
+  "version": "1.10.4",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.10.3.asar",
-  "size": 685546,
-  "sha256": "5babba3c2e584c87d54092d117580b8749d1354e8664215a04b5af8ec749f8fd",
-  "notes": "Maç geçmişinde duo simgesi; canlı maçta renkli DUO etiketleri."
+  "asar": "guncelleme/app-1.10.4.asar",
+  "size": 688061,
+  "sha256": "d85c1c52dc47ca0a08aceead461e6bdd0f805e385e6e4077f641b7be9e712458",
+  "notes": "Etiketler dikdörtgen, şık bilgi baloncuğu."
 }
