@@ -1,8 +1,8 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.1.1.asar",
-  "size": 512772,
-  "sha256": "20b09bb321205d8578cb9df6d859f6e1b6272a6f632a1bedbe6720473ea1fb1c",
-  "notes": "Beyaz kaydırma çubuğu yerine ince koyu çubuk; üst şerit sabit kalıyor."
+  "asar": "guncelleme/app-1.2.0.asar",
+  "size": 534938,
+  "sha256": "18c2007e2a51f4c71a940deeb6335fa99725cce72719f98e24bbb82489d3e945",
+  "notes": "Profil: resmi rol simgeleri, birlikte oynadıkların, geçmiş sezon rankları; maç geçmişinde kuyruk filtresi, iki takım ve tıklayınca açılan maç detayı."
 }

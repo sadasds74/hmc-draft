@@ -201,6 +201,8 @@ function rankBox(r, label, big) {
 }
 
 // ---- hesaplar ----
+let mFilter = 'all';
+let openMatch = null;
 let accounts = { list: [], main: '' };
 let accForm = false;
 let accMsg = '';
@@ -241,14 +243,45 @@ function renderProfile() {
       <td><div class="bar b1"><i style="width:${(r.n / p.maxR) * 100}%"></i></div><span>${r.n}</span></td>
       <td><div class="bar b2"><i class="${wrCls(r.wr)}" style="width:${r.wr}%"></i></div><span>%${r.wr}</span></td></tr>`).join('');
   const mast = p.topMastery.map((m) => `<div class="mst">${img(m.icon, m.name, 'tic')}<div><b>${esc(m.name)}</b><div class="muted">M${m.level} · ${esc(m.points)}</div></div></div>`).join('');
-  const games = p.recent.map((g) => `<div class="pg ${g.remake ? 'rm' : g.win ? 'w' : 'l'}">
-      <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}</b><span>${esc(g.queue)}</span></div>
-      ${img(g.icon, g.champ, 'tic')}
-      <div class="pg-ch"><b>${esc(g.champ)}</b><span class="muted">${esc(g.role)}</span></div>
-      <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA</span></div>
+  // maç geçmişi: kuyruk filtresi + iki takım + tıklayınca detay
+  const FILTERS = [['all', 'Tümü', () => true], ['solo', 'Tekli/Çiftli', (g) => g.qid === 420], ['flex', 'Esnek', (g) => g.qid === 440],
+    ['normal', 'Normal', (g) => [400, 430, 480, 490].includes(g.qid)], ['aram', 'ARAM', (g) => g.qid === 450]];
+  const cnt = (f) => p.recent.filter(f[2]).length;
+  const fil = FILTERS.find((f) => f[0] === mFilter) || FILTERS[0];
+  const shown = p.recent.filter(fil[2]);
+  const filterBar = `<div class="mf">${FILTERS.filter((f) => f[0] === 'all' || cnt(f)).map((f) => `<button class="${f[0] === fil[0] ? 'on' : ''}" data-mf="${f[0]}">${f[1]} <small>${cnt(f)}</small></button>`).join('')}</div>`;
+  const tline = (pl) => `<div class="tp ${pl.me ? 'me' : ''}" ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}" title="Profilini aç"` : ''}>${img(pl.icon, pl.champ, 'tpi')}<span>${esc(pl.name || pl.champ)}</span></div>`;
+  const itemsRow = (its) => `<span class="its">${(its || []).slice(0, 7).map((x) => x ? `<img src="${esc(x.icon)}" alt="" title="${esc(x.name)}">` : '<i></i>').join('')}</span>`;
+  const detail = (g) => {
+    if (!g.teams || !g.teams.length) return '<div class="md muted">Bu maç için ayrıntı yok.</div>';
+    const fmtK = (n) => (n == null ? '–' : n >= 1000 ? `${String(Math.round(n / 100) / 10).replace('.', ',')}b` : String(n));
+    return `<div class="md">${g.teams.map((t, i) => `<table class="mt ${t.win ? 'w' : 'l'}">
+      <tr><th class="mt-h">${t.win ? 'Zafer' : 'Bozgun'} <span class="muted">· ${i === 0 ? 'Senin takımın' : 'Rakip takım'}${t.kills ? ` · ${t.kills} kill` : ''}</span></th><th>KDA</th><th>Hasar</th><th>CS</th><th>Altın</th><th>Eşyalar</th></tr>
+      ${t.players.map((pl) => `<tr class="${pl.me ? 'me' : ''}">
+        <td class="mt-p">${img(pl.icon, pl.champ, 'tic')}<span class="mt-sp">${(pl.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>
+          <div><b ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}"` : ''}>${esc(pl.name || pl.champ)}</b><span class="muted">${roleIcon(pl.roleCode)}${esc(pl.champ)}${pl.lvl ? ` · ${pl.lvl}. sv` : ''}</span></div></td>
+        <td>${pl.k != null ? `<b><span class="kk">${pl.k}</span> / <span class="dd">${pl.d}</span> / <span class="aa">${pl.a}</span></b><span class="muted">${pl.kda} KDA</span>` : '<span class="muted">–</span>'}</td>
+        <td class="mt-dm"><span>${fmtK(pl.dm)}</span><div class="bar"><i style="width:${Math.round(((pl.dm || 0) / g.maxDm) * 100)}%"></i></div></td>
+        <td>${pl.cs != null ? pl.cs : '–'}</td><td>${fmtK(pl.g)}</td>
+        <td>${pl.items && pl.items.length ? itemsRow(pl.items) : '<span class="muted">–</span>'}</td></tr>`).join('')}</table>`).join('')}
+      ${g.teams[0] && g.teams[0].players.some((x) => x.k == null) ? '<div class="muted md-note">Diğer oyuncuların KDA, CS ve eşyaları LoL istemcisi açıkken görünür (internet verisinde sadece hasar var).</div>' : ''}</div>`;
+  };
+  const games = shown.map((g) => {
+    const open = openMatch === g.id;
+    return `<div class="pgw ${open ? 'open' : ''}"><div class="pg ${g.remake ? 'rm' : g.win ? 'w' : 'l'}" data-mid="${esc(g.id)}">
+      <div class="pg-res"><b>${g.remake ? 'Yeniden' : g.win ? 'Zafer' : 'Bozgun'}</b><span>${esc(g.queue)}</span><span class="muted">${esc(g.dur)}</span></div>
+      <div class="pg-c">${img(g.icon, g.champ, 'tic')}${g.spells && g.spells.length ? `<span class="pg-sp">${g.spells.map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>` : ''}</div>
+      <div class="pg-ch"><b>${esc(g.champ)}</b><span class="muted pg-role">${g.roleCode ? roleIcon(g.roleCode) : ''}${esc(g.role)}</span></div>
+      <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA${g.kp != null ? ` · %${g.kp} KP` : ''}</span></div>
       <div class="pg-cs"><b>${g.cs} CS</b><span class="muted">${g.csm}/dk</span></div>
-      <div class="pg-t"><span>${esc(g.ago)} önce</span><span class="muted">${esc(g.dur)}</span></div>
-    </div>`).join('');
+      <div class="pg-tm">${g.teams && g.teams.length ? g.teams.map((t) => `<div class="tcol">${t.players.map(tline).join('')}</div>`).join('') : (g.items && g.items.length ? itemsRow(g.items) : '')}</div>
+      <div class="pg-t"><span>${esc(g.ago)} önce</span><i class="pg-arr">${open ? '▲' : '▼'}</i></div>
+    </div>${open ? detail(g) : ''}</div>`;
+  }).join('');
+  // geçmiş sezonlar + duolar
+  const past = (p.pastRanks || []).map((r) => `<div class="ps"><span class="ps-s">${esc(r.season)}</span>${miniEmblem(r.tier)}<b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="muted">${r.lp} LP</span></div>`).join('');
+  const duos = (p.duos || []).map((x) => `<tr data-rid="${esc(x.name)}#${esc(x.tag)}" class="duo" title="Profilini aç"><td class="pc-cell">${img(x.icon, x.champ, 'tic')}<div><b>${esc(x.name)}</b><span class="muted">#${esc(x.tag)}</span></div></td>
+      <td><b>${x.n}</b> <span class="muted">maç</span></td><td><div class="bar b2"><i class="${wrCls(x.wr)}" style="width:${x.wr}%"></i></div><span>%${x.wr}</span> <span class="muted">(${x.w}G ${x.n - x.w}M)</span></td></tr>`).join('');
   return `${accBar(cur)}<div class="pr">
     <div class="pr-head">
       <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
@@ -257,13 +290,18 @@ function renderProfile() {
     </div>
     <div class="pr-grid">
       <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${rankBox(p.flex, 'Esnek', false)}
-        ${mast ? `<h3 style="margin-top:12px">En yüksek ustalık</h3><div class="mst-list">${mast}</div>` : ''}</section>
+        ${past ? `<h3 class="pr-sub">Geçmiş sezonlar <span class="muted">(sezon sonu)</span></h3><div class="ps-list">${past}</div>` : ''}
+        ${mast ? `<h3 class="pr-sub">En yüksek ustalık</h3><div class="mst-list">${mast}</div>` : ''}</section>
       <section class="pr-box"><h3>Şampiyonlar <span class="muted">(son ${p.total} maç)</span></h3>
         <table class="pt"><tr><th>Şampiyon</th><th>Oynadığı</th><th>Kazanma</th></tr>${champs || '<tr><td colspan="3" class="muted">Maç yok</td></tr>'}</table></section>
+      <div class="pr-col">
       <section class="pr-box"><h3>Roller</h3>
         <table class="pt"><tr><th>Rol</th><th>Oynadığı</th><th>Kazanma</th></tr>${roles || '<tr><td colspan="3" class="muted">Bilgi yok</td></tr>'}</table></section>
+      <section class="pr-box"><h3>Birlikte oynadıkların <span class="muted">(son ${p.total} maç)</span></h3>
+        ${duos ? `<table class="pt"><tr><th>Oyuncu</th><th>Birlikte</th><th>Kazanma</th></tr>${duos}</table>` : `<div class="muted">${p.hasTeams ? 'Son maçlarda aynı kişiyle iki kez oynamamışsın.' : 'Takım bilgisi yok.'}</div>`}</section>
+      </div>
     </div>
-    <section class="pr-box"><h3>Son maçlar</h3><div class="pg-list">${games || '<div class="muted">Maç yok</div>'}</div></section>
+    <section class="pr-box"><h3 class="pg-h">Son maçlar ${filterBar}</h3><div class="pg-list">${games || '<div class="muted">Bu filtrede maç yok.</div>'}</div></section>
   </div>`;
 }
 
@@ -315,6 +353,12 @@ view.addEventListener('click', async (e) => {
   if (dl) { accounts = await window.hud.accounts.remove(dl.dataset.accdel); renderApp(); return; }
   const mn = e.target.closest('[data-accmain]');
   if (mn) { accounts = await window.hud.accounts.main(mn.dataset.accmain); renderApp(); return; }
+  const mf = e.target.closest('[data-mf]');
+  if (mf) { mFilter = mf.dataset.mf; openMatch = null; renderApp(); return; }
+  if (!e.target.closest('[data-rid]')) {
+    const mrow = e.target.closest('[data-mid]');
+    if (mrow) { openMatch = openMatch === mrow.dataset.mid ? null : mrow.dataset.mid; renderApp(); return; }
+  }
   const t = e.target.closest('[data-rn]');
   if (t) { rnSel = Number(t.dataset.rn) || 0; rnStatus = null; renderApp(); return; }
   const ap = e.target.closest('[data-apply]');
@@ -324,7 +368,14 @@ view.addEventListener('click', async (e) => {
   if (vw && !vw.disabled) { rnView = vw.dataset.view; renderApp(); return; }
   if (e.target.closest('[data-items]')) { applyItems(); return; }
   const c = e.target.closest('[data-rid]');
-  if (c && c.dataset.rid) { document.getElementById('q').value = c.dataset.rid; search(c.dataset.rid); }
+  if (c && c.dataset.rid) {
+    const rid = c.dataset.rid;
+    const i = rid.lastIndexOf('#');
+    document.getElementById('q').value = rid;
+    // profil ekranından tıklanan oyuncu aynı bölgede aranır
+    if (tab === 'profil' && prof && prof.region && i > 0) search({ name: rid.slice(0, i), tag: rid.slice(i + 1), region: prof.region });
+    else search(rid);
+  }
 });
 
 // pencere tuşları (kendi başlık çubuğu)

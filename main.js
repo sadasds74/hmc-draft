@@ -14,6 +14,8 @@ const { buildModel, playerKey } = require('./lib/model');
 const { buildScout } = require('./lib/scoutModel');
 const { fetchProfile, buildProfile } = require('./lib/profile');
 const { fetchUggProfile } = require('./lib/ugg');
+const { fetchPastRanks } = require('./lib/opgg');
+const pastRanksFor = (name, tag, region) => Promise.race([fetchPastRanks(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
 const { Lcu, LcuProvider, RiotProvider } = require('./lib/lcu');
 const log = require('./lib/log');
 const emblems = require('./lib/emblems');
@@ -978,7 +980,22 @@ ipcMain.handle('profile:search', async (_e, q) => {
       const key = (typeof q === 'object' && q ? `${q.name}#${q.tag}` : String(q || '').trim()) || 'HMC#TR1';
       const st = sc[key] || sc['HMC#TR1'];
       const [name, tag] = key.split('#');
-      return { ...buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches: st.matches }, staticData), source: 'örnek veri', accounts: loadAccounts() };
+      // örnek takımlar (gerçekte istemciden ya da u.gg'den gelir)
+      const live = JSON.parse(fs.readFileSync(path.join(__dirname, 'mock', 'allgamedata.json'), 'utf8')).allPlayers;
+      const posOf = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
+      const pool = ['Garen', 'LeeSin', 'Syndra', 'Jinx', 'Thresh', 'Darius', 'Viego', 'Orianna', 'Kaisa', 'Nautilus', 'Aatrox', 'Vi', 'Zed', 'Ezreal', 'Lulu'];
+      const matches = st.matches.filter(Boolean).map((m, i) => {
+        const mk = (side) => live.filter((x) => x.team === side).map((x, j) => {
+          const me = side === 'ORDER' && x.riotIdGameName === name;
+          return { name: me ? name : x.riotIdGameName, tag: me ? tag : x.riotIdTagLine, me, c: me ? m.c : pool[(i * 3 + j + (side === 'ORDER' ? 0 : 5)) % pool.length], pos: posOf[j],
+            k: me ? m.k : (i + j * 3) % 11, d: me ? m.d : (i * 2 + j) % 9, a: me ? m.a : (i + j * 5) % 14, cs: me ? m.cs : 40 + ((i * 37 + j * 53) % 200),
+            g: me ? m.g : 6000 + ((i * 911 + j * 701) % 9000), dm: me ? m.dm : 5000 + ((i * 1733 + j * 2711) % 26000), lvl: 11 + ((i + j) % 7),
+            items: [3157, 3020, 3089, 4645, 0, 0, 3340].map((it, k) => ((k + j + i) % 5 === 4 ? 0 : it)), spells: [4, me ? 14 : 12] };
+        });
+        return { ...m, teams: [{ win: m.w, players: mk('ORDER') }, { win: !m.w, players: mk('CHAOS') }] };
+      });
+      const pastRanks = [{ season: 'S2025', tier: 'DIAMOND', division: 'IV', lp: 12 }, { season: 'S2024 S3', tier: 'EMERALD', division: 'II', lp: 55 }, { season: 'S2024 S2', tier: 'PLATINUM', division: 'I', lp: 80 }];
+      return { ...buildProfile({ name, tag, rk: { solo: st.solo, flex: st.flex, peak: st.peak }, pf: { level: st.level, icon: 29 }, mm: undefined, matches, pastRanks }, staticData), source: 'örnek veri', region: 'tr1', accounts: loadAccounts() };
     }
     let who = null;
     if (q && typeof q === 'object') who = { name: q.name, tag: q.tag, region: q.region };
@@ -997,7 +1014,9 @@ ipcMain.handle('profile:search', async (_e, q) => {
         const me = await lcuProv.me();
         if (me && me.puuid) {
           const accs = addAccount({ name: me.gameName || me.displayName, tag: me.tagLine, region: config.platform }, !loadAccounts().main);
+          const pr = pastRanksFor(me.gameName || me.displayName, me.tagLine, config.platform);
           const d = await fetchProfile(lcuProv, { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' }, 20);
+          d.pastRanks = await pr;
           return { ...buildProfile(d, staticData), source: 'LoL istemcisi', accounts: accs, mine: true };
         }
       }
@@ -1008,11 +1027,13 @@ ipcMain.handle('profile:search', async (_e, q) => {
     }
     let d = null;
     let source = '';
+    const pr = pastRanksFor(who.name, who.tag, who.region || config.platform);
     if (lcuOk && String(who.region || config.platform).toLowerCase() === String(config.platform).toLowerCase()) {
       try { d = await fetchProfile(lcuProv, { name: who.name, tag: who.tag }, 20); source = 'LoL istemcisi'; } catch (e) { log('İstemciden profil alınamadı: ' + e.message); }
       if (d && d.error) d = null;
     }
     if (!d) { d = await fetchUggProfile(who.name, who.tag, who.region || config.platform, 20); source = 'u.gg'; }
+    d.pastRanks = await pr;
     return { ...buildProfile(d, staticData), source, accounts: loadAccounts(), region: who.region || config.platform };
   } catch (e) {
     log(`Profil hatası: ${e.message}`);

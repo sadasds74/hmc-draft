@@ -255,3 +255,68 @@ html, body { height: 100%; overflow: hidden; }
 ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 ::-webkit-scrollbar-corner { background: transparent; }
 .rn { top: 10px; }
+
+/* profil: sağ sütun, geçmiş sezonlar, duolar */
+.pr-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pr-sub { margin-top: 14px; }
+.ps-list { display: flex; flex-direction: column; gap: 4px; }
+.ps { display: flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 3px 0; border-bottom: 1px solid #2d3644; }
+.ps:last-child { border-bottom: 0; }
+.ps-s { font-size: 11px; font-weight: 700; color: #aab3bf; background: #2c3542; border-radius: 3px; padding: 1px 6px; min-width: 66px; text-align: center; }
+.ps .emblem-mini { height: 18px; margin: 0; }
+.ps b { font-weight: 700; flex: 1; }
+.duo { cursor: pointer; }
+.duo:hover td { background: #27303d; }
+.duo .pc-cell > div { display: flex; flex-direction: column; line-height: 1.2; }
+.duo .tic { width: 30px; height: 30px; }
+/* maç geçmişi */
+.pg-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mf { display: flex; gap: 4px; margin-left: auto; font-weight: 500; }
+.mf button { font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); background: #222a36; border: 1px solid #364252; border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.mf button small { font-weight: 500; opacity: 0.8; }
+.mf button.on { background: var(--gold); border-color: var(--gold); color: #10131a; }
+.pgw { border-radius: 3px; }
+.pgw.open { box-shadow: 0 0 0 1px #3a4656; background: #1f2631; }
+.pg { grid-template-columns: 78px 50px 104px 124px 72px minmax(0, 1fr) 82px !important; gap: 10px !important; cursor: pointer; }
+.pg:hover { background: #2b3441; }
+.pg-res { line-height: 1.25; }
+.pg-c { position: relative; display: flex; align-items: center; gap: 3px; }
+.pg-c .tic { width: 38px; height: 38px; }
+.pg-sp { display: flex; flex-direction: column; gap: 2px; }
+.pg-sp img { width: 17px; height: 17px; border-radius: 2px; }
+.pg-ch b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-role { display: flex; align-items: center; gap: 4px; }
+.pg-role .role-ic.pos { width: 14px; height: 14px; }
+.pg > .pg-tm { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; align-items: center; }
+.tcol { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tp { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #9aa4b1; min-width: 0; line-height: 1.2; }
+.tp span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp[data-rid]:hover span { color: #fff; text-decoration: underline; }
+.tp.me span { color: #fff; font-weight: 700; }
+.tpi { width: 15px; height: 15px; border-radius: 2px; flex: none; }
+.pg-t { text-align: right; align-items: flex-end; }
+.pg-arr { font-style: normal; font-size: 9px; color: var(--muted); margin-top: 3px; }
+.its { display: inline-flex; gap: 2px; }
+.its img, .its i { width: 22px; height: 22px; border-radius: 3px; background: #1a2029; display: block; }
+/* açılan maç detayı */
+.md { padding: 6px 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.mt { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mt th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid #2d3644; }
+.mt th.mt-h { font-size: 12.5px; }
+.mt.w th.mt-h { color: var(--good); } .mt.l th.mt-h { color: var(--bad); }
+.mt td { padding: 4px 6px; border-bottom: 1px solid #262e3a; vertical-align: middle; }
+.mt td > span.muted, .mt td > b + span { display: block; font-size: 10.5px; }
+.mt tr.me td { background: rgba(200, 170, 110, 0.08); }
+.mt-p { display: flex; align-items: center; gap: 6px; min-width: 200px; }
+.mt-p .tic { width: 30px; height: 30px; }
+.mt-sp { display: flex; flex-direction: column; gap: 1px; }
+.mt-sp img { width: 14px; height: 14px; border-radius: 2px; }
+.mt-p > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.mt-p b[data-rid] { cursor: pointer; } .mt-p b[data-rid]:hover { text-decoration: underline; }
+.mt-p .muted { display: flex; align-items: center; gap: 3px; font-size: 10.5px; }
+.mt-p .role-ic.pos { width: 12px; height: 12px; }
+.mt .kk { color: #3ddc84; } .mt .dd { color: #ff5b5b; } .mt .aa { color: #f0a243; }
+.mt-dm { min-width: 90px; }
+.mt-dm .bar { height: 5px; margin-top: 2px; }
+.mt-dm .bar i { background: #e05555; }
+.md-note { font-size: 11px; }

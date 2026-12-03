@@ -599,3 +599,7 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(200, 170, 110, 0.3); border-radius: 6px; }
 ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+
+/* resmi pozisyon simgeleri (maske + altın renk) */
+.role-ic.pos { display: inline-block; flex: none; background-color: #d9b45a; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain; mask-repeat: no-repeat; mask-position: center; mask-size: contain; }
+.pc-sec .role-ic.pos { width: 30px; height: 30px; }

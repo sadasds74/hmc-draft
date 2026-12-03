@@ -50,7 +50,12 @@ const ROLE_SVG = {
   BOTTOM: '<path d="M20 20H8l4-4h4v-4l4-4z"/><path d="M4 16V4h12l-4 4H8v4z" opacity=".45"/>',
   UTILITY: '<path d="M12 21s-7-4.4-7-10.2C5 7.6 7.2 5.5 9.8 5.5c1 0 1.7.3 2.2.8.5-.5 1.2-.8 2.2-.8 2.6 0 4.8 2.1 4.8 5.3C19 16.6 12 21 12 21z"/>'
 };
-const roleIcon = (code) => `<svg viewBox="0 0 24 24" class="role-ic">${ROLE_SVG[code] || '<circle cx="12" cy="12" r="5"/>'}</svg>`;
+// Rol simgeleri: LoL istemcisinin kendi pozisyon simgeleri (CommunityDragon), altın renkte
+const POS_SVG = { TOP: 'top', JUNGLE: 'jungle', MIDDLE: 'middle', BOTTOM: 'bottom', UTILITY: 'utility' };
+const POS_BASE = 'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/svg/position-';
+const roleIcon = (code) => (POS_SVG[code]
+  ? `<span class="role-ic pos" style="-webkit-mask-image:url('${POS_BASE}${POS_SVG[code]}.svg');mask-image:url('${POS_BASE}${POS_SVG[code]}.svg')"></span>`
+  : `<svg viewBox="0 0 24 24" class="role-ic"><circle cx="12" cy="12" r="5"/></svg>`);
 const ringCol = (wr) => (wr == null ? 'none' : wr >= 55 ? 'good' : wr >= 47 ? 'mid' : 'bad');
 function ring(wr, top, bottom1, bottom2) {
   const C = 2 * Math.PI * 27;
