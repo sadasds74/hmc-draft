@@ -1,8 +1,8 @@
 {
-  "version": "1.10.5",
+  "version": "1.11.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.10.5.asar",
-  "size": 688552,
-  "sha256": "66b619eaa84e4b6d3e29f448228e431f52c4c4e33a4c6ecc1b98bad742087ab6",
-  "notes": "Kısayol ve oyun içi panel için tanı günlüğü."
+  "asar": "guncelleme/app-1.11.0.asar",
+  "size": 691501,
+  "sha256": "41c5c02f783551b27a8ac534db2eec583e498e9d576a39d665a06a4d91588e50",
+  "notes": "Uygulama penceresinde Canlı maç sekmesi (oyun içi panelin aynısı)."
 }

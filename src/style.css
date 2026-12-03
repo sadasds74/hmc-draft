@@ -610,3 +610,10 @@ body {
 .grp.g2 { color: #2ee6d6 !important; background: rgba(46, 230, 214, 0.13); }
 .grp.g3 { color: #c58cff !important; background: rgba(197, 140, 255, 0.14); }
 .grp.g4 { color: #ff8fb0 !important; background: rgba(255, 143, 176, 0.13); }
+
+/* uygulama penceresine gömülü canlı maç görünümü */
+html.embed, html.embed body { background: #151b23 !important; overflow: auto; color-scheme: dark; }
+html.embed #root { margin: 0 auto; }
+html.embed .tab[data-pg] { cursor: pointer; pointer-events: auto; }
+html.embed .tab[data-pg]:hover { color: #fff; }
+html.embed * { pointer-events: auto; }

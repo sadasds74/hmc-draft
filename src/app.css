@@ -838,3 +838,8 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
 .tip::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg);
   background: #222a36; border-right: 1px solid rgba(200, 170, 110, 0.35); border-bottom: 1px solid rgba(200, 170, 110, 0.35); }
 .tip.below::after { bottom: auto; top: -6px; background: #2a3341; border: 0; border-left: 1px solid rgba(200, 170, 110, 0.35); border-top: 1px solid rgba(200, 170, 110, 0.35); }
+
+/* Canlı maç sekmesi */
+.live-frame { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: radial-gradient(120% 80% at 50% 0%, #1c2430 0%, #141a22 70%); }
+.live-frame[hidden] { display: none; }
+#view[hidden] { display: none !important; }

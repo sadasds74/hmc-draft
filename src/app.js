@@ -46,6 +46,10 @@ function setTab(t) {
   if (tab !== t) setTimeout(() => fx('fx-tab', 320), 0);
   tab = t;
 for (const b of document.querySelectorAll('.a-tab')) b.classList.toggle('on', b.dataset.tab === t);
+  // Canlı maç: oyun içi panelin aynısı, uygulama penceresine gömülü
+  const lf = document.getElementById('live');
+  if (t === 'canli') { if (!lf.getAttribute('src')) lf.setAttribute('src', 'index.html?embed=1'); lf.hidden = false; view.hidden = true; }
+  else { if (lf.getAttribute('src')) lf.removeAttribute('src'); lf.hidden = true; view.hidden = false; }
   renderApp();
 }
 
@@ -951,7 +955,7 @@ if (window.hud) {
   window.hud.onFrames((m) => { setFrames(m); renderApp(); });
   window.hud.onApp((st) => { cs = st; if (tab === 'secim') renderApp(); });
   if (window.hud.onRuneMeta) window.hud.onRuneMeta((m) => { RUNE_META = m; if (tab === 'secim') renderApp(); });
-  window.hud.onTab((t) => { if (t === 'ayarlar') { if (!prof) search(''); openSettings(); return; } if (t === 'profil' && !prof) search(''); else setTab(t); });
+  window.hud.onTab((t) => { if (t === 'canli?') { if (tab === 'secim') setTab('canli'); return; } if (t === 'ayarlar') { if (!prof) search(''); openSettings(); return; } if (t === 'profil' && !prof) search(''); else setTab(t); });
   window.hud.appReady();
   setTab(tab);
   if (tab === 'profil') search('');

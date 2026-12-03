@@ -29,7 +29,7 @@ document.addEventListener('error', (e) => {
 
 function header(s) {
   const k = s.keys || {};
-  const tabs = s.pages.map((p) => `<span class="tab ${p === s.page ? 'on' : ''}">${PAGE_LABEL[p]}</span>`).join('');
+  const tabs = s.pages.map((p, i) => `<span class="tab ${p === s.page ? 'on' : ''}" data-pg="${i}">${PAGE_LABEL[p]}</span>`).join('');
   const badge = s.mode === 'macsonu' ? '<span class="badge end">MAÇ SONU</span>'
     : s.mode === 'yukleniyor' ? '<span class="badge load">YÜKLEME EKRANI</span>' : '';
   return `<div class="top">
@@ -387,4 +387,10 @@ if (window.hud && document.body.dataset.page !== 'app') {
   window.__render = render; // tarayıcıda önizleme için
   window.__emblems = (m) => { EMBLEMS = m; };
   window.__frames = setFrames;
+}
+
+// Uygulama penceresine gömülüyse: düz arka plan, sekmelere tıklanabilir
+if (location.search.includes('embed=1')) {
+  document.documentElement.classList.add('embed');
+  document.addEventListener('click', (e) => { const t = e.target.closest('[data-pg]'); if (t && window.hud.embedPage) window.hud.embedPage(Number(t.dataset.pg)); });
 }

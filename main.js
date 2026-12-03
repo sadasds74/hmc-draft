@@ -224,8 +224,16 @@ function revealWindow() {
 
 const pageSet = () => (mode === 'macsonu' ? 'son' : 'oyun');
 
+// Uygulama penceresindeki "Canlı maç" sekmesi (oyun içi panelin aynısı, gömülü)
+function embedFrames() {
+  if (!appWin || appWin.isDestroyed()) return [];
+  try { return appWin.webContents.mainFrame.frames.filter((f) => f && !f.isDestroyed?.() && String(f.url || '').includes('index.html')); } catch (_) { return []; }
+}
+function sendEmbed(ch, data) { for (const f of embedFrames()) { try { f.send(ch, data); } catch (_) {} } }
 function push() {
-  if (!win || !visible) return;
+  const hudOn = !!(win && visible);
+  const emb = embedFrames().length > 0;
+  if (!hudOn && !emb) return;
   const set = pageSet();
   const pages = PAGES[set];
   const page = pages[pageIdx[set] % pages.length];
@@ -234,7 +242,7 @@ function push() {
   if (players && liveData) attachRunes(players);
   let post = null;
   if (mode === 'macsonu' && liveData) post = buildModel(liveData, staticData, {});
-  win.webContents.send('state', {
+  const payload = {
     mode,
     page,
     pages,
@@ -249,7 +257,9 @@ function push() {
     staticOk: !!staticData,
     sonMacSayisi: config.sonMacSayisi,
     queue: queueName
-  });
+  };
+  if (hudOn) win.webContents.send('state', payload);
+  if (emb) sendEmbed('state', payload);
 }
 // Oyun içi kartlar: her oyuncunun ana rünü + ikincil ağacı (oyunun canlı verisinden)
 function attachRunes(players) {
@@ -292,7 +302,7 @@ function registerHotkeys() {
 }
 
 // yalnızca örnek veri modunda: ekran görüntüsü almak için sayfa değiştirme
-if (MOCK) global.__hmcTest = { changePage: (st) => changePage(st), setVisible: (v) => setVisible(v) };
+if (MOCK) global.__hmcTest = { changePage: (st) => changePage(st), setVisible: (v) => setVisible(v), openApp: (t) => openAppWindow(t) };
 function changePage(step) {
   const set = pageSet();
   const n = PAGES[set].length;
@@ -613,7 +623,7 @@ function openAppWindow(tab) {
     width: 1400, height: 820, minWidth: 1100, minHeight: 600, frame: false, show: false,
     backgroundColor: '#1b222c', title: APP_NAME, autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'app-icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true }
   });
   appWin.loadFile(path.join(__dirname, 'src', 'app.html'), { query: { tab } });
   appWin.once('ready-to-show', () => { if (appWin) { appWin.show(); appWin.focus(); } });
@@ -1352,6 +1362,8 @@ async function tick() {
   }
 
   if (before !== mode) updateTray();
+  // oyun başlayınca açık uygulama penceresi seçim ekranındaysa Canlı maç sekmesine geçsin
+  if (before !== 'oyunda' && mode === 'oyunda' && appWin && !appWin.isDestroyed()) appWin.webContents.send('app:tab', 'canli?');
   push();
   try { updatePresence(); } catch (_) {}
   setTimeout(tick, mode === 'oyunda' ? Math.max(500, Number(config.yenilemeMs) || 1000) : 2500);
@@ -1436,4 +1448,14 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {});
 }
 
-ipcMain.on('ready', () => push());
+ipcMain.on('ready', (e) => {
+  // gömülü görünüm (uygulama penceresindeki Canlı maç sekmesi) kendi simgelerini ister
+  if (e.senderFrame && e.sender && e.senderFrame !== e.sender.mainFrame) { try { e.senderFrame.send('emblems', emblemMap); e.senderFrame.send('frames', frameMap); } catch (_) {} }
+  push();
+});
+ipcMain.on('hud:embedPage', (_e, i) => {
+  const set = pageSet();
+  const n = PAGES[set].length;
+  pageIdx[set] = ((Number(i) || 0) % n + n) % n;
+  push();
+});

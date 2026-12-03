@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('hud', {
   onEmblems: (cb) => ipcRenderer.on('emblems', (_e, m) => cb(m)),
   onFrames: (cb) => ipcRenderer.on('frames', (_e, m) => cb(m)),
   ready: () => ipcRenderer.send('ready'),
+  embedPage: (i) => ipcRenderer.send('hud:embedPage', i),
   // uygulama penceresi (şampiyon seçimi + profil)
   onApp: (cb) => ipcRenderer.on('app:cs', (_e, s) => cb(s)),
   onTab: (cb) => ipcRenderer.on('app:tab', (_e, t) => cb(t)),
