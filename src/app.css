@@ -797,3 +797,12 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
 .dc-in { display: flex; gap: 6px; margin-top: 6px; }
 .dc-in input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 6px 8px; border-radius: 4px; border: 1px solid #364252; background: #222a36; color: #dfe4ea; }
 .dc-in input:focus { outline: none; border-color: var(--gold); }
+
+/* maç satırı: boşluk kalmasın; eşyalar ayrı sütunda, takımlar kalan genişliği doldurur */
+.pg { grid-template-columns: 96px 54px 96px 126px 70px 200px minmax(0, 1fr) 112px !important; gap: 12px !important; }
+.pg-c { justify-self: start; }
+.pg > .pg-tm { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 18px !important; justify-content: stretch !important; }
+.pg-it { display: flex; align-items: center; min-width: 0; }
+.pg-it .its { flex-wrap: wrap; gap: 3px; }
+.pg-it img, .pg-it .it { width: 24px; height: 24px; border-radius: 3px; }
+@media (max-width: 1350px) { .pg { grid-template-columns: 90px 50px 90px 120px 66px 0 minmax(0, 1fr) 104px !important; } .pg-it { display: none; } }

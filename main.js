@@ -288,6 +288,8 @@ function registerHotkeys() {
   if (failed.length) notify('Kısayol alınamadı', `Başka bir program kullanıyor olabilir: ${failed.join(', ')}. Ayarlar → Kısayollar'dan değiştirebilirsin.`);
 }
 
+// yalnızca örnek veri modunda: ekran görüntüsü almak için sayfa değiştirme
+if (MOCK) global.__hmcTest = { changePage: (st) => changePage(st), setVisible: (v) => setVisible(v) };
 function changePage(step) {
   const set = pageSet();
   const n = PAGES[set].length;

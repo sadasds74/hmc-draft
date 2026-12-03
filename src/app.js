@@ -572,7 +572,8 @@ function renderProfile() {
       <div class="pg-ch"><b>${esc(g.champ)}</b><span class="muted pg-role">${g.roleCode ? roleIcon(g.roleCode) : ''}${esc(g.role)}</span></div>
       <div class="pg-kda"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><span class="muted">${g.ratio} KDA${g.kp != null ? ` · %${g.kp} KP` : ''}</span></div>
       <div class="pg-cs"><b>${g.cs} CS</b><span class="muted">${g.csm}/dk</span></div>
-      <div class="pg-tm">${g.teams && g.teams.length ? g.teams.map((t) => `<div class="tcol">${t.players.map(tline).join('')}</div>`).join('') : (g.items && g.items.length ? itemsRow(g.items) : '')}</div>
+      <div class="pg-it">${g.items && g.items.length ? itemsRow(g.items) : ''}</div>
+      <div class="pg-tm">${g.teams && g.teams.length ? g.teams.map((t) => `<div class="tcol">${t.players.map(tline).join('')}</div>`).join('') : ''}</div>
       <div class="pg-t"><span class="ago"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.6"/></svg>${esc(g.ago)} önce</span>${g.end ? `<small class="when">${fmtWhen(g.end)}</small>` : ''}<i class="pg-arr">${open ? '▲' : '▼'}</i></div>
     </div>${open ? detail(g) : ''}</div>`;
   }).join('');
