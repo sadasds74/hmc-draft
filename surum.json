@@ -1,8 +1,8 @@
 {
-  "version": "1.11.1",
+  "version": "1.11.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.11.1.asar",
-  "size": 692103,
-  "sha256": "b01b0e0d9e1cf72554aefe590c4405370ef72bbc0da8839169da13211a361865",
-  "notes": "Shift+Tab kısayolu (yalnızca maç sırasında alınır)."
+  "asar": "guncelleme/app-1.11.2.asar",
+  "size": 692378,
+  "sha256": "8363d4b030748cf68d28fb545dd3a577ce91ee8aef7d94ab35e0f98128d1909a",
+  "notes": "Kısayol ve panel tanı günlüğü ayrıntılı."
 }

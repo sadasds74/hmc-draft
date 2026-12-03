@@ -205,7 +205,8 @@ function createWindow() {
 
 // HUD kapalıyken pencere tamamen kapatılır (bellek boşalır), açılınca yeniden oluşturulur.
 function setVisible(v) {
-  log(`Oyun içi panel ${v ? 'açılıyor' : 'kapanıyor'} (pencere ${win ? 'var' : 'yok'}, durum: ${mode})`);
+  const caller = (new Error().stack || '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*[\\/]/, '(')).join(' < ');
+  log(`Oyun içi panel ${v ? 'açılıyor' : 'kapanıyor'} (pencere ${win ? 'var' : 'yok'}, durum: ${mode}) ← ${caller}`);
   visible = v;
   if (v) {
     if (!win) createWindow();
@@ -300,7 +301,8 @@ function registerHotkeys() {
   bind(k.sonrakiSayfa, () => changePage(1), 'Sonraki sayfa');
   bind(k.oncekiSayfa, () => changePage(-1), 'Önceki sayfa');
   bind(k.ayarlariYenile, reloadConfig, 'Ayarları yenile');
-  log(failed.length ? `Kısayollar: alınamayanlar ${failed.join(', ')}` : `Kısayollar hazır: ${[k.hudAcKapat, k.sonrakiSayfa, k.oncekiSayfa].filter(Boolean).join(', ')}`);
+  const got = [k.hudAcKapat, k.sonrakiSayfa, k.oncekiSayfa].filter((a) => a && globalShortcut.isRegistered(a));
+  log(`Kısayollar (durum: ${mode}): alınan ${got.join(', ') || 'yok'}${failed.length ? ` · alınamayan ${failed.join(', ')}` : ''}`);
   if (failed.length) notify('Kısayol alınamadı', `Başka bir program kullanıyor olabilir: ${failed.join(', ')}. Ayarlar → Kısayollar'dan değiştirebilirsin.`);
 }
 
@@ -476,7 +478,7 @@ function startUpdater() {
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')).resize({ width: 16, height: 16, quality: 'best' });
   tray = new Tray(icon);
-  tray.on('click', () => setVisible(!visible));
+  tray.on('click', () => { log('Tepsi simgesine tıklandı'); setVisible(!visible); });
   updateTray();
 }
 
