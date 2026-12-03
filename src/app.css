@@ -660,3 +660,15 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
 .pk-r b { font-size: 13px; }
 .pk-lp { font-weight: 700; color: #dfe4ea; }
 .pk-r small { margin-left: auto; color: var(--muted); font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 3px; background: #262f3b; }
+
+/* en yüksek rank: amblem solda, iki satır yazı; iki kutu yan yana sığar */
+.pk { display: grid !important; grid-template-columns: 1fr; gap: 6px !important; }
+.pk.two { grid-template-columns: 1fr 1fr; }
+.pk-r { display: flex !important; align-items: center; gap: 8px !important; padding: 7px 9px !important; min-width: 0; }
+.pk-r .emblem-mini { width: 34px !important; height: 30px !important; flex: none; }
+.pk-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.pk-l { min-width: 0 !important; font-size: 10.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-v { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; min-width: 0; }
+.pk-v b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.pk-lp { font-size: 12px; flex: none; }
+.pk.two .pk-v { flex-wrap: wrap; row-gap: 0; } .pk.two .pk-v b { white-space: nowrap; }

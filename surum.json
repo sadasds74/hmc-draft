@@ -1,8 +1,8 @@
 {
-  "version": "1.8.5",
+  "version": "1.8.6",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.8.5.asar",
-  "size": 642396,
-  "sha256": "fcce5bda2a64f2983078e510d56cbf37f051746aebb66e38abd0fe785b8e1c9a",
-  "notes": "Dereceli kartında en yüksek rank ve LP (bu sezon ve tüm zamanlar)."
+  "asar": "guncelleme/app-1.8.6.asar",
+  "size": 643387,
+  "sha256": "a93940831ae4ac8a609569e1a414ed42ee93ae83ef8f888a80aeb03e447b1fcf",
+  "notes": "En yüksek rank kutusu yeniden düzenlendi."
 }
