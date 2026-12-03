@@ -25,6 +25,7 @@ const Runes = require('./lib/runes');
 const { Updater } = require('./lib/updater');
 const installer = require('./lib/installer');
 const mmr = require('./lib/mmr');
+const { KeyWatch } = require('./lib/keywatch');
 const { DiscordPresence } = require('./lib/discord');
 const { spawn } = require('child_process');
 const PKG = require('./package.json');
@@ -223,6 +224,15 @@ function ensureToggle(show) {
 }
 ipcMain.on('hud:toggle', () => { log('Köşedeki HMC tuşuna tıklandı'); setVisible(!visible); });
 let autoShown = false;
+// maç sırasında panel tuşu (oyun kısayolları engellediği için): yalnızca o tuşa bakılır
+const keyWatch = new KeyWatch((m) => log(m));
+let lastHotkeyAt = 0;
+function updateKeyWatch() {
+  const inMatch = mode === 'yukleniyor' || mode === 'oyunda' || mode === 'macsonu';
+  const acc = config && config.kisayollar && config.kisayollar.hudAcKapat;
+  if (inMatch && acc && config.oyundaTusIzle !== false) keyWatch.start(acc, () => { if (Date.now() - lastHotkeyAt < 400) return; lastHotkeyAt = Date.now(); log(`Panel tuşu basıldı (maç içi): ${acc}`); setVisible(!visible); });
+  else keyWatch.stop();
+}
 function setVisible(v) {
   if (!v) autoShown = false;
   const caller = (new Error().stack || '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*[\\/]/, '(')).join(' < ');
@@ -315,7 +325,7 @@ function registerHotkeys() {
     if (!acc) return;
     // Tab'lı kısayollar (ör. Shift+Tab) her programda kullanılır: yalnızca maç sırasında al
     if (/(^|\+)Tab$/i.test(acc) && !inGame) return;
-    const run = () => { log(`Kısayol basıldı: ${label} (${acc})`); try { fn(); } catch (e) { log(`Kısayol hatası (${label}): ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); } };
+    const run = () => { if (label === 'HUD aç/kapat') { if (Date.now() - lastHotkeyAt < 400) return; lastHotkeyAt = Date.now(); } log(`Kısayol basıldı: ${label} (${acc})`); try { fn(); } catch (e) { log(`Kısayol hatası (${label}): ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); } };
     try { if (!globalShortcut.register(acc, run)) failed.push(`${label} (${acc})`); } catch (_) { failed.push(`${label} (${acc} geçersiz)`); }
   };
   bind(k.hudAcKapat, () => setVisible(!visible), 'HUD aç/kapat');
@@ -1040,6 +1050,7 @@ ipcMain.handle('cfg:hotkey', (_e, a) => {
   saveConfigKey('kisayollar', config.kisayollar);
   registerHotkeys();
   updateTray();
+  keyWatch.stop(); updateKeyWatch();
   log(`Kısayol değişti: ${HK_KEYS[a.key]} → ${accel}`);
   return { ok: true, hotkeys: config.kisayollar };
 });
@@ -1391,6 +1402,7 @@ async function tick() {
   if (before !== mode) updateTray();
   if (before === 'yukleniyor' && mode === 'oyunda' && autoShown && visible) { log('Maç başladı: yükleme ekranı paneli kapatılıyor'); setVisible(false); }
   ensureToggle(mode === 'yukleniyor' || mode === 'oyunda' || mode === 'macsonu');
+  updateKeyWatch();
   // maç başlayınca/bitince Tab'lı kısayolları al/bırak
   const wasGame = before === 'oyunda' || before === 'macsonu';
   const isGame = mode === 'oyunda' || mode === 'macsonu';
@@ -1477,7 +1489,7 @@ if (!app.requestSingleInstanceLock()) {
     else if (MOCK) setVisible(true);
     else if (!process.argv.includes('--baslangic')) notify('çalışıyor', `${config.kisayollar.hudAcKapat}: HUD aç/kapat · ${config.kisayollar.sonrakiSayfa}: sayfa değiştir.`);
   });
-  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); try { keyWatch.stop(); } catch (_) {} });
   app.on('window-all-closed', () => {});
 }
 

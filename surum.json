@@ -1,8 +1,8 @@
 {
-  "version": "1.12.0",
+  "version": "1.12.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.12.0.asar",
-  "size": 696506,
-  "sha256": "8559548f6384fd5a1d9da9808e1ab131f4a4cdadfc91087a53e8d75b79a3446d",
-  "notes": "Oyunda sol üst köşede HMC tuşu; panel maç başlayınca kendiliğinden kapanır."
+  "asar": "guncelleme/app-1.12.1.asar",
+  "size": 701409,
+  "sha256": "4699250880a5d9716a497c5fa352568c86274d86b4c95eb8335919b14b12f310",
+  "notes": "Maç sırasında panel tuşu çalışıyor (yalnızca o tuşa bakılır)."
 }
