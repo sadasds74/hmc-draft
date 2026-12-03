@@ -1230,6 +1230,29 @@ ipcMain.handle('profile:lobby', async (_e, a) => {
   return out;
 });
 
+const rawCache = new Map();
+const pkey = (name, tag, region) => `${name}#${tag}#${region || ''}`.toLowerCase();
+let profCacheMem = null;
+let profCacheTimer = null;
+const profCachePath = () => path.join(app.getPath('userData'), 'profil-onbellek.json');
+function loadProfCache() {
+  if (!profCacheMem) { try { profCacheMem = JSON.parse(fs.readFileSync(profCachePath(), 'utf8')); } catch (_) { profCacheMem = {}; } }
+  return profCacheMem;
+}
+function saveProfCache(p, q) {
+  try {
+    if (MOCK || !p || !p.name) return;
+    const c = loadProfCache();
+    const { accounts, extrasPending, ...rest } = p;
+    const entry = { t: Date.now(), p: rest };
+    c[pkey(p.name, p.tag, p.region || config.platform)] = entry;
+    if (q === '' || (typeof q === 'string' && !q.trim())) c.ben = entry;
+    const keys = Object.keys(c).sort((a, b) => c[b].t - c[a].t);
+    for (const k of keys.slice(13)) delete c[k];
+    clearTimeout(profCacheTimer);
+    profCacheTimer = setTimeout(() => { fs.writeFile(profCachePath(), JSON.stringify(c), () => {}); }, 1500);
+  } catch (_) {}
+}
 // Profil: LoL istemcisi açıksa istemciden, kapalıysa u.gg'den (API anahtarı gerekmez)
 async function profileSearch(q) {
   try {
@@ -1268,24 +1291,23 @@ async function profileSearch(q) {
         who = { name: text.slice(0, i).trim(), tag: text.slice(i + 1).trim(), region: config.platform };
       }
     }
-    await checkLcu(true);
+    // istemci denetimi yavaş olabildiği için yakın zamanda bakıldıysa tekrarlanmaz
+    if (!lcuOk && Date.now() - lastLcuCheck > 15000) await checkLcu(true);
     // Varsayılan: istemcideki hesap; istemci kapalıysa ana kayıtlı hesap
     if (!who) {
       if (lcuOk) {
-        const me = await lcuProv.me();
+        let me = null;
+        try { me = await lcuProv.me(); } catch (_) { lcuOk = false; }
         if (me && me.puuid) {
           const accs = addAccount({ name: me.gameName || me.displayName, tag: me.tagLine, region: config.platform }, !loadAccounts().main);
           const pr = pastRanksFor(me.gameName || me.displayName, me.tagLine, config.platform);
           const scP = seasonChampsFor(me.gameName || me.displayName, me.tagLine, config.platform);
           const lpP = fetchUggLp(me.gameName || me.displayName, me.tagLine, config.platform).catch(() => ({}));
           const d = await fetchProfile(lcuProv, { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' }, 20);
-          d.pastRanks = await pr;
-    d.opPeaks = peaksOf(d.pastRanks);
-          d.opPeaks = peaksOf(d.pastRanks);
-          d.seasonChamps = await scP;
           try { const so = d.rk && d.rk.solo; myRankText = so && so.tier ? `${TIER_TR[so.tier] || so.tier}${so.division && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(so.tier) ? ' ' + so.division : ''} · ${so.lp || 0} LP` : ''; } catch (_) {}
-          mergeLp(d.matches, await lpP);
-          return { ...buildProfile(d, staticData), source: 'LoL istemcisi', accounts: accs, mine: true, more: d.matches.length >= 20 ? { kind: 'lcu', puuid: d.puuid, name: d.name, tag: d.tag, region: config.platform, beg: 20 } : null };
+          const meta = { source: 'LoL istemcisi', mine: true, region: config.platform, more: d.matches.length >= 20 ? { kind: 'lcu', puuid: d.puuid, name: d.name, tag: d.tag, region: config.platform, beg: 20 } : null };
+          rawCache.set(pkey(d.name, d.tag, config.platform), { d, pr, scP, lpP, meta });
+          return { ...buildProfile(d, staticData), ...meta, accounts: accs, extrasPending: true };
         }
       }
       const accs = loadAccounts();
@@ -1297,25 +1319,57 @@ async function profileSearch(q) {
     let source = '';
     const pr = pastRanksFor(who.name, who.tag, who.region || config.platform);
     const scP = seasonChampsFor(who.name, who.tag, who.region || config.platform);
+    let lpP = null;
     if (lcuOk && String(who.region || config.platform).toLowerCase() === String(config.platform).toLowerCase()) {
-      const lpP = fetchUggLp(who.name, who.tag, who.region || config.platform).catch(() => ({}));
-      try { d = await fetchProfile(lcuProv, { name: who.name, tag: who.tag }, 20); source = 'LoL istemcisi'; } catch (e) { log('İstemciden profil alınamadı: ' + e.message); }
+      lpP = fetchUggLp(who.name, who.tag, who.region || config.platform).catch(() => ({}));
+      try { d = await fetchProfile(lcuProv, { name: who.name, tag: who.tag }, 20); source = 'LoL istemcisi'; } catch (e) { log('İstemciden profil alınamadı: ' + e.message); lcuOk = false; }
       if (d && d.error) d = null;
-      if (d) mergeLp(d.matches, await lpP);
+      if (!d) lpP = null;
     }
     if (!d) { d = await fetchUggProfile(who.name, who.tag, who.region || config.platform, 20); source = 'u.gg'; }
-    d.pastRanks = await pr;
-    d.opPeaks = peaksOf(d.pastRanks);
-    d.seasonChamps = await scP;
     const more = source === 'u.gg' ? (d.matches.length >= 20 ? { kind: 'ugg', name: d.name, tag: d.tag, region: who.region || config.platform, page: 2 } : null)
       : (d.matches.length >= 20 ? { kind: 'lcu', puuid: d.puuid, name: d.name, tag: d.tag, region: who.region || config.platform, beg: 20 } : null);
-    return { ...buildProfile(d, staticData), source, accounts: loadAccounts(), region: who.region || config.platform, more };
+    const meta = { source, region: who.region || config.platform, more };
+    rawCache.set(pkey(d.name, d.tag, meta.region), { d, pr, scP, lpP, meta });
+    return { ...buildProfile(d, staticData), ...meta, accounts: loadAccounts(), extrasPending: true };
   } catch (e) {
     log(`Profil hatası: ${e.message}`);
     return { error: e.notFound ? e.message : 'Profil alınamadı. İnternet bağlantını kontrol et.', accounts: loadAccounts() };
   }
 }
-ipcMain.handle('profile:search', (_e, q) => profileSearch(q));
+ipcMain.handle('profile:search', async (_e, q) => {
+  const t0 = Date.now();
+  const r = await profileSearch(q);
+  if (r && r.name && !r.error) { log(`Profil yüklendi: ${r.name}#${r.tag} (${r.source}, ${Date.now() - t0} ms)`); saveProfCache(r, q); }
+  return r;
+});
+// Yavaş gelen ekler (op.gg geçmiş sezonlar ve zirve, u.gg sezon şampiyonları, maç başı LP): profil beklemeden açılır, bunlar sonra eklenir
+ipcMain.handle('profile:extras', async (_e, a) => {
+  try {
+    const k = a && pkey(a.name, a.tag, a.region);
+    const r = k && rawCache.get(k);
+    if (!r) return null;
+    const t0 = Date.now();
+    const [past, sc, lp] = await Promise.all([r.pr, r.scP, r.lpP || null]);
+    r.d.pastRanks = past; r.d.opPeaks = peaksOf(past); r.d.seasonChamps = sc;
+    if (lp) mergeLp(r.d.matches, lp);
+    const out = { ...buildProfile(r.d, staticData), ...r.meta };
+    log(`Profil ekleri yüklendi: ${out.name}#${out.tag} (${Date.now() - t0} ms)`);
+    saveProfCache(out, r.meta.mine ? '' : null);
+    if (rawCache.size > 8) rawCache.delete(rawCache.keys().next().value);
+    return out;
+  } catch (e) { log('Profil ekleri: ' + e.message); return null; }
+});
+// Son açılan profiller diskte saklanır: aynı profil tekrar açılınca anında görünür, arkada yenilenir
+ipcMain.handle('profile:cached', (_e, q) => {
+  try {
+    if (MOCK) return null;
+    const k = q && typeof q === 'object' ? pkey(q.name, q.tag, q.region || config.platform) : (String(q || '').trim() ? null : 'ben');
+    const c = k && loadProfCache()[k];
+    if (!c || Date.now() - c.t > 14 * 86400e3) return null;
+    return { ...c.p, accounts: loadAccounts(), stale: true, cachedAt: c.t };
+  } catch (_) { return null; }
+});
 
 // Maç geçmişi: kaydırdıkça daha eski maçlar (20'şer)
 ipcMain.handle('profile:more', async (_e, m) => {

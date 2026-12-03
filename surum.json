@@ -1,8 +1,8 @@
 {
-  "version": "1.13.1",
+  "version": "1.14.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.13.1.asar",
-  "size": 704102,
-  "sha256": "9042a7463432097fc2082bf6119b33dde6bc30dcf36df17c7fcb5ddd147f0856",
-  "notes": "Canlı maç sekmesi çerçevesiz ve ferah."
+  "asar": "guncelleme/app-1.14.0.asar",
+  "size": 710055,
+  "sha256": "55187d3fe1747a2cfa7ef6dfb80e0e38cc6f710a29719bb9c17a02cac193533b",
+  "notes": "Profiller çok daha hızlı açılıyor (önbellek, ekler arkada); kazanma yüzdesi sayacı düzeltildi."
 }

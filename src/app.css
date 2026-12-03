@@ -843,3 +843,6 @@ body.no-fx *, body.no-fx *::before, body.no-fx *::after { animation: none !impor
 .live-frame { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: radial-gradient(120% 80% at 50% 0%, #1c2430 0%, #141a22 70%); }
 .live-frame[hidden] { display: none; }
 #view[hidden] { display: none !important; }
+
+.upd { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 11px; font-weight: 600; color: var(--muted); padding: 2px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.upd.err { color: #f6c06a; }

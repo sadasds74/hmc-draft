@@ -36,10 +36,22 @@ function fx(cls, ms) {
   view.classList.remove(cls); void view.offsetWidth; view.classList.add(cls);
   clearTimeout(fxTimers[cls]); fxTimers[cls] = setTimeout(() => view.classList.remove(cls), ms);
 }
+// Sayarak artan yüzde: araya başka bir çizim girerse sayım hemen biter ve doğru değer yazılır
+// (yoksa eski profilin yüzdesi yeni profilin üstüne yazılabiliyordu)
+let activeCount = null;
+function cancelCount() { if (activeCount) { const a = activeCount; activeCount = null; if (a.el.isConnected) a.el.textContent = a.final; } }
 function countUp(el, to, ms = 700, prefix = '') {
+  cancelCount();
   if (!el || document.body.classList.contains('no-fx')) return;
+  const me = { el, final: prefix + to };
+  activeCount = me;
   const t0 = performance.now();
-  const step = (t) => { const k = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - k, 3); el.textContent = prefix + Math.round(to * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+  const step = (t) => {
+    if (activeCount !== me) return;
+    const k = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = prefix + Math.round(to * e);
+    if (k < 1 && el.isConnected) requestAnimationFrame(step); else { el.textContent = me.final; activeCount = null; }
+  };
   requestAnimationFrame(step);
 }
 function setTab(t) {
@@ -612,7 +624,7 @@ function renderProfile() {
   return `<div class="pr-wrap" ${bgCol ? `style="--pc:${bgCol}"` : ''}>${accBar(cur)}<div class="pr">
     <div class="pr-head">
       <div class="pr-ic">${img(p.icon, p.name)}${p.level ? `<span>${p.level}</span>` : ''}</div>
-      <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}</h1><div class="pr-tags">${tags}</div></div>
+      <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}${p.stale ? '<span class="upd"><span class="dot"></span>güncelleniyor</span>' : p.staleErr ? '<span class="upd err">güncellenemedi · eski veri</span>' : ''}</h1><div class="pr-tags">${tags}</div></div>
       ${favPanel(p)}
     </div>
     <div class="pr-grid">
@@ -666,6 +678,7 @@ function morphNode(a, b) {
   morphChildren(a, b);
 }
 function renderApp() {
+  cancelCount();
   const html = tab === 'profil' ? renderProfile() : renderCS();
   if (html === lastView) return; // değişmeyen ekranı yeniden çizme (titreme olmasın)
   lastView = html;
@@ -711,19 +724,55 @@ async function search(q, fromBack) {
   profQuery = q;
   moreLoading = false; moreErr = '';
   profLoading = true;
+  const seq = ++searchSeq;
   setTab('profil');
-  try { prof = await window.hud.searchProfile(q); } catch (e) { prof = { error: 'Profil alınamadı.' }; }
-  if (prof && prof.accounts) accounts = prof.accounts;
-  profLoading = false;
-  renderApp();
-  if (prof && prof.name && !prof.error) {
+  // 1) daha önce açıldıysa diskteki kopya anında gösterilir
+  let cached = null;
+  try { cached = window.hud.cachedProfile ? await window.hud.cachedProfile(q) : null; } catch (_) {}
+  if (seq !== searchSeq) return;
+  if (cached && cached.name) {
+    prof = cached;
+    if (prof.accounts) accounts = prof.accounts;
+    profLoading = false;
+    renderApp();
     fx('fx-enter', 1600);
     countUp(view.querySelector('.sr-in b.wr'), prof.wr || 0, 800, '%');
-    loadMmr(prof);
-    loadChampRanks(prof);
-    setTimeout(() => loadLobby(prof), 1500);
+  }
+  // 2) güncel veri
+  let fresh = null;
+  try { fresh = await window.hud.searchProfile(q); } catch (e) { fresh = { error: 'Profil alınamadı.' }; }
+  if (seq !== searchSeq) return;
+  profLoading = false;
+  if (fresh && fresh.error && cached && cached.name) { prof.stale = false; prof.staleErr = true; if (fresh.accounts) accounts = fresh.accounts; lastView = ''; renderApp(); }
+  else {
+    // ekler gelene kadar eski kopyadaki geçmiş sezon / zirve / sezon şampiyonları görünmeye devam etsin
+    if (cached && cached.name && fresh && fresh.extrasPending) for (const k of ['pastRanks', 'peakInfo', 'seasonChamps', 'seasonMaxN']) if (cached[k] && !(fresh[k] && (fresh[k].length || fresh[k].season || fresh[k].all))) fresh[k] = cached[k];
+    prof = fresh;
+    if (prof && prof.accounts) accounts = prof.accounts;
+    renderApp();
+    if (!(cached && cached.name) && prof && prof.name) { fx('fx-enter', 1600); countUp(view.querySelector('.sr-in b.wr'), prof.wr || 0, 800, '%'); }
+  }
+  if (prof && prof.name && !prof.error && !prof.staleErr) {
+    const p = prof;
+    loadMmr(p);
+    setTimeout(() => loadLobby(p), 1200);
+    // 3) yavaş ekler: op.gg ve sezon şampiyonları
+    if (p.extrasPending && window.hud.profileExtras) {
+      window.hud.profileExtras({ name: p.name, tag: p.tag, region: p.region || curRegion(p) }).then((x) => {
+        if (prof !== p) return;
+        p.extrasPending = false;
+        if (x) {
+          for (const k of ['pastRanks', 'peakInfo', 'seasonChamps', 'seasonMaxN', 'tags']) if (x[k] !== undefined) p[k] = x[k];
+          const lpById = {}; for (const g of x.recent || []) lpById[g.id] = g.lp;
+          for (const g of p.recent) if (g.lp == null && lpById[g.id] != null) g.lp = lpById[g.id];
+        }
+        renderApp();
+        loadChampRanks(p);
+      }).catch(() => { p.extrasPending = false; });
+    } else loadChampRanks(p);
   }
 }
+let searchSeq = 0;
 
 // ---- arama: sunucu seçimi + yazarken öneriler (u.gg, Porofessor gibi) ----
 const qEl = document.getElementById('q');
