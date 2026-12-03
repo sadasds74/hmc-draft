@@ -12,13 +12,14 @@
     <header class="a-top">
       <div class="brand" id="brand"></div>
       <nav class="a-tabs">
-        <button data-tab="secim" class="a-tab">Şampiyon seçimi</button>
         <button data-tab="profil" class="a-tab">Profil</button>
+        <button data-tab="secim" class="a-tab">Şampiyon seçimi</button>
       </nav>
-      <form id="search" class="a-search">
-        <input id="q" placeholder="Oyuncu ara: İsim#TAG" autocomplete="off" spellcheck="false">
+      <form id="search" class="a-search" autocomplete="off">
+        <select id="region" title="Sunucu"></select>
+        <div class="q-wrap"><input id="q" placeholder="Oyuncu ara: İsim#TAG" autocomplete="off" spellcheck="false"><div id="sugg" class="sugg" hidden></div></div>
         <button type="submit">Ara</button>
-        <button type="button" id="me">Ben</button>
+        <button type="button" id="me">Profilim</button>
       </form>
       <div class="win-ctl">
         <button type="button" data-win="min" title="Küçült" aria-label="Küçült"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>

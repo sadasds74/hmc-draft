@@ -324,7 +324,7 @@ function renderProfile() {
         ${duos ? `<table class="pt"><tr><th>Oyuncu</th><th>Birlikte</th><th>Kazanma</th></tr>${duos}</table>` : `<div class="muted">${p.hasTeams ? 'Son maçlarda aynı kişiyle iki kez oynamamışsın.' : 'Takım bilgisi yok.'}</div>`}</section>
       </div>
     </div>
-    <section class="pr-box"><h3 class="pg-h">Son maçlar ${filterBar}</h3><div class="pg-list">${games || '<div class="muted">Bu filtrede maç yok.</div>'}</div></section>
+    <section class="pr-box"><h3 class="pg-h">Maç geçmişi ${filterBar}</h3><div class="pg-list">${games || '<div class="muted">Bu filtrede maç yok.</div>'}</div></section>
   </div>`;
 }
 
@@ -346,10 +346,91 @@ async function search(q) {
   renderApp();
 }
 
+// ---- arama: sunucu seçimi + yazarken öneriler (u.gg, Porofessor gibi) ----
+const qEl = document.getElementById('q');
+const suggEl = document.getElementById('sugg');
+const regEl = document.getElementById('region');
+let selRegion = 'tr1';
+try { selRegion = localStorage.getItem('hmc-sunucu') || selRegion; } catch (_) {}
+regEl.innerHTML = REGIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+regEl.value = selRegion;
+if (window.hud && window.hud.defaultRegion) window.hud.defaultRegion().then((r) => { let saved = null; try { saved = localStorage.getItem('hmc-sunucu'); } catch (_) {} if (!saved && r) { selRegion = r; regEl.value = r; } });
+regEl.addEventListener('change', () => { selRegion = regEl.value; try { localStorage.setItem('hmc-sunucu', selRegion); } catch (_) {} suggest(qEl.value); });
+let suggList = [];
+let suggSel = -1;
+let suggTimer = null;
+let suggSeq = 0;
+let recentSearches = [];
+try { recentSearches = JSON.parse(localStorage.getItem('hmc-sonaramalar') || '[]'); } catch (_) {}
+function rememberSearch(a) {
+  recentSearches = [a, ...recentSearches.filter((x) => accK(x) !== accK(a))].slice(0, 8);
+  try { localStorage.setItem('hmc-sonaramalar', JSON.stringify(recentSearches)); } catch (_) {}
+}
+function hideSugg() { suggEl.hidden = true; suggSel = -1; }
+function drawSugg() {
+  if (!suggList.length) { hideSugg(); return; }
+  suggEl.innerHTML = suggList.map((x, i) => `<div class="sg ${i === suggSel ? 'on' : ''}" data-sg="${i}">
+      ${x.iconUrl ? `<img src="${esc(x.iconUrl)}" alt="">` : `<span class="sg-k">${x.kind === 'hesap' ? '★' : '↺'}</span>`}
+      <div class="sg-n"><b>${esc(x.name)}</b><small>#${esc(x.tag)}${x.level ? ` · ${x.level}. seviye` : ''}${x.kind === 'hesap' ? ' · hesabın' : x.kind === 'son' ? ' · son arama' : ''}</small></div>
+      ${x.tier ? `<span class="sg-r">${miniEmblem(x.tier.toLowerCase())}<span class="tier-${esc(x.tier.toLowerCase())}">${esc(x.tierText || '')}</span></span>` : `<span class="sg-reg">${esc(regLabel(x.region || selRegion))}</span>`}
+    </div>`).join('');
+  suggEl.hidden = false;
+}
+function localMatches(text) {
+  const t = text.toLowerCase();
+  const own = accounts.list.filter((a) => !t || `${a.name}#${a.tag}`.toLowerCase().includes(t)).map((a) => ({ ...a, kind: 'hesap' }));
+  const rec = recentSearches.filter((a) => (!t || `${a.name}#${a.tag}`.toLowerCase().includes(t)) && !own.some((o) => accK(o) === accK(a))).map((a) => ({ ...a, kind: 'son' }));
+  return [...own, ...rec].slice(0, 5);
+}
+function suggest(text) {
+  const t = String(text || '').trim();
+  clearTimeout(suggTimer);
+  suggList = localMatches(t);
+  suggSel = -1;
+  drawSugg();
+  const name = t.split('#')[0].trim();
+  if (name.length < 2 || !window.hud || !window.hud.suggest) return;
+  const seq = ++suggSeq;
+  suggTimer = setTimeout(async () => {
+    const res = await window.hud.suggest({ q: name, region: selRegion }).catch(() => []);
+    if (seq !== suggSeq || document.activeElement !== qEl) return;
+    const loc = localMatches(t);
+    const seen = new Set(loc.map(accK));
+    suggList = [...loc, ...res.filter((x) => !seen.has(accK(x))).map((x) => ({ ...x, region: selRegion, kind: 'ugg' }))].slice(0, 10);
+    drawSugg();
+  }, 220);
+}
+function pickSugg(i) {
+  const x = suggList[i];
+  if (!x) return;
+  hideSugg();
+  qEl.value = `${x.name}#${x.tag}`;
+  const a = { name: x.name, tag: x.tag, region: x.region || selRegion };
+  rememberSearch(a);
+  search(a);
+}
+qEl.addEventListener('input', () => suggest(qEl.value));
+qEl.addEventListener('focus', () => suggest(qEl.value));
+qEl.addEventListener('blur', () => setTimeout(hideSugg, 150));
+qEl.addEventListener('keydown', (e) => {
+  if (suggEl.hidden || !suggList.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); suggSel = (suggSel + 1) % suggList.length; drawSugg(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); suggSel = (suggSel - 1 + suggList.length) % suggList.length; drawSugg(); }
+  else if (e.key === 'Escape') hideSugg();
+  else if (e.key === 'Enter' && suggSel >= 0) { e.preventDefault(); pickSugg(suggSel); }
+});
+suggEl.addEventListener('mousedown', (e) => { const r = e.target.closest('[data-sg]'); if (r) { e.preventDefault(); pickSugg(Number(r.dataset.sg)); } });
+
 document.getElementById('search').addEventListener('submit', (e) => {
   e.preventDefault();
-  const q = document.getElementById('q').value.trim();
-  if (q) search(q);
+  const q = qEl.value.trim();
+  if (!q) return;
+  const i = q.lastIndexOf('#');
+  if (i < 1) { if (suggList.length) pickSugg(0); else { prof = { error: 'İsmi etiketiyle birlikte yaz: İsim#TAG ya da listeden seç.' }; setTab('profil'); } return; }
+  hideSugg();
+  const a = { name: q.slice(0, i).trim(), tag: q.slice(i + 1).trim(), region: selRegion };
+  rememberSearch(a);
+  search(a);
 });
 document.getElementById('me').addEventListener('click', () => search(''));
 for (const b of document.querySelectorAll('.a-tab')) b.addEventListener('click', () => setTab(b.dataset.tab));

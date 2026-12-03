@@ -13,7 +13,7 @@ const Scout = require('./lib/scout');
 const { buildModel, playerKey } = require('./lib/model');
 const { buildScout, TIER_TR } = require('./lib/scoutModel');
 const { fetchProfile, buildProfile, fmtTeams } = require('./lib/profile');
-const { fetchUggProfile, fetchUggLp, fetchUggMatch } = require('./lib/ugg');
+const { fetchUggProfile, fetchUggLp, fetchUggMatch, suggestPlayers } = require('./lib/ugg');
 const { fetchPastRanks } = require('./lib/opgg');
 const pastRanksFor = (name, tag, region) => Promise.race([fetchPastRanks(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
 const { Lcu, LcuProvider, RiotProvider } = require('./lib/lcu');
@@ -979,6 +979,18 @@ function mergeLp(matches, map) {
     if (x) { if (x.lp != null) m.lp = x.lp; m.ver = x.ver; }
   }
 }
+
+// Arama kutusu önerileri (u.gg)
+ipcMain.handle('profile:suggest', async (_e, a) => {
+  try {
+    const list = await suggestPlayers(a && a.q, (a && a.region) || config.platform);
+    return list.map((x) => ({
+      ...x, iconUrl: staticData ? staticData.profileIcon(x.icon) : null,
+      tierText: x.tier ? `${TIER_TR[x.tier] || x.tier}${x.division && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(x.tier) ? ' ' + x.division : ''}` : ''
+    }));
+  } catch (e) { return []; }
+});
+ipcMain.handle('app:region', () => config.platform || 'tr1');
 
 // Maç detayı (satıra tıklanınca): u.gg'den 10 oyuncunun tam istatistiği + rankları; olmazsa istemciden ranklar
 ipcMain.handle('match:detail', async (_e, a) => {

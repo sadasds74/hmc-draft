@@ -370,3 +370,44 @@ html, body { height: 100%; overflow: hidden; }
 .mt-rk small { display: block; font-size: 10.5px; color: var(--muted); padding-left: 22px; }
 .mt-ks { width: 20px; height: 20px; border-radius: 50%; background: #10151c; }
 .mt { font-size: 12.5px; }
+
+/* üst sekmeler: yuvarlak değil, sade dikdörtgen; üstüne gelince hafif parlar */
+.a-tabs { gap: 2px; }
+.a-tab { border-radius: 3px !important; padding: 7px 14px !important; background: none !important; color: var(--muted) !important; position: relative;
+  border: 1px solid transparent !important; transition: color .15s, border-color .15s, box-shadow .15s, background .15s; }
+.a-tab:hover { color: #f0e6cf !important; border-color: rgba(200, 170, 110, 0.35) !important; background: rgba(200, 170, 110, 0.06) !important;
+  box-shadow: 0 0 10px rgba(200, 170, 110, 0.22), inset 0 0 8px rgba(200, 170, 110, 0.08); }
+.a-tab.on { color: var(--gold2) !important; background: rgba(200, 170, 110, 0.08) !important; border-color: rgba(200, 170, 110, 0.28) !important; }
+.a-tab.on::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--gold); box-shadow: 0 0 8px rgba(200, 170, 110, 0.6); }
+/* sunucu + arama önerileri */
+.a-search { align-items: center; }
+#region { font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 6px; border-radius: 4px; border: 1px solid #364252; background: #222a36; color: var(--gold2); cursor: pointer; }
+.q-wrap { position: relative; }
+.sugg { position: absolute; top: calc(100% + 4px); left: 0; width: 360px; z-index: 50; background: #1c232d; border: 1px solid #3a4656; border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); padding: 4px; max-height: 420px; overflow-y: auto; }
+.sg { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.sg.on, .sg:hover { background: #2a3340; }
+.sg img { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #3a4656; }
+.sg-k { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #27303d; color: var(--gold); font-size: 13px; }
+.sg-n { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.sg-n b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-n small { color: var(--muted); font-size: 11px; }
+.sg-r { display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.sg-r .emblem-mini { height: 18px; margin: 0; }
+.sg-reg { font-size: 10.5px; color: var(--muted); border: 1px solid #364252; border-radius: 3px; padding: 0 4px; }
+
+/* maç geçmişi filtreleri: üst sekmelerle aynı sade dikdörtgen, üstüne gelince parlar */
+.mf { gap: 2px; }
+.mf button { border-radius: 3px !important; background: none !important; border: 1px solid transparent !important; padding: 5px 12px !important; position: relative; transition: color .15s, border-color .15s, box-shadow .15s, background .15s; }
+.mf button:hover { color: #f0e6cf !important; border-color: rgba(200, 170, 110, 0.35) !important; background: rgba(200, 170, 110, 0.06) !important; box-shadow: 0 0 10px rgba(200, 170, 110, 0.22), inset 0 0 8px rgba(200, 170, 110, 0.08); }
+.mf button.on { color: var(--gold2) !important; background: rgba(200, 170, 110, 0.08) !important; border-color: rgba(200, 170, 110, 0.28) !important; }
+.mf button.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--gold); box-shadow: 0 0 8px rgba(200, 170, 110, 0.6); }
+.mf button.on small { color: var(--gold2); }
+/* satır renkleri: kazanılan yeşil, kaybedilen kırmızı, yeniden (remake) gri */
+.pg.w { background: linear-gradient(90deg, rgba(61, 220, 132, 0.16), rgba(61, 220, 132, 0.06) 45%, rgba(61, 220, 132, 0.04)); border-left-color: #3ddc84; }
+.pg.l { background: linear-gradient(90deg, rgba(255, 91, 91, 0.17), rgba(255, 91, 91, 0.06) 45%, rgba(255, 91, 91, 0.04)); border-left-color: #ff5b5b; }
+.pg.rm { background: rgba(140, 150, 165, 0.10); border-left-color: #8a93a0; }
+.pg.rm .pg-res b { color: #9aa4b1; }
+.pg.w:hover { background: linear-gradient(90deg, rgba(61, 220, 132, 0.22), rgba(61, 220, 132, 0.09) 45%, rgba(61, 220, 132, 0.06)); }
+.pg.l:hover { background: linear-gradient(90deg, rgba(255, 91, 91, 0.23), rgba(255, 91, 91, 0.09) 45%, rgba(255, 91, 91, 0.06)); }
+.pg.rm:hover { background: rgba(140, 150, 165, 0.15); }
