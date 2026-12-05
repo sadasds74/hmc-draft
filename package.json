@@ -1,7 +1,7 @@
 {
   "name": "hmc-draft",
   "productName": "HMC Draft",
-  "version": "1.18.1",
+  "version": "1.18.2",
   "description": "League of Legends için Porofessor benzeri yardımcı: rank, son maçlar, u.gg rünleri, counter ve yasak önerisi",
   "main": "main.js",
   "author": "HMC",
