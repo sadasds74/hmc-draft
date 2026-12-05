@@ -412,7 +412,8 @@ function favInfo(p) {
 }
 function favBtn(p) {
   const on = favs.some((x) => favKey(x) === favKey(p));
-  return `<button class="fav-star ${on ? 'on' : ''}" data-fav="1" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>`;
+  const ref = `<button class="ref-btn ${p.stale || profLoading ? 'spin' : ''}" data-refresh="1" title="Profili yenile: güncel veriyi çek" aria-label="Yenile"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>`;
+  return ref + `<button class="fav-star ${on ? 'on' : ''}" data-fav="1" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>`;
 }
 function favPanel(p) {
   // ziyaret edilen favorinin bilgilerini tazele
@@ -1154,6 +1155,7 @@ view.addEventListener('click', async (e) => {
   }
   const fgo = e.target.closest('[data-favgo]');
   if (fgo) { const t = fgo.dataset.favgo; const i = t.lastIndexOf('#'); search({ name: t.slice(0, i), tag: t.slice(i + 1), region: fgo.dataset.favreg || selRegion }); return; }
+  if (e.target.closest('[data-refresh]')) { if (profQuery !== undefined && !profLoading) { if (prof) prof.stale = true; renderApp(); search(profQuery, true); } return; }
   if (e.target.closest('[data-watch]')) { openWatch(prof); return; }
   if (tab === 'otp') {
     if (e.target.closest('[data-otpretry]')) { otp.champs = null; otp.noChamps = false; renderApp(); return; }

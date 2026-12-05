@@ -1,8 +1,8 @@
 {
-  "version": "1.17.1",
+  "version": "1.17.2",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.17.1.asar",
-  "size": 790179,
-  "sha256": "89579f4b1ed9a24b4190c3bf10790cb03cd8bd29519ce22a0c493d28f09df0f6",
-  "notes": "Üst çubukta Güncelle tuşu; tuşlara basılma animasyonu"
+  "asar": "guncelleme/app-1.17.2.asar",
+  "size": 792004,
+  "sha256": "49b30212cb85810863c956885901575c6872288ff41d9fff218a56a3c3aa54cb",
+  "notes": "Discord durumunda rank amblemi ve şampiyon resmi; profilde Yenile tuşu"
 }

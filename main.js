@@ -1578,7 +1578,7 @@ async function profileSearch(q) {
           const scP = seasonChampsFor(me.gameName || me.displayName, me.tagLine, config.platform);
           const lpP = fetchUggLp(me.gameName || me.displayName, me.tagLine, config.platform).catch(() => ({}));
           const d = await fetchProfile(lcuProv, { puuid: me.puuid, name: me.gameName || me.displayName || '?', tag: me.tagLine || '' }, 20);
-          try { const so = d.rk && d.rk.solo; myRankText = so && so.tier ? `${TIER_TR[so.tier] || so.tier}${so.division && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(so.tier) ? ' ' + so.division : ''} · ${so.lp || 0} LP` : ''; } catch (_) {}
+          try { const so = d.rk && d.rk.solo; myRankTier = so && so.tier ? String(so.tier).toLowerCase() : ''; myRankText = so && so.tier ? `${TIER_TR[so.tier] || so.tier}${so.division && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(so.tier) ? ' ' + so.division : ''} · ${so.lp || 0} LP` : ''; } catch (_) {}
           const meta = { source: 'LoL istemcisi', mine: true, region: config.platform, more: d.matches.length >= 20 ? { kind: 'lcu', puuid: d.puuid, name: d.name, tag: d.tag, region: config.platform, beg: 20 } : null };
           rawCache.set(pkey(d.name, d.tag, config.platform), { d, pr, scP, lpP, meta });
           return { ...buildProfile(d, staticData), ...meta, accounts: accs, extrasPending: true };
@@ -1678,7 +1678,11 @@ const discord = new DiscordPresence((m) => log(m));
 const HMC_LOGO = 'https://raw.githubusercontent.com/sadasds74/hmc-draft/main/assets/icon.png';
 let csSince = 0;
 let lastQueueName = '';
-let myRankText = '';
+let myRankText = ''; let myRankTier = '';
+const DC_RAW = 'https://raw.githubusercontent.com/sadasds74/hmc-draft/main/assets';
+const DC_LOGO = `${DC_RAW}/discord-logo.png`;
+const DC_TIERS = ['iron', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'challenger'];
+const dcRank = () => (DC_TIERS.includes(myRankTier) ? `${DC_RAW}/rank/${myRankTier}.png` : null);
 const GAME_MODE_TR = { CLASSIC: 'Sihirdar Vadisi', ARAM: 'ARAM', CHERRY: 'Arena', URF: 'URF', ONEFORALL: 'Hepsi Bir', NEXUSBLITZ: 'Nexus Blitz', PRACTICETOOL: 'Antrenman' };
 // Herkes aynı Discord uygulamasını kullanır (kimlik herkese açık bir sayıdır, gizli değildir)
 const DISCORD_APP_ID = '1578171795054526526';
@@ -1690,7 +1694,9 @@ function updatePresence() {
   const assets = (champ) => {
     const c = champ ? champOf(champ) : null;
     const img = c && staticData ? staticData.champImg(c) : null;
-    return { large_image: img || HMC_LOGO, large_text: c ? c.name : 'HMC Draft', small_image: HMC_LOGO, small_text: 'HMC Draft' };
+    // büyük resim şampiyon, köşedeki rozet rank amblemi (derecesizse HMC logosu)
+    const rk = dcRank();
+    return { large_image: img || DC_LOGO, large_text: c ? c.name : 'HMC Draft', small_image: rk || DC_LOGO, small_text: rk ? (myRankText || 'HMC Draft') : 'HMC Draft' };
   };
   let act = null;
   if (mode === 'oyunda' && liveData && liveData.gameData) {
@@ -1724,7 +1730,7 @@ function updatePresence() {
   if (!act && appWin && !appWin.isDestroyed() && appWin.isVisible()) {
     if (!idleSince) idleSince = Date.now();
     const txt = { profil: 'Profilde geziyor', meta: 'Meta listesine bakıyor', otp: 'OTP buildlerine bakıyor', secim: 'Şampiyon seçimi ekranında', canli: watch ? 'Canlı maç izliyor' : 'Canlı maç ekranında' }[uiTab] || 'Profilde geziyor';
-    act = { type: 0, details: txt, state: myRankText || 'HMC Draft', timestamps: { start: idleSince }, assets: { large_image: HMC_LOGO, large_text: 'HMC Draft' }, status_display_type: 2 };
+    act = { type: 0, details: txt, state: myRankText || 'HMC Draft', timestamps: { start: idleSince }, assets: dcRank() ? { large_image: dcRank(), large_text: myRankText || 'HMC Draft', small_image: DC_LOGO, small_text: 'HMC Draft' } : { large_image: DC_LOGO, large_text: 'HMC Draft' }, status_display_type: 2 };
   } else idleSince = 0;
   discord.set(act);
 }

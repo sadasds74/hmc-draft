@@ -990,3 +990,10 @@ body.no-fx .live-chip i { animation: none; }
 button { transition: transform .08s ease, filter .08s ease; }
 button:active:not(:disabled) { transform: scale(0.94); filter: brightness(0.9); }
 body.no-fx button:active { transform: none; }
+
+/* profil yenile tuşu */
+.ref-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: 10px; padding: 0; border-radius: 4px; border: 1px solid #364252; background: #222a36; color: #aeb7c2; cursor: pointer; vertical-align: middle; }
+.ref-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s; }
+.ref-btn:hover { color: var(--gold2); border-color: rgba(200, 170, 110, 0.5); } .ref-btn:hover svg { transform: rotate(180deg); }
+.ref-btn.spin svg { animation: updSpin 0.9s linear infinite; }
+.ref-btn + .fav-star { margin-left: 6px; }
