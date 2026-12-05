@@ -997,3 +997,56 @@ body.no-fx button:active { transform: none; }
 .ref-btn:hover { color: var(--gold2); border-color: rgba(200, 170, 110, 0.5); } .ref-btn:hover svg { transform: rotate(180deg); }
 .ref-btn.spin svg { animation: updSpin 0.9s linear infinite; }
 .ref-btn + .fav-star { margin-left: 6px; }
+
+/* seri şeridi */
+.streak { display: flex; align-items: baseline; gap: 12px; padding: 9px 14px; margin: 0 0 14px; border-radius: 6px; border: 1px solid; font-size: 12.5px; }
+.streak b { font-size: 13.5px; white-space: nowrap; } .streak span { color: #b9c2ce; }
+.streak.w { border-color: rgba(55, 214, 122, 0.4); background: linear-gradient(90deg, rgba(55, 214, 122, 0.14), rgba(55, 214, 122, 0.02)); } .streak.w b { color: #37d67a; }
+.streak.l { border-color: rgba(255, 107, 111, 0.4); background: linear-gradient(90deg, rgba(255, 107, 111, 0.14), rgba(255, 107, 111, 0.02)); } .streak.l b { color: #ff6b6f; }
+
+/* maç detayı: altın farkı grafiği */
+.mflow { margin: 4px 0 12px; padding: 10px 12px 6px; border: 1px solid #2d3644; border-radius: 6px; background: rgba(0, 0, 0, 0.14); }
+.mflow-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; } .mflow-h b { color: #e9d9b0; } .mflow-h .muted { font-size: 11px; margin-right: 6px; }
+.ptag2 { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 3px; border: 1px solid; cursor: help; }
+.ptag2.good { color: #37d67a; border-color: rgba(55, 214, 122, 0.5); background: rgba(55, 214, 122, 0.08); } .ptag2.bad { color: #ff6b6f; border-color: rgba(255, 107, 111, 0.5); background: rgba(255, 107, 111, 0.08); }
+.mflow-g { position: relative; height: 150px; margin: 0 4px 20px 46px; }
+.mflow-g svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.mflow-g .gl { stroke: rgba(255, 255, 255, 0.06); stroke-width: 1; vector-effect: non-scaling-stroke; } .mflow-g .zl { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mflow-g .ar.up { fill: rgba(55, 214, 122, 0.32); } .mflow-g .ar.dn { fill: rgba(255, 107, 111, 0.32); } .mflow-g .ln { fill: none; stroke: #e9d9b0; stroke-width: 1.6; }
+.mflow-y { position: absolute; left: -46px; width: 40px; text-align: right; font-size: 10px; color: var(--muted); } .mflow-y.t { top: 4px; } .mflow-y.b { bottom: 4px; }
+.mflow-x { position: absolute; left: 0; right: 0; bottom: -17px; height: 14px; } .mflow-x span { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--muted); }
+.mev { position: absolute; top: -7px; transform: translateX(-50%); width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 9px; font-weight: 800; display: grid; place-items: center; cursor: help; color: #0f141a; }
+.mev.a { background: #37d67a; } .mev.b { background: #ff6b6f; top: auto; bottom: -7px; }
+
+/* karşılaştır */
+.ref-btn.on { color: var(--gold2); border-color: var(--gold); }
+.pr-box.cmp { margin-bottom: 14px; } .pr-box.cmp h3 span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.cmp-f { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.cmp-f input { font: inherit; font-size: 12.5px; padding: 6px 10px; width: 220px; border-radius: 4px; border: 1px solid #364252; background: #222a36; color: #dfe4ea; }
+.cmp-f button { font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 4px; border: 1px solid #3a4658; background: #222a36; color: #dfe4ea; cursor: pointer; }
+.cmp-f button[data-cmpgo] { background: var(--gold); border-color: var(--gold); color: #1a1408; } .cmp-f .chip { font-weight: 600; color: var(--muted); } .cmp-f .x { margin-left: auto; font-size: 16px; line-height: 1; padding: 4px 10px; }
+.cmp-g { max-width: 860px; margin: 6px auto 0; }
+.cmp-hd { display: grid; grid-template-columns: 1fr 150px 1fr; align-items: center; padding: 6px 0 12px; border-bottom: 1px solid #2d3644; }
+.cmp-vs { text-align: center; font-weight: 900; letter-spacing: 3px; color: #c8aa6e; font-size: 15px; }
+.ch { display: flex; align-items: center; gap: 12px; } .ch.l { flex-direction: row-reverse; text-align: right; }
+.ch .o-av { width: 46px !important; height: 46px !important; } .ch b { display: block; font-size: 16px; color: #f0e6d2; } .ch .muted { font-size: 11px; }
+.ch em { font-style: normal; font-size: 26px; font-weight: 900; color: #5b6675; min-width: 30px; text-align: center; margin: 0 14px; } .ch.lead em { color: var(--gold2); text-shadow: 0 0 14px rgba(200, 170, 110, 0.45); }
+.cmr { display: grid; grid-template-columns: 1fr 150px 1fr; align-items: center; min-height: 44px; border-bottom: 1px solid #262e3a; }
+.cmr:last-child { border-bottom: 0; }
+.cmv { display: flex; align-items: center; gap: 7px; padding: 6px 14px; font-size: 13.5px; min-width: 0; } .cmv.l { justify-content: flex-end; } .cmv.r { justify-content: flex-start; }
+.cmv small { color: var(--muted); font-size: 11.5px; white-space: nowrap; } .cmv .emblem-mini { width: 24px; height: 24px; } .cmv .role-ic { width: 15px; height: 15px; }
+.cml { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: center; }
+.cml .ar { width: 0; height: 0; border: 5px solid transparent; opacity: 0; } .cml .ar.l { border-right-color: var(--gold2); } .cml .ar.r { border-left-color: var(--gold2); }
+.cmr.w-a .ar.l, .cmr.w-b .ar.r { opacity: 1; }
+.cmr.w-a .cmv.l, .cmr.w-b .cmv.r { background: linear-gradient(90deg, transparent, rgba(200, 170, 110, 0.10)); } .cmr.w-b .cmv.r { background: linear-gradient(270deg, transparent, rgba(200, 170, 110, 0.10)); }
+.cmr.w-a .cmv.r, .cmr.w-b .cmv.l { opacity: 0.72; }
+.cmp-n { font-size: 11px; margin-top: 8px; text-align: center; }
+
+/* maç sonu özeti */
+.lastm { display: flex; align-items: center; gap: 18px; padding: 10px 14px; margin: 0 0 14px; border-radius: 6px; border: 1px solid #2d3644; border-left: 4px solid; background: #1d242e; flex-wrap: wrap; }
+.lastm.w { border-left-color: #37d67a; background: linear-gradient(90deg, rgba(55, 214, 122, 0.10), #1d242e 45%); } .lastm.l { border-left-color: #ff6b6f; background: linear-gradient(90deg, rgba(255, 107, 111, 0.10), #1d242e 45%); }
+.lastm .tic, .lastm .ph { width: 44px !important; height: 44px !important; border-radius: 6px; flex: none; }
+.lastm small { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; } .lastm b { font-size: 14.5px; } .lm-a b { font-size: 16px; color: #f0e6d2; }
+.lm-b { padding-left: 18px; border-left: 1px solid #2d3644; } .lm-b span { font-size: 12.5px; }
+.lastm .lp.up { color: #37d67a; } .lastm .lp.down { color: #ff6b6f; }
+.lm-t { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }

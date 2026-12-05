@@ -1217,10 +1217,10 @@ ipcMain.handle('app:region', () => config.platform || 'tr1');
 // Maç detayı (satıra tıklanınca): u.gg'den 10 oyuncunun tam istatistiği + rankları; olmazsa istemciden ranklar
 ipcMain.handle('match:detail', async (_e, a) => {
   try {
-    if (MOCK) return { mock: true };
+    if (MOCK) return { mock: true, extra: { gold: Array.from({ length: 29 }, (_x, i) => [i, Math.round(Math.sin(i / 4) * 2600 - i * 60 + (i > 18 ? (i - 18) * 700 : 0))]), ev: [{ m: 6.2, kind: 'kurtçuk', mine: true }, { m: 9.5, kind: 'ejder', mine: false }, { m: 15.1, kind: 'ejder', mine: false }, { m: 21.4, kind: 'baron', mine: true }, { m: 24.8, kind: 'ejder', mine: true }] } };
     if (a && a.ver) {
       const t = await fetchUggMatch(a.id, a.ver, a.region || config.platform, a.name, a.tag).catch((e) => { log('u.gg maç detayı: ' + e.message); return null; });
-      if (t) return { teams: fmtTeams(t, { name: a.name, tag: a.tag }, staticData) };
+      if (t) return { teams: fmtTeams(t, { name: a.name, tag: a.tag }, staticData), extra: t.extra || null };
     }
     if (lcuOk && Array.isArray(a && a.puuids) && a.puuids.length) {
       const ranks = {};
@@ -1312,7 +1312,16 @@ ipcMain.handle('profile:watch', async (_e, a) => {
     if (!watchScout) watchScout = new Scout(app.getPath('userData'), pushSoon, 'riot-cache-izle.json');
     watchScout.stop();
     const sameRegion = !a.region || String(a.region).toLowerCase() === String(config.platform || '').toLowerCase();
-    const pv = !MOCK && sameRegion ? await chooseProvider() : null;
+    const ranks = ranksMapOf(g);
+    const region = a.region || config.platform;
+    // LoL istemcisi kapalıysa (ya da maç başka sunucudaysa) kartlar u.gg'den doldurulur: rank + son maçlar
+    const uggProv = { name: 'u.gg',
+      puuidFor: async (p) => (p.name && p.tag ? `${p.name}#${p.tag}` : null),
+      ranks: async (id) => ({ solo: ranks[String(id).toLowerCase()] || null, flex: null }),
+      profile: async () => null, masteryAll: async () => undefined, match: async () => null,
+      recent: async (id, count) => { const i = String(id).lastIndexOf('#'); const r = await fetchUggMatchPage(id.slice(0, i), id.slice(i + 1), region, 1, true); return { list: r.matches.slice(0, Math.max(20, count || 0)) }; } };
+    const lcuPv = !MOCK && sameRegion ? await chooseProvider() : null;
+    const pv = lcuPv || (MOCK ? null : uggProv);
     const s = `izle:${a.name}#${a.tag}:${Date.now()}`;
     if (pv) watchScout.start(s, r, config.sonMacSayisi, pv);
     else {
@@ -1320,7 +1329,7 @@ ipcMain.handle('profile:watch', async (_e, a) => {
       watchScout.sig = s; watchScout.players = {}; watchScout.done = true;
       for (const p of r) watchScout.players[p.key] = p.bot ? { status: 'bot' } : { status: 'tamam', solo: p._u.rank || null, flex: null, matches: [], matchIds: [] };
     }
-    watch = { ranks: ranksMapOf(g), region: a.region || config.platform, roster: r, who: `${a.name}#${a.tag}`, queue: QUEUE_TR[g.queueId] || 'Maç', secs: g.secs, at: Date.now(), full: !!pv };
+    watch = { ranks, region, roster: r, who: `${a.name}#${a.tag}`, queue: QUEUE_TR[g.queueId] || 'Maç', secs: g.secs, at: Date.now(), full: !!lcuPv };
     log(`Canlı maç izleniyor: ${watch.who} (${pv ? pv.name : 'u.gg'})`);
     pushSoon();
     return { ok: true };
@@ -1841,7 +1850,7 @@ if (!app.requestSingleInstanceLock()) {
     await Promise.race([dd, new Promise((r) => setTimeout(r, 4000))]); // simgeler en fazla 4 sn beklenir
     emblems.load(app.getPath('userData')).then((m) => { emblemMap = m; if (win) win.webContents.send('emblems', m); if (appWin) appWin.webContents.send('emblems', m); });
     runes.load(config.dil).then(() => { pushSoon(); sendRuneMeta(); }).catch(() => {});
-    frames.load(app.getPath('userData')).then((m) => { frameMap = m; if (win) win.webContents.send('frames', m); if (appWin) appWin.webContents.send('frames', m); });
+    // rank çerçeveleri kartlardan kaldırıldı: çerçeve görselleri artık indirilmiyor
     tick();
     // Açılışta uygulama penceresi profil ekranıyla gelir; logo animasyonu bitip kaybolduktan sonra açılır.
     // (Windows açılınca başlarken tepside sessiz kalır)

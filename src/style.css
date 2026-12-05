@@ -566,29 +566,7 @@ body {
 }
 .pc.framed .pc-h .pp-me { left: 16px; }
 
-/* orijinal yükleme ekranı çerçevesi (9 dilimli: köşeler ve üst süs bozulmadan ölçeklenir).
-   Kartın zemini çerçevenin iç kenarına oturur; dışarı taşan kutu yoktur. */
-.pc.oframe { container-type: inline-size; border: 0; border-radius: 0; background: none; padding: 0 9px 10px; overflow: visible; }
-.pc.oframe > *, .pc.oframe::before { --u: calc(100cqw / 420); }
-.pc.oframe::before { content: ''; position: absolute; z-index: -3; left: calc(var(--u) * 9); right: calc(var(--u) * 9); top: calc(var(--u) * 24); bottom: calc(var(--u) * 9);
-  border-radius: calc(var(--u) * 24); background: linear-gradient(180deg, #263040 0%, #1e2632 38%, #19202a 100%); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); }
-.pc.oframe .pc-art { top: calc(var(--u) * 24); left: calc(var(--u) * 9); right: calc(var(--u) * 9); width: calc(100% - var(--u) * 18); height: calc(var(--u) * 330); border-radius: calc(var(--u) * 24) calc(var(--u) * 24) 0 0; opacity: 0.5; }
-.pc-frame {
-  position: absolute; inset: 0; z-index: 6; pointer-events: none;
-  border-style: solid; border-color: transparent;
-  border-width: calc(100cqw * 100 / 420) calc(100cqw * 46 / 420) calc(100cqw * 80 / 420) calc(100cqw * 46 / 420);
-  border-image-slice: 100 46 80 46; border-image-repeat: stretch;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
-}
-.pc.oframe .pc-h { padding-top: calc(var(--u) * 62); padding-bottom: 7px; background: transparent; border-bottom-width: 1px; }
-.pc.oframe .pc-sec, .pc.oframe .pc-split { background: transparent; }
-.pc.oframe.me { box-shadow: none; }
-.pc.oframe.me .pc-frame { filter: drop-shadow(0 0 4px rgba(240, 214, 150, 0.95)) drop-shadow(0 0 14px rgba(200, 170, 110, 0.55)); }
-.pc.oframe.me::before { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(200, 170, 110, 0.35); }
-.pc.oframe .pc-h .pp-me { left: calc(var(--u) * 22); top: calc(var(--u) * 62 + 1px); }
-.pc.oframe .pc-tags { padding-bottom: calc(var(--u) * 26); padding-left: calc(var(--u) * 26); padding-right: calc(var(--u) * 26); }
-.pc.oframe .pp-dots { margin-left: calc(var(--u) * 8); margin-right: calc(var(--u) * 8); }
-.pc.oframe .c-msg { padding-bottom: calc(var(--u) * 40); }
+
 
 .ptag.more { border-color: #5d6b7d; color: #c9d1db; background: rgba(255,255,255,0.05); }
 

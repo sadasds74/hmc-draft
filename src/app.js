@@ -279,6 +279,95 @@ async function loadChampRanks(p) {
   p.champRanks = r || {};
   if (prof === p) renderApp();
 }
+// ---- maç sonu özeti: kendi profilinde, son maç yarım saatten yeniyse ----
+function lastMatchBar(p, tagsOf) {
+  if (!p || !p.recent || !p.recent.length || !accounts.list.some((a) => accK(a) === accK(p))) return '';
+  const g = p.recent[0];
+  if (!g || g.remake || !g.end || Date.now() - g.end > 30 * 60e3) return '';
+  const mine = (g.teams || []).find((t) => t.players.some((x) => x.me));
+  let dmg = '';
+  if (mine) { const srt = mine.players.slice().sort((x, y) => (y.dm || 0) - (x.dm || 0)); const i = srt.findIndex((x) => x.me); if (i >= 0 && srt[0].dm) dmg = `Takımda hasar sırası <b>${i + 1}/5</b>`; }
+  const tags = (tagsOf ? tagsOf(g) : []).slice(0, 4).map((t) => `<span class="ptag2 ${t.c === 'bad' ? 'bad' : 'good'}" ${t.why ? `data-tip="${esc(t.why)}"` : ''}>${esc(t.t)}</span>`).join('');
+  const mins = Math.max(1, Math.round((Date.now() - g.end) / 60000));
+  return `<div class="lastm ${g.win ? 'w' : 'l'}">${img(g.icon, g.champ, 'tic')}
+    <div class="lm-a"><small>Maç özeti · ${mins} dk önce bitti</small><b>${g.win ? 'Zafer' : 'Bozgun'} · ${esc(g.champ)}</b></div>
+    <div class="lm-b"><b><span class="kk">${g.k}</span> / <span class="dd">${g.d}</span> / <span class="aa">${g.a}</span></b><small>${esc(String(g.ratio))} KDA${g.kp != null ? ` · %${g.kp} katılım` : ''}</small></div>
+    <div class="lm-b">${g.lp != null ? `<b class="lp ${g.lp > 0 ? 'up' : 'down'}">${g.lp > 0 ? '+' : '−'}${Math.abs(g.lp)} LP</b>` : '<b class="muted">LP bekleniyor</b>'}<small>${p.solo ? `şu an ${esc(p.solo.text)} · ${p.solo.lp} LP` : esc(g.queue || '')}</small></div>
+    ${dmg ? `<div class="lm-b"><span>${dmg}</span><small>${esc(g.queue || '')} · ${esc(g.dur || '')}</small></div>` : ''}
+    <div class="lm-t">${tags}</div></div>`;
+}
+// ---- iki oyuncuyu karşılaştır ----
+const cmp = { open: false, loading: false, b: null, err: '', key: '' };
+const CMP_T = ['iron', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'challenger'];
+function cmpScore(r) {
+  if (!r) return -1;
+  const ti = CMP_T.indexOf(r.tier); if (ti < 0) return -1;
+  const dv = { IV: 0, III: 1, II: 2, I: 3 }[(/\b(IV|III|II|I)\s*$/.exec(r.text || '') || [])[1]] || 0;
+  return ti >= 7 ? 2800 + (ti - 7) * 5 + (r.lp || 0) : ti * 400 + dv * 100 + (r.lp || 0);
+}
+async function cmpLoad(name, tag, region) {
+  if (!name || !tag) { cmp.err = 'İsim ve etiketi "İsim#TAG" şeklinde yaz.'; renderApp(); return; }
+  const key = `${name}#${tag}`; cmp.key = key; cmp.loading = true; cmp.err = ''; cmp.b = null; renderApp();
+  let r = null;
+  try { r = await window.hud.searchProfile({ name, tag, region: region || (prof && prof.region) || curRegion(prof) }); } catch (_) {}
+  if (cmp.key !== key) return;
+  cmp.loading = false;
+  if (!r || r.error || !r.name) cmp.err = (r && r.error) || 'Oyuncu bulunamadı.'; else cmp.b = r;
+  renderApp();
+  // en yüksek rank ve sezon şampiyonları sonradan gelir
+  if (cmp.b && cmp.b.extrasPending && window.hud.profileExtras) {
+    try { const x = await window.hud.profileExtras({ name: r.name, tag: r.tag, region: r.region || region || curRegion(prof) }); if (x && x.name && cmp.key === key) { cmp.b = x; renderApp(); } } catch (_) {}
+  }
+}
+function compareBox(a) {
+  if (!cmp.open) return '';
+  const quick = [...accounts.list, ...favs].filter((x) => accK(x) !== accK(a)).filter((x, i, l) => l.findIndex((y) => accK(y) === accK(x)) === i).slice(0, 6);
+  const form = `<div class="cmp-f"><input id="cmpq" placeholder="İsim#TAG" spellcheck="false" value="${esc(cmp.b ? `${cmp.b.name}#${cmp.b.tag}` : '')}"><button data-cmpgo="1">Karşılaştır</button>${quick.map((x) => `<button class="chip" data-cmpq="${esc(x.name)}#${esc(x.tag)}" data-cmpreg="${esc(x.region || '')}">${esc(x.name)}</button>`).join('')}<button class="x" data-cmp="1" title="Kapat">×</button></div>`;
+  const b = cmp.b;
+  if (!b) return `<section class="pr-box cmp"><h3>Karşılaştır <span>${esc(a.name)} ile başka bir oyuncu</span></h3>${form}${cmp.loading ? '<div class="muted"><span class="dot"></span>Oyuncu yükleniyor…</div>' : cmp.err ? `<div class="o-err">${esc(cmp.err)}</div>` : ''}</section>`;
+  const num = (v) => (v == null || v === '' ? null : Number(String(v).replace(',', '.')));
+  let sa = 0; let sb = 0;
+  const row = (label, va, vb, na, nb) => {
+    const w = na != null && nb != null && na !== nb ? (na > nb ? 'a' : 'b') : '';
+    if (w === 'a') sa++; else if (w === 'b') sb++;
+    return `<div class="cmr ${w ? 'w-' + w : ''}"><div class="cmv l">${va}</div><div class="cml"><i class="ar l"></i><span>${label}</span><i class="ar r"></i></div><div class="cmv r">${vb}</div></div>`;
+  };
+  const wrB = (v) => `<b class="wr ${v >= 60 ? 'hi' : v > 50 ? 'up' : 'down'}">%${v}</b>`;
+  const rk = (p) => (p.solo ? `${miniEmblem(p.solo.tier)}<b class="tier-${esc(p.solo.tier)}">${esc(p.solo.text)}</b><small>${p.solo.lp} LP</small>` : '<small>Derecesiz</small>');
+  const seas = (p) => (p.solo && p.solo.games ? (p.solo.wr != null ? `${wrB(p.solo.wr)}<small>${p.solo.games} maç</small>` : `<small>${p.solo.games} galibiyet</small>`) : '<small>–</small>');
+  const rec = (p) => (p.wr != null ? `${wrB(p.wr)}<small>son ${p.total} maç</small>` : '<small>–</small>');
+  const kd = (p) => (p.kdaRatio ? `<b>${esc(p.kdaRatio)}</b><small>${esc(p.kda || '')}</small>` : '<small>–</small>');
+  const chs = (p) => (p.seasonChamps && p.seasonChamps.length ? p.seasonChamps : p.champs || []).slice(0, 3).map((c) => `<span class="cmp-c" data-tip="${esc(c.champ || c.name || '')} · ${c.n} maç · %${c.wr}">${img(c.icon, c.champ || c.name || '', 'tic')}<small class="wr ${c.wr >= 60 ? 'hi' : c.wr > 50 ? 'up' : 'down'}">%${c.wr}</small></span>`).join('') || '<small>–</small>';
+  const role = (p) => (p.roles && p.roles[0] ? `${roleIcon(p.roles[0].code || '')}<b>${esc(p.roles[0].name || '')}</b><small>${p.roles[0].n} maç · %${p.roles[0].wr}</small>` : '<small>–</small>');
+  const pkOf = (p) => (p.peakInfo && (p.peakInfo.all || p.peakInfo.season)) || null;
+  const pk = (p) => { const x = pkOf(p); return x ? `${miniEmblem(x.tier)}<b class="tier-${esc(x.tier)}">${esc(x.text)}</b><small>${x.lp} LP</small>` : `<small>${p.extrasPending ? 'yükleniyor…' : '–'}</small>`; };
+  const pkN = (p) => { const x = pkOf(p); return x ? cmpScore(x) : null; };
+  const rows = [
+    row('Rank', rk(a), rk(b), a.solo ? cmpScore(a.solo) : null, b.solo ? cmpScore(b.solo) : null),
+    row('Sezon kazanma', seas(a), seas(b), a.solo ? a.solo.wr : null, b.solo ? b.solo.wr : null),
+    row('Son maçlar', rec(a), rec(b), a.wr, b.wr),
+    row('KDA', kd(a), kd(b), num(a.kdaRatio), num(b.kdaRatio)),
+    row('En yüksek rank', pk(a), pk(b), pkN(a), pkN(b)),
+    row('Ana rol', role(a), role(b), null, null),
+    row('En çok oynadıkları', chs(a), chs(b), null, null)
+  ].join('');
+  const hd = (p, side, sc, lead) => `<div class="ch ${side} ${lead ? 'lead' : ''}">${img(p.icon, p.name, 'o-av')}<div><b>${esc(p.name)}<small class="tg">#${esc(p.tag)}</small></b><span class="muted">${p.level ? `Seviye ${p.level}` : ''}</span></div><em>${sc}</em></div>`;
+  return `<section class="pr-box cmp"><h3>Karşılaştır</h3>${form}
+    <div class="cmp-g"><div class="cmp-hd">${hd(a, 'l', sa, sa > sb)}<span class="cmp-vs">VS</span>${hd(b, 'r', sb, sb > sa)}</div>${rows}</div>
+    <div class="muted cmp-n">Her satırda önde olan taraf altın renkli okla işaretli; üstteki sayı kaç satırda önde olduğunu gösterir.</div></section>`;
+}
+// ---- kendi profilinde seri şeridi: art arda galibiyet / mağlubiyet ----
+function streakBar(p) {
+  if (!p || !p.recent || !accounts.list.some((a) => accK(a) === accK(p))) return '';
+  const gs = p.recent.filter((g) => !g.remake && (g.qid === 420 || g.qid === 440));
+  if (gs.length < 3) return '';
+  let n = 0; const win = gs[0].win;
+  for (const g of gs) { if (g.win === win) n++; else break; }
+  if (n < 3) return '';
+  const fresh = gs[0].end && Date.now() - gs[0].end < 3 * 3600e3;
+  if (win) return `<div class="streak w"><b>${n} galibiyet serisi</b><span>Dereceli maçlarda art arda ${n} galibiyet. Formdasın.</span></div>`;
+  return `<div class="streak l"><b>${n} maçtır kaybediyorsun</b><span>${fresh ? 'Art arda kayıplardan sonra kısa bir mola çoğu zaman bir sonraki maça iyi gelir.' : 'Son dereceli maçların art arda kayıp. Yeni maça temiz bir kafayla gir.'}</span></div>`;
+}
 // ---- aranan oyuncunun canlı maçı ----
 async function loadLive(p) {
   if (!p || !p.name || !window.hud.liveGame) return;
@@ -413,7 +502,8 @@ function favInfo(p) {
 function favBtn(p) {
   const on = favs.some((x) => favKey(x) === favKey(p));
   const ref = `<button class="ref-btn ${p.stale || profLoading ? 'spin' : ''}" data-refresh="1" title="Profili yenile: güncel veriyi çek" aria-label="Yenile"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>`;
-  return ref + `<button class="fav-star ${on ? 'on' : ''}" data-fav="1" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>`;
+  const cmpB = `<button class="ref-btn ${cmp.open ? 'on' : ''}" data-cmp="1" title="Başka bir oyuncuyla karşılaştır" aria-label="Karşılaştır"><svg viewBox="0 0 24 24"><path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/></svg></button>`;
+  return ref + cmpB + `<button class="fav-star ${on ? 'on' : ''}" data-fav="1" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>`;
 }
 function favPanel(p) {
   // ziyaret edilen favorinin bilgilerini tazele
@@ -612,16 +702,48 @@ function renderProfile() {
     const fmtK = (n) => (n == null ? '–' : n >= 1000 ? `${String(Math.round(n / 100) / 10).replace('.', ',')}k` : String(n));
     const maxDm = Math.max(1, ...teams.flatMap((t) => t.players.map((x) => x.dm || 0)));
     const rankOf = (pl) => pl.rank || (ranks && pl.puuid && ranks[pl.puuid]) || null;
+    // altın farkı grafiği + maçın akışına göre etiketler
+    const ex = det && det.extra && det.extra.gold && det.extra.gold.length >= 5 ? det.extra : null;
+    let flow = '';
+    if (ex) {
+      const gd = ex.gold; const W = 1000; const H = 150; const mid = H / 2;
+      const maxM = gd[gd.length - 1][0] || 1; const maxA = Math.max(2000, ...gd.map((x) => Math.abs(x[1])));
+      const X = (m) => Math.round((m / maxM) * W * 10) / 10; const Y = (v) => Math.round((mid - (v / maxA) * (mid - 12)) * 10) / 10;
+      const line = gd.map((x, i) => `${i ? 'L' : 'M'}${X(x[0])} ${Y(x[1])}`).join(' ');
+      const area = `${line} L${X(maxM)} ${mid} L0 ${mid} Z`;
+      const peak = gd.reduce((a, x) => (x[1] > a[1] ? x : a), gd[0]); const low = gd.reduce((a, x) => (x[1] < a[1] ? x : a), gd[0]);
+      const at15 = (gd.find((x) => x[0] === 15) || [])[1];
+      const won = !!(teams[0] && teams[0].win);
+      const tg = [];
+      if (won && low[1] <= -4000) tg.push(['Geri dönüş', 'good', `${low[0]}. dakikada ${fmtK(-low[1])} altın gerideyken kazandınız`]);
+      if (!won && peak[1] >= 4000) tg.push(['Elden kaçtı', 'bad', `${peak[0]}. dakikada ${fmtK(peak[1])} altın öndeyken kaybettiniz`]);
+      if (won && low[1] > -1000 && maxM >= 15) tg.push(['Baştan sona önde', 'good', 'Takım hiçbir anda 1k altından fazla geriye düşmedi']);
+      if (!won && peak[1] < 1000 && maxM >= 15) tg.push(['Hiç öne geçemedi', 'bad', 'Takım hiçbir anda 1k altından fazla öne geçemedi']);
+      if (at15 != null && at15 >= 3000) tg.push(['Erken üstünlük', 'good', `15. dakikada ${fmtK(at15)} altın önde`]);
+      else if (at15 != null && at15 <= -3000) tg.push(['Erken geride', 'bad', `15. dakikada ${fmtK(-at15)} altın geride`]);
+      const mineEv = ex.ev.filter((e) => e.mine).length; const oppEv = ex.ev.length - mineEv;
+      if (ex.ev.length >= 3 && mineEv >= oppEv * 2 && mineEv >= 3) tg.push(['Hedefler sizde', 'good', `Büyük hedefler: ${mineEv} sizde, ${oppEv} rakipte`]);
+      else if (ex.ev.length >= 3 && oppEv >= mineEv * 2 && oppEv >= 3) tg.push(['Hedefler rakipte', 'bad', `Büyük hedefler: ${mineEv} sizde, ${oppEv} rakipte`]);
+      const ticks = []; for (let m = 5; m < maxM; m += 5) ticks.push(m);
+      flow = `<div class="mflow"><div class="mflow-h"><b>Takım altın farkı</b><span class="muted">yeşil: senin takımın önde · kırmızı: rakip önde</span>${tg.map((t) => `<span class="ptag2 ${t[1]}" data-tip="${esc(t[2])}">${esc(t[0])}</span>`).join('')}</div>
+        <div class="mflow-g"><span class="mflow-y t">+${fmtK(maxA)}</span><span class="mflow-y b">−${fmtK(maxA)}</span>
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><clipPath id="up${esc(g.id)}"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="dn${esc(g.id)}"><rect x="0" y="${mid}" width="${W}" height="${mid}"/></clipPath></defs>
+          ${ticks.map((m) => `<line x1="${X(m)}" x2="${X(m)}" y1="0" y2="${H}" class="gl"/>`).join('')}
+          <path d="${area}" class="ar up" clip-path="url(#up${esc(g.id)})"/><path d="${area}" class="ar dn" clip-path="url(#dn${esc(g.id)})"/>
+          <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="zl"/><path d="${line}" class="ln" vector-effect="non-scaling-stroke"/></svg>
+        ${ex.ev.map((e) => `<i class="mev ${e.mine ? 'a' : 'b'}" style="left:${(e.m / maxM) * 100}%" data-tip="${Math.floor(e.m)}. dk · ${esc(e.kind)} · ${e.mine ? 'senin takımın' : 'rakip'}">${esc(e.kind[0].toUpperCase())}</i>`).join('')}
+        <div class="mflow-x">${ticks.map((m) => `<span style="left:${(m / maxM) * 100}%">${m}dk</span>`).join('')}</div></div></div>`;
+    }
     const ov = (t) => (t.ov ? `<span class="mt-ov"><b>${t.ov.kills}</b> kill · <b>${fmtK(t.ov.gold)}</b> altın · <b>${t.ov.towers}</b> kule · <b>${t.ov.dragons}</b> ejder · <b>${t.ov.barons}</b> baron</span>` : (t.kills ? `<span class="mt-ov"><b>${t.kills}</b> kill</span>` : ''));
-    return `<div class="md">${det === 'yukleniyor' ? '<div class="muted md-note"><span class="dot"></span>Herkesin eşyaları ve rankları yükleniyor…</div>' : ''}${teams.map((t, i) => `<table class="mt ${t.win ? 'w' : 'l'}"><colgroup><col><col class="c-rk"><col class="c-kda"><col class="c-dm"><col class="c-cs"><col class="c-g"><col class="c-it"></colgroup>
-      <tr><th class="mt-h" colspan="2">${t.win ? 'Zafer' : 'Bozgun'} <span class="muted">· ${i === 0 ? 'Senin takımın' : 'Rakip takım'}</span> ${ov(t)}</th><th>KDA</th><th>Hasar</th><th>CS</th><th>Altın</th><th>Eşyalar</th></tr>
+    return `<div class="md">${flow}${det === 'yukleniyor' ? '<div class="muted md-note"><span class="dot"></span>Herkesin eşyaları ve rankları yükleniyor…</div>' : ''}${teams.map((t, i) => `<table class="mt ${t.win ? 'w' : 'l'}"><colgroup><col><col class="c-rk"><col class="c-kda"><col class="c-dm"><col class="c-cs"><col class="c-g"><col class="c-cs"><col class="c-it"></colgroup>
+      <tr><th class="mt-h" colspan="2">${t.win ? 'Zafer' : 'Bozgun'} <span class="muted">· ${i === 0 ? 'Senin takımın' : 'Rakip takım'}</span> ${ov(t)}</th><th>KDA</th><th>Hasar</th><th>CS</th><th>Altın</th><th>Görüş</th><th>Eşyalar</th></tr>
       ${t.players.map((pl) => { const rk = rankOf(pl); return `<tr class="${pl.me ? 'me' : ''} ${isDuo(pl) ? 'duo' : ''}">
         <td><div class="mt-p">${img(pl.icon, pl.champ, 'tic')}<span class="mt-sp">${(pl.spells || []).map((x) => `<img src="${esc(x)}" alt="">`).join('')}</span>${pl.ks ? `<img class="mt-ks" src="${esc(pl.ks)}" alt="">` : ''}
           <div><b ${pl.name && !pl.me ? `data-rid="${esc(pl.name)}#${esc(pl.tag)}"` : ''}>${esc(pl.name || pl.champ)}${pl.name && pl.tag ? `<small class="tg">#${esc(pl.tag)}</small>` : ''}</b><span class="muted">${roleIcon(pl.roleCode)}${esc(pl.champ)}${pl.lvl ? ` · ${pl.lvl}. sv` : ''}</span></div>${isDuo(pl) ? DUO_IC : ''}</div></td>
         <td class="mt-rk">${rk ? `<div class="rk">${miniEmblem(rk.tier)}<div><span class="tier-${esc(rk.tier)}">${esc(rk.text)}</span><small>${rk.lp} LP${rk.flex ? ' · esnek' : ''}</small></div></div>` : '<span class="muted">Derecesiz</span>'}</td>
         <td>${pl.k != null ? `<b><span class="kk">${pl.k}</span> / <span class="dd">${pl.d}</span> / <span class="aa">${pl.a}</span></b><span class="muted">${pl.kda} KDA</span>` : '<span class="muted">–</span>'}</td>
         <td class="mt-dm"><span>${fmtK(pl.dm)}</span><div class="bar"><i style="width:${Math.round(((pl.dm || 0) / maxDm) * 100)}%"></i></div></td>
-        <td>${pl.cs != null ? pl.cs : '–'}</td><td>${fmtK(pl.g)}</td>
+        <td>${pl.cs != null ? pl.cs : '–'}</td><td>${fmtK(pl.g)}</td><td>${pl.vs ? pl.vs : '–'}</td>
         <td>${pl.items && pl.items.length ? itemsRow(pl.items) : '<span class="muted">–</span>'}</td></tr>`; }).join('')}</table>`).join('')}</div>`;
   };
   // maça özel etiketler: o oyundaki performansa göre
@@ -705,6 +827,7 @@ function renderProfile() {
       <div><h1>${esc(p.name)}<small>#${esc(p.tag)}</small>${favBtn(p)}${p.live ? `<button class="live-chip" data-watch="1" ${p.liveBusy ? 'disabled' : ''} data-tip="${esc(p.live.queue)} · yaklaşık ${Math.floor((p.live.secs || 0) / 60)}. dakika. Tıkla: maçı Canlı maç ekranında aç"><i></i>${p.liveBusy ? 'AÇILIYOR…' : 'CANLI MAÇTA'}</button>${p.liveErr ? `<span class="upd err">${esc(p.liveErr)}</span>` : ''}` : ''}${p.stale ? '<span class="upd"><span class="dot"></span>güncelleniyor</span>' : p.staleErr ? '<span class="upd err">güncellenemedi · eski veri</span>' : ''}</h1><div class="pr-tags">${tags}</div></div>
       ${favPanel(p)}
     </div>
+    ${compareBox(p)}${lastMatchBar(p, matchTags)}${streakBar(p)}
     <div class="pr-grid">
       <section class="pr-box"><h3>Dereceli</h3>${rankBox(p.solo, 'Tekli/Çiftli', true)}${peakBox(p)}${mmrBox(p)}${rankBox(p.flex, 'Esnek', false)}
         ${past ? `<h3 class="pr-sub">Geçmiş sezonlar <span class="muted">(sezon sonu)</span></h3><div class="ps-list">${past}</div>` : ''}
@@ -1155,6 +1278,10 @@ view.addEventListener('click', async (e) => {
   }
   const fgo = e.target.closest('[data-favgo]');
   if (fgo) { const t = fgo.dataset.favgo; const i = t.lastIndexOf('#'); search({ name: t.slice(0, i), tag: t.slice(i + 1), region: fgo.dataset.favreg || selRegion }); return; }
+  if (e.target.closest('[data-cmp]')) { cmp.open = !cmp.open; if (!cmp.open) { cmp.b = null; cmp.err = ''; cmp.key = ''; } renderApp(); if (cmp.open) { const i = document.getElementById('cmpq'); if (i) i.focus(); } return; }
+  const cq = e.target.closest('[data-cmpq]');
+  if (cq) { const [n, t] = cq.dataset.cmpq.split('#'); cmpLoad(n, t, cq.dataset.cmpreg); return; }
+  if (e.target.closest('[data-cmpgo]')) { const v = (document.getElementById('cmpq') || {}).value || ''; const i = v.lastIndexOf('#'); cmpLoad(i > 0 ? v.slice(0, i).trim() : '', i > 0 ? v.slice(i + 1).trim() : ''); return; }
   if (e.target.closest('[data-refresh]')) { if (profQuery !== undefined && !profLoading) { if (prof) prof.stale = true; renderApp(); search(profQuery, true); } return; }
   if (e.target.closest('[data-watch]')) { openWatch(prof); return; }
   if (tab === 'otp') {
@@ -1191,7 +1318,7 @@ view.addEventListener('click', async (e) => {
       if (g && !detailCache[g.id] && window.hud && window.hud.matchDetail) {
         detailCache[g.id] = 'yukleniyor';
         window.hud.matchDetail({ id: g.id, ver: g.ver, region: prof.region, name: prof.name, tag: prof.tag, puuids: g.puuids })
-          .then((r) => { detailCache[g.id] = r && (r.teams || r.ranks) ? r : 'yok'; renderApp(); })
+          .then((r) => { detailCache[g.id] = r && (r.teams || r.ranks || r.extra) ? r : 'yok'; renderApp(); })
           .catch(() => { detailCache[g.id] = 'yok'; renderApp(); });
       }
       renderApp();
@@ -1420,3 +1547,5 @@ document.addEventListener('scroll', () => { if (tipFor) placeTip(); }, true);
 
 view.addEventListener('change', (e) => { if (e.target.id === 'mrank') { metaRank = e.target.value; meta = null; loadMeta(); } });
 view.addEventListener('input', (e) => { if (e.target.id === 'oq') { otp.q = e.target.value; renderApp(); const o = document.getElementById('oq'); if (o && document.activeElement !== o) { o.focus(); o.setSelectionRange(o.value.length, o.value.length); } return; } if (e.target.id === 'mq') { metaQ = e.target.value; renderApp(); const q = document.getElementById('mq'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
+
+view.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cmpq') { e.preventDefault(); const v = e.target.value || ''; const i = v.lastIndexOf('#'); cmpLoad(i > 0 ? v.slice(0, i).trim() : '', i > 0 ? v.slice(i + 1).trim() : ''); } });

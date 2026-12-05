@@ -1,8 +1,8 @@
 {
-  "version": "1.17.3",
+  "version": "1.18.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.17.3.asar",
-  "size": 793576,
-  "sha256": "118dc985e15148e8546208974afc9213980c53baacd7b50d81db53e28f6ebc70",
-  "notes": "Veriler artık yüklenmeden kalmıyor: u.gg istekleri sıraya alınıyor ve reddedilirse yeniden deneniyor"
+  "asar": "guncelleme/app-1.18.0.asar",
+  "size": 813810,
+  "sha256": "f63a204e0b6d29cc563b5ca27d3f0363765bdf3d2e8893eb1e04c7baba431fc5",
+  "notes": "Maç detayında altın farkı grafiği, oyuncu karşılaştırma, maç özeti ve seri şeridi; canlı maç kartları istemci kapalıyken de doluyor"
 }
