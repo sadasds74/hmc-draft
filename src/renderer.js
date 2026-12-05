@@ -117,7 +117,7 @@ function pastHtml(rid) {
   return `<div class="pop-h">Geçmiş sezonlar <span class="m">(sezon sonu)</span></div>${body}`;
 }
 function detailHtml(p) {
-  const rk = (r, l) => (r ? `<div class="pop-r">${miniEmblem(r.tier)}<b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="m">${r.lp} LP · ${l} · %${r.wr} (${r.games} maç)</span></div>` : `<div class="pop-r"><span class="m">${l}: Derecesiz</span></div>`);
+  const rk = (r, l) => (r ? `<div class="pop-r">${miniEmblem(r.tier)}<b class="tier-${esc(r.tier)}">${esc(r.text)}</b><span class="m">${r.lp} LP · ${l} · ${r.wr == null ? `${r.games} galibiyet` : `%${r.wr} (${r.games} maç)`}</span></div>` : `<div class="pop-r"><span class="m">${l}: Derecesiz</span></div>`);
   const rec = (p.recent || []).filter((m) => !m.loading).slice(0, 10).map((m) => `<div class="pop-m ${m.remake ? 'rm' : m.win ? 'w' : 'l'}">${img(m.icon, m.champ, 'pop-ci')}<b>${esc(m.kda || '')}</b><span class="m">${esc(m.queue || '')}</span></div>`).join('');
   const tags = (p.tags || []).map((t) => `<div class="pop-t"><span class="ptag ${TONE(t)}">${esc(t.t)}</span>${t.why ? `<span class="m">${esc(t.why)}</span>` : ''}</div>`).join('');
   return `<div class="pop-h">${esc(p.name)}${p.tag ? `<span class="m">#${esc(p.tag)}</span>` : ''}${p.level ? `<span class="m"> · Seviye ${p.level}</span>` : ''}</div>
@@ -184,7 +184,7 @@ function pcard(p, opts = {}) {
   const rankSec = `<div class="pc-sec pc-rk" ${rid ? `data-past="${esc(rid)}"` : ''}>${crest(r)}<div class="pc-t">
       <div><b class="tier-${esc(r ? r.tier : 'unranked')} rkt">${r ? esc(r.text) : 'Derecesiz'}</b> ${r ? `<span class="m">${r.lp} LP</span>` : ''}</div>
       ${r ? `<div class="m">(${p.solo ? 'Tekli' : 'Esnek'})${p.peak ? ` Peak: ${miniEmblem(p.peak.tier)}<span class="tier-${esc(p.peak.tier)}">${esc(p.peak.text)}</span>` : ''}</div>
-      <div class="m"><b class="wr ${wrCls(r.wr)}">%${r.wr}</b> kazanma (${r.games} maç)</div>`
+      <div class="m">${r.wr == null ? `${r.games} galibiyet` : `<b class="wr ${wrCls(r.wr)}">%${r.wr}</b> kazanma (${r.games} maç)`}</div>`
         : (p.peak ? `<div class="m">Peak: ${miniEmblem(p.peak.tier)}<span class="tier-${esc(p.peak.tier)}">${esc(p.peak.text)}</span></div>` : '')}
     </div></div>`;
   const roleSec = `<div class="pc-sec">${roleIcon(p.curRoleCode)}<div class="pc-t">

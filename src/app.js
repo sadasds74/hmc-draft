@@ -754,6 +754,96 @@ function morphNode(a, b) {
   if (a.nodeName === 'SELECT' || a.nodeName === 'TEXTAREA') { a.replaceWith(b); return; }
   morphChildren(a, b);
 }
+// ---------------- OTP: şampiyonun en iyi oyuncuları ve buildleri ----------------
+const OTP_REGIONS = [['tr1', 'TR'], ['euw1', 'EUW'], ['kr', 'KR'], ['world', 'Dünya']];
+const otp = { champs: null, champ: null, region: 'tr1', q: '', list: null, loading: false, open: '', builds: {}, live: {}, msg: {}, shown: 25 };
+const otpRid = (p) => `${p.name}#${p.tag}@${p.region}`;
+async function otpInit() {
+  if (otp.champs) return;
+  otp.champs = [];
+  try { otp.champs = (await window.hud.otpChamps()) || []; } catch (_) {}
+  otp.noChamps = !otp.champs.length;
+  renderApp();
+}
+async function otpLoad() {
+  if (!otp.champ) return;
+  const key = `${otp.champ.key}:${otp.region}`;
+  otp.loading = true; otp.list = null; otp.open = ''; otp.shown = 25; otp.key = key; renderApp();
+  let r = null;
+  try { r = await window.hud.otpList({ champKey: otp.champ.key, region: otp.region }); } catch (_) {}
+  if (otp.key !== key) return;
+  otp.loading = false; otp.list = r && r.players ? r.players : []; otp.err = r && r.error ? r.error : '';
+  renderApp();
+  // ilk 10 oyuncunun buildi ve canlı maç durumu arka planda gelir
+  for (const p of otp.list.slice(0, 10)) { if (otp.key !== key) return; await otpBuild(p); }
+  for (const p of otp.list.slice(0, 10)) {
+    if (otp.key !== key) return;
+    try { const g = await window.hud.liveGame({ name: p.name, tag: p.tag, region: p.region }); if (g) { otp.live[otpRid(p)] = true; if (tab === 'otp') renderApp(); } } catch (_) {}
+  }
+}
+async function otpBuild(p) {
+  const k = `${otpRid(p)}:${otp.champ.key}`;
+  if (otp.builds[k]) return;
+  otp.builds[k] = 'loading';
+  let b = null;
+  try { b = await window.hud.otpBuild({ name: p.name, tag: p.tag, region: p.region, champKey: otp.champ.key }); } catch (_) {}
+  otp.builds[k] = b && !b.error ? b : { error: (b && b.error) || 'Build alınamadı.' };
+  if (tab === 'otp') renderApp();
+}
+async function otpApply(p, overwrite) {
+  const k = otpRid(p);
+  otp.msg[k] = { busy: true }; renderApp();
+  let r = null;
+  try { r = await window.hud.otpApply({ name: p.name, tag: p.tag, region: p.region, champKey: otp.champ.key, overwrite: !!overwrite }); } catch (_) {}
+  otp.msg[k] = !r ? { err: 'Aktarılamadı.' } : r.needOverwrite ? { ask: r.currentName } : r.error ? { err: r.error } : { ok: r.msg || 'Aktarıldı' };
+  renderApp();
+  if (!otp.msg[k].ask) setTimeout(() => { delete otp.msg[k]; if (tab === 'otp') renderApp(); }, 6000);
+}
+function otpBuildCell(b) {
+  if (!b || b === 'loading') return b ? '<span class="muted"><span class="dot"></span>yükleniyor…</span>' : '<button class="otp-ld" data-otpbuild="1">Buildi göster</button>';
+  if (b.error) return `<span class="muted">${esc(b.error)}</span>`;
+  if (!b.n) return '<span class="muted">Bu sezon dereceli maçı yok</span>';
+  const ks = b.perks[0];
+  return `${ks ? `<img class="o-ks" src="${esc(ks.icon || '')}" alt="" data-tip="${esc(ks.name)}">` : ''}${b.spells.map((u) => `<img class="o-sp" src="${esc(u)}" alt="">`).join('')}<i></i>${b.items.map((x) => `<img class="o-it" src="${esc(x.icon || '')}" alt="" data-tip="${esc(x.name)} · maçlarının %${x.pct}'inde">`).join('')}`;
+}
+function renderOtp() {
+  if (!otp.champs) { setTimeout(otpInit, 0); return '<div class="a-empty"><span class="dot"></span>Şampiyonlar yükleniyor…</div>'; }
+  if (otp.noChamps) return '<div class="a-empty">Şampiyon listesi alınamadı. İnternet bağlantını kontrol edip <button class="otp-ld" data-otpretry="1">tekrar dene</button></div>';
+  const q = otp.q.trim().toLocaleLowerCase('tr');
+  const grid = otp.champs.filter((c) => !q || c.name.toLocaleLowerCase('tr').includes(q)).map((c) => `<button class="o-cg ${otp.champ && otp.champ.key === c.key ? 'on' : ''}" data-otpchamp="${esc(c.key)}">${img(c.icon, c.name, 'tic')}<small>${esc(c.name)}</small></button>`).join('');
+  const left = `<section class="pr-box o-left"><h3>Şampiyon seç</h3><input id="oq" placeholder="Şampiyon ara" value="${esc(otp.q)}" spellcheck="false"><div class="o-grid">${grid || '<span class="muted">Sonuç yok.</span>'}</div></section>`;
+  if (!otp.champ) return `<div class="otp">${left}<section class="pr-box o-right"><div class="a-empty">Soldan bir şampiyon seç: o şampiyonla en yüksek ranktaki oyuncuları ve buildlerini gör.</div></section></div>`;
+  const regs = `<div class="mf">${OTP_REGIONS.map(([k, l]) => `<button class="${otp.region === k ? 'on' : ''}" data-otpreg="${k}">${l}</button>`).join('')}</div>`;
+  const head = `<div class="o-hd">${img(otp.champ.icon, otp.champ.name, 'tic')}<div><h2>${esc(otp.champ.name)} OTP'leri</h2><p class="muted">Bu şampiyonla en yüksek ranktaki oyuncular · Tekli/Çiftli · veri: u.gg</p></div>${regs}</div>`;
+  let body;
+  if (otp.loading || !otp.list) body = '<div class="a-empty"><span class="dot"></span>Oyuncular yükleniyor…</div>';
+  else if (!otp.list.length) body = `<div class="a-empty">${esc(otp.err || 'Bu sunucuda liste yok.')}</div>`;
+  else {
+    const rows = otp.list.slice(0, otp.shown).map((p, i) => {
+      const rid = otpRid(p); const b = otp.builds[`${rid}:${otp.champ.key}`]; const open = otp.open === rid; const m = otp.msg[rid];
+      const reg = (OTP_REGIONS.find((x) => x[0] === p.region) || [])[1] || p.region.replace(/\d+$/, '').toUpperCase();
+      const ex = open && b && b !== 'loading' && !b.error && b.n ? `<tr class="o-exp"><td colspan="7"><div class="o-ex">
+          <div><h4>Rünler <span>bu şampiyonla son ${b.n} maçında en çok kullandığı</span></h4><div class="o-rn">${b.perks.map((x, j) => `${j === 4 ? '<i></i>' : ''}<img class="${j === 0 ? 'o-ks' : 'o-r1'}" src="${esc(x.icon || '')}" alt="" data-tip="${esc(x.name)}">`).join('')}</div></div>
+          <div><h4>En çok aldığı eşyalar</h4><div class="o-its">${b.items.map((x) => `<span><img class="o-it" src="${esc(x.icon || '')}" alt="" data-tip="${esc(x.name)}"><small>%${x.pct}</small></span>`).join('')}</div></div>
+          <div><h4>Büyüler</h4><div>${b.spells.map((u) => `<img class="o-it" src="${esc(u)}" alt="">`).join('')}</div></div>
+          ${b.wr != null ? `<div class="o-st"><h4>Bu rünlerle</h4><b class="wr ${b.wr >= 60 ? 'hi' : b.wr > 50 ? 'up' : 'down'}">%${b.wr}</b><span class="muted">${b.pn} maç</span></div>` : ''}
+        </div></td></tr>` : '';
+      return `<tr class="${open ? 'open' : ''}" data-otprow="${i}"><td class="m-i">${i + 1}</td>
+        <td><div class="o-pl">${img(p.icon, p.name, 'o-av')}<div><b>${esc(p.name)}<small class="tg">#${esc(p.tag)}</small></b><span class="muted">${esc(reg)}${otp.live[rid] ? ' · <em class="o-live">CANLI MAÇTA</em>' : ''}</span></div></div></td>
+        <td><b class="tier-${esc(p.tierLc)}">${esc(p.rankText)}</b><span class="muted">${p.lp.toLocaleString('tr-TR')} LP</span></td>
+        <td>${p.wr != null ? `<b class="wr ${p.wr >= 60 ? 'hi' : p.wr > 50 ? 'up' : 'down'}">%${p.wr}</b>` : '–'}<span class="muted">${p.games} maç</span></td>
+        <td class="o-bd">${otpBuildCell(b)}</td>
+        <td class="o-act">${m && m.ask ? `<span class="muted">Rün sayfan dolu. "${esc(m.ask)}" üzerine yazılsın mı?</span><button class="pri" data-otpapply="over">Yaz</button><button data-otpcancel="1">Vazgeç</button>`
+          : m && m.busy ? '<span class="muted"><span class="dot"></span>aktarılıyor…</span>' : m && (m.ok || m.err) ? `<span class="${m.err ? 'o-err' : 'o-ok'}">${esc(m.ok || m.err)}</span>`
+            : `<button class="pri" data-otpapply="1" data-tip="Rünlerini ve eşyalarını HMC sayfası ve HMC eşya seti olarak istemcine yükler">Aktar</button><button data-otpprof="1">Profil</button>`}</td>
+        <td class="o-chev">${open ? '▴' : '▾'}</td></tr>${ex}`;
+    }).join('');
+    body = `<table class="o-t"><tr><th>#</th><th>Oyuncu</th><th>Rank</th><th>${esc(otp.champ.name)} ile</th><th>Bu oyuncunun buildi</th><th></th><th></th></tr>${rows}</table>
+      ${otp.list.length > otp.shown ? `<button class="o-more" data-otpmore="1">Daha fazla göster (${otp.list.length - otp.shown})</button>` : ''}
+      <div class="muted o-note">Aktar, oyuncunun rünlerini "HMC" rün sayfasına ve eşyalarını "HMC" eşya setine yükler; kendi sayfalarına dokunmaz. Küçük rün parçaları veride olmadığı için standart (uyarlanabilir güç ×2, can) gelir.</div>`;
+  }
+  return `<div class="otp">${left}<section class="pr-box o-right">${head}${body}</section></div>`;
+}
 // ---------------- Meta (tier list) ----------------
 let meta = null; let metaLoading = false; let metaRole = 'ALL'; let metaRank = 'emerald_plus'; let metaQ = ''; let metaSort = 'sc';
 const META_RANKS = [['emerald_plus', 'Zümrüt+'], ['platinum_plus', 'Platin+'], ['diamond_plus', 'Elmas+'], ['master_plus', 'Ustalık+'], ['overall', 'Tüm ranklar']];
@@ -786,7 +876,7 @@ function renderMeta() {
 }
 function renderApp() {
   cancelCount();
-  const html = tab === 'profil' ? renderProfile() : tab === 'meta' ? renderMeta() : renderCS();
+  const html = tab === 'profil' ? renderProfile() : tab === 'meta' ? renderMeta() : tab === 'otp' ? renderOtp() : renderCS();
   if (html === lastView) return; // değişmeyen ekranı yeniden çizme (titreme olmasın)
   lastView = html;
   morph(view, html);
@@ -1065,6 +1155,23 @@ view.addEventListener('click', async (e) => {
   const fgo = e.target.closest('[data-favgo]');
   if (fgo) { const t = fgo.dataset.favgo; const i = t.lastIndexOf('#'); search({ name: t.slice(0, i), tag: t.slice(i + 1), region: fgo.dataset.favreg || selRegion }); return; }
   if (e.target.closest('[data-watch]')) { openWatch(prof); return; }
+  if (tab === 'otp') {
+    if (e.target.closest('[data-otpretry]')) { otp.champs = null; otp.noChamps = false; renderApp(); return; }
+    const oc = e.target.closest('[data-otpchamp]');
+    if (oc) { otp.champ = otp.champs.find((c) => c.key === oc.dataset.otpchamp) || null; otpLoad(); return; }
+    const or = e.target.closest('[data-otpreg]');
+    if (or) { otp.region = or.dataset.otpreg; otpLoad(); return; }
+    if (e.target.closest('[data-otpmore]')) { otp.shown += 25; renderApp(); return; }
+    const row = e.target.closest('[data-otprow]');
+    if (row && otp.list) {
+      const p = otp.list[Number(row.dataset.otprow)]; const rid = otpRid(p);
+      const ap = e.target.closest('[data-otpapply]');
+      if (ap) { otpApply(p, ap.dataset.otpapply === 'over'); return; }
+      if (e.target.closest('[data-otpcancel]')) { delete otp.msg[rid]; renderApp(); return; }
+      if (e.target.closest('[data-otpprof]')) { document.getElementById('q').value = p.name; const qt = document.getElementById('qt'); if (qt) qt.value = p.tag; setTab('profil'); search({ name: p.name, tag: p.tag, region: p.region }); return; }
+      otp.open = otp.open === rid ? '' : rid; otpBuild(p); renderApp(); return;
+    }
+  }
   const mr = e.target.closest('[data-mrole]');
   if (mr) { metaRole = mr.dataset.mrole; renderApp(); return; }
   const ms = e.target.closest('[data-msort]');
@@ -1289,4 +1396,4 @@ document.addEventListener('mouseover', (e) => {
 document.addEventListener('scroll', () => { if (tipFor) placeTip(); }, true);
 
 view.addEventListener('change', (e) => { if (e.target.id === 'mrank') { metaRank = e.target.value; meta = null; loadMeta(); } });
-view.addEventListener('input', (e) => { if (e.target.id === 'mq') { metaQ = e.target.value; renderApp(); const q = document.getElementById('mq'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
+view.addEventListener('input', (e) => { if (e.target.id === 'oq') { otp.q = e.target.value; renderApp(); const o = document.getElementById('oq'); if (o && document.activeElement !== o) { o.focus(); o.setSelectionRange(o.value.length, o.value.length); } return; } if (e.target.id === 'mq') { metaQ = e.target.value; renderApp(); const q = document.getElementById('mq'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });

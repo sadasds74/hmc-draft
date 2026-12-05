@@ -1,8 +1,8 @@
 {
-  "version": "1.16.6",
+  "version": "1.17.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.16.6.asar",
-  "size": 761819,
-  "sha256": "b3059c2088253eb9d9442b5c32c34b5d0c332682d8362a19af511a55debd00ce",
-  "notes": "Canlı maç kartında isme tıklayınca oyuncunun profili açılır"
+  "asar": "guncelleme/app-1.17.0.asar",
+  "size": 786820,
+  "sha256": "bb8073954342c440895a8ef848141e97bec5f5e58d5a39f304d6b754f24daae9",
+  "notes": "OTP sekmesi: şampiyonun en iyi oyuncuları, buildleri ve Aktar tuşu. Canlı maçta %100 görünen kazanma oranları düzeltildi"
 }
