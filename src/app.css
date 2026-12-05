@@ -1050,3 +1050,4 @@ body.no-fx button:active { transform: none; }
 .lm-b { padding-left: 18px; border-left: 1px solid #2d3644; } .lm-b span { font-size: 12.5px; }
 .lastm .lp.up { color: #37d67a; } .lastm .lp.down { color: #ff6b6f; }
 .lm-t { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.upd-btn.has { padding: 0 14px; font-size: 12.5px; box-shadow: 0 0 12px rgba(200, 170, 110, 0.45); }

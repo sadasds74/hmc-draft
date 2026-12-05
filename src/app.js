@@ -1478,7 +1478,9 @@ async function updRun(tries) {
 updBtn.addEventListener('click', () => { if (updBusy) return; updBusy = true; updSet('spin', 'Denetleniyor…', ''); updRun(8); });
 // açılışta ve yarım saatte bir: yeni sürüm varsa tuş altın renkte "Güncelle" yazar
 async function updPeek() { if (updBusy) return; try { const c = await window.hud.getConfig(); if (c && c.update) updSet('has', 'Güncelle', `Yeni sürüm hazır: ${c.update.version}. Tıkla: kur ve yeniden başlat`); } catch (_) {} }
-setTimeout(updPeek, 8000); setInterval(updPeek, 30 * 60 * 1000);
+setTimeout(updPeek, 8000); setTimeout(updPeek, 35000); setInterval(updPeek, 5 * 60 * 1000);
+// yeni sürüm bulunduğu anda tuş genişleyip "Güncelle" yazar
+if (window.hud.onUpdateInfo) window.hud.onUpdateInfo((u) => { if (!updBusy && u && u.version) updSet('has', 'Güncelle', `Yeni sürüm hazır: ${u.version}. Tıkla: kur ve yeniden başlat`); });
 document.getElementById('settings').addEventListener('click', () => (setEl.hidden ? openSettings() : closeSettings()));
 setEl.addEventListener('mousedown', (e) => { if (e.target === setEl) closeSettings(); });
 setEl.addEventListener('click', async (e) => {

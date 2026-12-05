@@ -1,8 +1,8 @@
 {
-  "version": "1.18.0",
+  "version": "1.18.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.18.0.asar",
-  "size": 813810,
-  "sha256": "f63a204e0b6d29cc563b5ca27d3f0363765bdf3d2e8893eb1e04c7baba431fc5",
-  "notes": "Maç detayında altın farkı grafiği, oyuncu karşılaştırma, maç özeti ve seri şeridi; canlı maç kartları istemci kapalıyken de doluyor"
+  "asar": "guncelleme/app-1.18.1.asar",
+  "size": 814441,
+  "sha256": "19a93b1bf71b63f9d587f45483b57a2e6c0b5358b9ba4c9577d504479fc0d9ab",
+  "notes": "Yeni sürüm çıkınca Güncelle tuşu hemen belirir; denetim 15 dakikada bir"
 }

@@ -528,7 +528,7 @@ function applyAutoStart() {
   try { app.setLoginItemSettings({ openAtLogin: !!config.windowsIleBaslat, path: exe, args: ['--baslangic'] }); } catch (e) { log('Başlangıç ayarı yapılamadı: ' + e.message); }
 }
 
-// GitHub'dan güncelleme denetimi: açılıştan 20 sn sonra ve 6 saatte bir
+// GitHub'dan güncelleme denetimi: açılıştan 20 sn sonra ve 15 dakikada bir
 function checkUpdates() {
   if (!updater || config.otomatikGuncelle === false) return;
   updater.check().catch(() => {});
@@ -538,10 +538,11 @@ function startUpdater() {
   updater = new Updater(PKG.hmc.repo, app.getVersion(), (info) => {
     updateInfo = info;
     updateTray();
+    try { if (appWin && !appWin.isDestroyed()) appWin.webContents.send('app:update', { version: info.version, ready: !!info.file }); } catch (_) {}
     notify(`Yeni sürüm: ${info.version}`, info.file ? 'İndirildi. Tepsi menüsünden "Güncelle ve yeniden başlat" ile kurabilirsin.' : 'Tepsi menüsünden indirme sayfasını açabilirsin.');
   });
   setTimeout(checkUpdates, 20000);
-  setInterval(checkUpdates, 6 * 3600e3);
+  setInterval(checkUpdates, 15 * 60e3); // 15 dakikada bir
 }
 
 function createTray() {
