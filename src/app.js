@@ -776,8 +776,8 @@ async function otpLoad() {
   otp.loading = false; otp.list = r && r.players ? r.players : []; otp.err = r && r.error ? r.error : '';
   renderApp();
   // ilk 10 oyuncunun buildi ve canlı maç durumu arka planda gelir
-  for (const p of otp.list.slice(0, 10)) { if (otp.key !== key) return; await otpBuild(p); }
-  for (const p of otp.list.slice(0, 10)) {
+  for (const p of otp.list.slice(0, 6)) { if (otp.key !== key) return; await otpBuild(p); }
+  for (const p of otp.list.slice(0, 6)) {
     if (otp.key !== key) return;
     try { const g = await window.hud.liveGame({ name: p.name, tag: p.tag, region: p.region }); if (g) { otp.live[otpRid(p)] = true; if (tab === 'otp') renderApp(); } } catch (_) {}
   }

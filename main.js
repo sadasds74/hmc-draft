@@ -1457,7 +1457,7 @@ async function lobbyOf(region, g, name, tag) {
   const k = `${region}:${g.id}`;
   let v = mmrCache.get(k);
   if (v) return v;
-  const t = await fetchUggMatch(g.id, g.ver, region, name, tag).catch(() => null);
+  const t = await fetchUggMatch(g.id, g.ver, region, name, tag, true).catch(() => null);
   if (!t) return null;
   v = [];
   for (const team of t) for (const p of team.players) {
