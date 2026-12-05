@@ -1,8 +1,8 @@
 {
-  "version": "1.17.0",
+  "version": "1.17.1",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.17.0.asar",
-  "size": 786820,
-  "sha256": "bb8073954342c440895a8ef848141e97bec5f5e58d5a39f304d6b754f24daae9",
-  "notes": "OTP sekmesi: şampiyonun en iyi oyuncuları, buildleri ve Aktar tuşu. Canlı maçta %100 görünen kazanma oranları düzeltildi"
+  "asar": "guncelleme/app-1.17.1.asar",
+  "size": 790179,
+  "sha256": "89579f4b1ed9a24b4190c3bf10790cb03cd8bd29519ce22a0c493d28f09df0f6",
+  "notes": "Üst çubukta Güncelle tuşu; tuşlara basılma animasyonu"
 }

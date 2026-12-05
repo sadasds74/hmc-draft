@@ -1329,6 +1329,27 @@ window.addEventListener('keydown', async (e) => {
   else if (r.partial) { hkRec.accel = ''; hkRec.err = ''; }
   drawSettings();
 }, true);
+// ---- üst çubuktaki güncelle tuşu ----
+const updBtn = document.getElementById('updbtn'); const updTxt = document.getElementById('updtxt');
+let updBusy = false;
+function updSet(cls, txt, title) { updBtn.className = `gear upd-btn ${cls || ''}`; updTxt.textContent = txt || ''; updBtn.title = title || 'Güncellemeleri denetle'; }
+async function updRun(tries) {
+  let r = null;
+  try { r = await window.hud.action('update-check'); } catch (_) {}
+  if (r && r.update) {
+    if (r.update.ready) { updSet('has spin', 'Kuruluyor…', `Sürüm ${r.update.version} kuruluyor; uygulama yeniden açılacak`); try { await window.hud.action('update-install'); } catch (_) {} return; }
+    if (tries > 0) { updSet('has spin', 'İndiriliyor…', `Sürüm ${r.update.version} indiriliyor`); setTimeout(() => updRun(tries - 1), 3000); return; }
+    updBusy = false; updSet('has', `${r.update.version} hazırlanıyor`, 'İndirme sürüyor; biraz sonra tekrar bas'); return;
+  }
+  updBusy = false;
+  const ok = r && /güncel/i.test(r.msg || '');
+  updSet(ok ? 'ok' : 'err', ok ? 'Güncel' : 'Denetlenemedi', (r && r.msg) || 'Güncelleme denetlenemedi.');
+  setTimeout(() => { if (!updBusy) updSet('', '', ''); }, 3500);
+}
+updBtn.addEventListener('click', () => { if (updBusy) return; updBusy = true; updSet('spin', 'Denetleniyor…', ''); updRun(8); });
+// açılışta ve yarım saatte bir: yeni sürüm varsa tuş altın renkte "Güncelle" yazar
+async function updPeek() { if (updBusy) return; try { const c = await window.hud.getConfig(); if (c && c.update) updSet('has', 'Güncelle', `Yeni sürüm hazır: ${c.update.version}. Tıkla: kur ve yeniden başlat`); } catch (_) {} }
+setTimeout(updPeek, 8000); setInterval(updPeek, 30 * 60 * 1000);
 document.getElementById('settings').addEventListener('click', () => (setEl.hidden ? openSettings() : closeSettings()));
 setEl.addEventListener('mousedown', (e) => { if (e.target === setEl) closeSettings(); });
 setEl.addEventListener('click', async (e) => {

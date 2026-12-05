@@ -971,3 +971,22 @@ body.no-fx .live-chip i { animation: none; }
 .o-note { font-size: 11.5px; margin-top: 12px; line-height: 1.45; }
 @media (max-width: 1200px) { .otp { grid-template-columns: 250px minmax(0, 1fr); } .o-grid { grid-template-columns: repeat(5, 1fr); } }
 .o-it, .o-sp, .o-ks, .o-r1 { display: inline-block !important; object-fit: cover; }
+
+/* ---- güncelle tuşu ---- */
+.upd-btn { width: auto; min-width: 32px; padding: 0 8px; gap: 6px; display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.upd-btn span:empty { display: none; }
+.upd-btn:hover svg { transform: rotate(180deg); }
+.upd-btn.spin svg { animation: updSpin 0.9s linear infinite; } @keyframes updSpin { to { transform: rotate(360deg); } }
+.upd-btn.has { color: #1a1408; background: var(--gold); border-color: var(--gold); }
+.upd-btn.ok { color: var(--good); border-color: rgba(55, 214, 122, 0.5); } .upd-btn.err { color: var(--bad); border-color: rgba(255, 107, 111, 0.5); }
+
+/* güncelle + ayarlar: bitişik tuş grubu */
+.gear-grp { -webkit-app-region: no-drag; display: inline-flex; align-items: stretch; margin-left: 10px; }
+.gear-grp .gear { margin: 0 !important; border-radius: 0; height: 30px; }
+.gear-grp .gear:first-child { border-radius: 4px 0 0 4px; }
+.gear-grp .gear:last-child { border-radius: 0 4px 4px 0; margin-left: -1px !important; }
+.gear-grp .gear:hover { position: relative; z-index: 1; }
+/* basılma animasyonu (bütün tuşlar) */
+button { transition: transform .08s ease, filter .08s ease; }
+button:active:not(:disabled) { transform: scale(0.94); filter: brightness(0.9); }
+body.no-fx button:active { transform: none; }
