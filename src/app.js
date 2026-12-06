@@ -112,10 +112,10 @@ function renderCS() {
       <div class="cs-bans"><span class="muted">Yasaklar</span> ${bans(cs.bans.filter((b) => b.mine))} <span class="vsep"></span> ${bans(cs.bans.filter((b) => !b.mine))}</div>
     </div>
     <div class="cs-grid ${cs.runes ? 'with-rn' : ''}"><div class="cs-left">
-      <div class="pc-row">${cards}</div>
+      <div class="cs-team ally"><div class="pc-row">${cards}</div></div>
       ${my ? teamCard({ ...my, label: 'Takım analizi' }) : ''}
       ${compBox(cs.comp)}
-      ${hidden ? `<div class="note">${hidden} takım arkadaşının ismi gizli: Riot dereceli seçimde isimleri oyun başlayana kadar gizliyor. Oyun başlayınca HUD'da (F7) herkes görünür.</div>` : ''}
+      ${hidden ? `<div class="note">${hidden} takım arkadaşının ismi gizli: Riot dereceli seçimde isimleri oyun başlayana kadar gizliyor. Oyun başlayınca Canlı maç sekmesinde herkes görünür.</div>` : ''}
       <div class="cs-enemy"><h4>Rakip seçimleri${ctr.length ? ` <span class="muted">· kilitlenen şampiyona karşı ${esc(POS_TR[cs.myPos] || '')} rolünde en iyi seçimler (U.GG, Zümrüt+)</span>` : ''}</h4><div class="en-row">${enemy}</div></div>
     </div>${renderRunes(cs.runes)}</div>
   </div>`;
@@ -287,6 +287,8 @@ function lastMatchBar(p, tagsOf) {
   const mine = (g.teams || []).find((t) => t.players.some((x) => x.me));
   let dmg = '';
   if (mine) { const srt = mine.players.slice().sort((x, y) => (y.dm || 0) - (x.dm || 0)); const i = srt.findIndex((x) => x.me); if (i >= 0 && srt[0].dm) dmg = `Takımda hasar sırası <b>${i + 1}/5</b>`; }
+  const pf0 = p.lobby && p.lobby[g.id] ? p.lobby[g.id].perf : null;
+  if (!dmg && pf0 && pf0.dm) dmg = `Takımda hasar sırası <b>${pf0.rank}/5</b> <span class="muted">(%${pf0.share})</span>`;
   const tags = (tagsOf ? tagsOf(g) : []).slice(0, 4).map((t) => `<span class="ptag2 ${t.c === 'bad' ? 'bad' : 'good'}" ${t.why ? `data-tip="${esc(t.why)}"` : ''}>${esc(t.t)}</span>`).join('');
   const mins = Math.max(1, Math.round((Date.now() - g.end) / 60000));
   return `<div class="lastm ${g.win ? 'w' : 'l'}">${img(g.icon, g.champ, 'tic')}
@@ -392,7 +394,7 @@ async function openWatch(p) {
 function lobbyCell(p, g) {
   const x = p.lobby && p.lobby[g.id];
   if (x === undefined) return g.ver ? '<span class="lb-l">Lobi ort.</span><span class="muted lb-w">…</span>' : '';
-  if (!x) return '';
+  if (!x || !x.tier) return '';
   return `<span class="lb-l">Lobi ort.</span><span class="lb-v" title="Bu maçtaki ${x.n} oyuncunun şu anki Tekli/Çiftli rank ortalaması: ${esc(x.text)}">${miniEmblem(x.tier)}<b class="tier-${esc(x.tier)}">${esc(x.div || '')}</b></span>`;
 }
 let lobbyBusy = false;
@@ -731,7 +733,7 @@ function renderProfile() {
           ${ticks.map((m) => `<line x1="${X(m)}" x2="${X(m)}" y1="0" y2="${H}" class="gl"/>`).join('')}
           <path d="${area}" class="ar up" clip-path="url(#up${esc(g.id)})"/><path d="${area}" class="ar dn" clip-path="url(#dn${esc(g.id)})"/>
           <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="zl"/><path d="${line}" class="ln" vector-effect="non-scaling-stroke"/></svg>
-        ${ex.ev.map((e) => `<i class="mev ${e.mine ? 'a' : 'b'}" style="left:${(e.m / maxM) * 100}%" data-tip="${Math.floor(e.m)}. dk · ${esc(e.kind)} · ${e.mine ? 'senin takımın' : 'rakip'}">${esc(e.kind[0].toUpperCase())}</i>`).join('')}
+        ${ex.ev.map((e) => `<i class="mev ${e.mine ? 'a' : 'b'}" style="left:${(e.m / maxM) * 100}%" data-tip="${Math.floor(e.m)}. dk · ${esc(e.kind)} · ${e.mine ? 'senin takımın' : 'rakip'}">${esc(e.kind.replace(/^\d+ /, '')[0].toUpperCase())}</i>`).join('')}
         <div class="mflow-x">${ticks.map((m) => `<span style="left:${(m / maxM) * 100}%">${m}dk</span>`).join('')}</div></div></div>`;
     }
     const ov = (t) => (t.ov ? `<span class="mt-ov"><b>${t.ov.kills}</b> kill · <b>${fmtK(t.ov.gold)}</b> altın · <b>${t.ov.towers}</b> kule · <b>${t.ov.dragons}</b> ejder · <b>${t.ov.barons}</b> baron</span>` : (t.kills ? `<span class="mt-ov"><b>${t.kills}</b> kill</span>` : ''));
@@ -765,6 +767,14 @@ function renderProfile() {
       else if (mine.players.every((x) => (x.dm || 0) <= me.dm)) add('Takımın hasarı', 'good', `Takımda en çok hasar: ${fmtK(me.dm)} (%${share})`);
       else if (lane && share && share < 12 && mins > 15) add('Düşük hasar', 'bad', `Takım hasarının yalnızca %${share}'i`);
       if (me.g && mine.players.every((x) => (x.g || 0) <= me.g) && all.every((x) => (x.g || 0) <= me.g)) add('En zengin', 'good', `Maçın en çok altını: ${fmtK(me.g)}`);
+    }
+    // özet veride hasar yoksa: lobi sorgusuyla gelen maç detayı kullanılır
+    const pf = !(mine && me && me.dm) && prof && prof.lobby && prof.lobby[g.id] ? prof.lobby[g.id].perf : null;
+    if (pf && pf.dm) {
+      if (pf.dmTop) add('Hasar lideri', 'good', `Maçın en çok hasarı: ${fmtK(pf.dm)} (takımın %${pf.share}'i)`);
+      else if (pf.rank === 1) add('Takımın hasarı', 'good', `Takımda en çok hasar: ${fmtK(pf.dm)} (%${pf.share})`);
+      else if (lane && pf.share && pf.share < 12 && mins > 15) add('Düşük hasar', 'bad', `Takım hasarının yalnızca %${pf.share}'i`);
+      if (pf.gTop) add('En zengin', 'good', `Maçın en çok altını: ${fmtK(pf.g)}`);
     }
     if (g.d === 0 && g.k + g.a >= 5) add('Hiç ölmedi', 'good', `${g.k}/${g.d}/${g.a}`);
     else if (g.d >= 10) add('Çok öldü', 'bad', `${g.d} ölüm`);
@@ -948,7 +958,9 @@ function renderOtp() {
       const reg = (OTP_REGIONS.find((x) => x[0] === p.region) || [])[1] || p.region.replace(/\d+$/, '').toUpperCase();
       const ex = open && b && b !== 'loading' && !b.error && b.n ? `<tr class="o-exp"><td colspan="7"><div class="o-ex">
           <div><h4>Rünler <span>bu şampiyonla son ${b.n} maçında en çok kullandığı</span></h4><div class="o-rn">${b.perks.map((x, j) => `${j === 4 ? '<i></i>' : ''}<img class="${j === 0 ? 'o-ks' : 'o-r1'}" src="${esc(x.icon || '')}" alt="" data-tip="${esc(x.name)}">`).join('')}</div></div>
+          ${b.ref && b.ref.order.length >= 3 ? `<div><h4>Eşya sırası <span>son ${b.ref.win ? 'galibiyetinden' : 'maçından'}</span></h4><div class="o-path">${b.ref.start.length ? `${b.ref.start.map((x) => `<img class="o-it sm" src="${esc(x.icon || '')}" alt="" data-tip="${esc(x.name)}">`).join('')}<b>›</b>` : ''}${b.ref.order.map((x) => `<img class="o-it" src="${esc(x.icon || '')}" alt="" data-tip="${esc(x.name)}">`).join('<b>›</b>')}</div></div>` : ''}
           <div><h4>En çok aldığı eşyalar</h4><div class="o-its">${b.items.map((x) => `<span><img class="o-it" src="${esc(x.icon || '')}" alt="" data-tip="${esc(x.name)}"><small>%${x.pct}</small></span>`).join('')}</div></div>
+          ${b.ref && b.ref.prio.length ? `<div><h4>Yetenek önceliği</h4><div class="o-sk">${b.ref.prio.map((k) => `<b>${k}</b>`).join('<i>›</i>')}</div>${b.ref.skillPath.length ? `<div class="o-skp" data-tip="İlk seviyelerde aldığı yetenekler">${b.ref.skillPath.slice(0, 6).map((x) => 'QWER'[x - 1]).join(' ')}</div>` : ''}</div>` : ''}
           <div><h4>Büyüler</h4><div>${b.spells.map((u) => `<img class="o-it" src="${esc(u)}" alt="">`).join('')}</div></div>
           ${b.wr != null ? `<div class="o-st"><h4>Bu rünlerle</h4><b class="wr ${b.wr >= 60 ? 'hi' : b.wr > 50 ? 'up' : 'down'}">%${b.wr}</b><span class="muted">${b.pn} maç</span></div>` : ''}
         </div></td></tr>` : '';
@@ -964,7 +976,7 @@ function renderOtp() {
     }).join('');
     body = `<table class="o-t"><tr><th>#</th><th>Oyuncu</th><th>Rank</th><th>${esc(otp.champ.name)} ile</th><th>Bu oyuncunun buildi</th><th></th><th></th></tr>${rows}</table>
       ${otp.list.length > otp.shown ? `<button class="o-more" data-otpmore="1">Daha fazla göster (${otp.list.length - otp.shown})</button>` : ''}
-      <div class="muted o-note">Aktar, oyuncunun rünlerini "HMC" rün sayfasına ve eşyalarını "HMC" eşya setine yükler; kendi sayfalarına dokunmaz. Küçük rün parçaları veride olmadığı için standart (uyarlanabilir güç ×2, can) gelir.</div>`;
+      <div class="muted o-note">Aktar, oyuncunun rünlerini "HMC" rün sayfasına ve eşyalarını "HMC" eşya setine yükler; kendi sayfalarına dokunmaz. Rün parçaları, eşya ve yetenek sırası oyuncunun o rünlerle oynadığı son maçtan alınır.</div>`;
   }
   return `<div class="otp">${left}<section class="pr-box o-right">${head}${body}</section></div>`;
 }
@@ -992,7 +1004,7 @@ function renderMeta() {
   rows = rows.slice().sort((a, b) => (key === 'name' ? a.name.localeCompare(b.name, 'tr') : b[key] - a[key]));
   const th = (k, l) => `<th data-msort="${k}" class="${metaSort === k ? 'on' : ''}">${l}${metaSort === k ? ' ▾' : ''}</th>`;
   const body = rows.map((r, i) => `<tr><td class="m-i">${i + 1}</td><td><span class="tierb t-${r.tier.replace('+', 'p')}">${r.tier}</span></td>
-      <td class="m-c">${img(r.icon, r.name, 'tic')}<b>${esc(r.name)}</b></td><td class="m-r">${roleIcon(r.role)}<span>${esc((META_ROLES.find((x) => x[0] === r.role) || [])[1] || '')}</span></td>
+      <td class="m-c" data-metaotp="${esc(r.c)}" data-tip="${esc(r.name)} OTP'lerini ve buildlerini aç">${img(r.icon, r.name, 'tic')}<b>${esc(r.name)}</b></td><td class="m-r">${roleIcon(r.role)}<span>${esc((META_ROLES.find((x) => x[0] === r.role) || [])[1] || '')}</span></td>
       <td><b class="wr ${wrCls(Math.round(r.wr))}">%${String(r.wr).replace('.', ',')}</b></td><td>%${String(r.pick).replace('.', ',')}</td><td>${r.ban != null ? '%' + String(r.ban).replace('.', ',') : '–'}</td><td>${String(r.kda).replace('.', ',')}</td><td class="muted">${r.n.toLocaleString('tr-TR')}</td>
       <td class="m-w">${r.worst.map((w) => img(w.icon, w.name, 'tpi')).join('')}</td></tr>`).join('');
   return `<div class="meta">${head}${bar}${metaLoading ? '<div class="muted meta-l"><span class="dot"></span>Yenileniyor…</div>' : ''}
@@ -1301,6 +1313,8 @@ view.addEventListener('click', async (e) => {
       otp.open = otp.open === rid ? '' : rid; otpBuild(p); renderApp(); return;
     }
   }
+  const mo = e.target.closest('[data-metaotp]');
+  if (mo) { (async () => { await otpInit(); const c = (otp.champs || []).find((x) => x.key === mo.dataset.metaotp); if (!c) return; otp.champ = c; setTab('otp'); otpLoad(); })(); return; }
   const mr = e.target.closest('[data-mrole]');
   if (mr) { metaRole = mr.dataset.mrole; renderApp(); return; }
   const ms = e.target.closest('[data-msort]');
@@ -1352,6 +1366,20 @@ if (window.hud) {
   window.hud.onEmblems((m) => { EMBLEMS = m || {}; renderApp(); });
   window.hud.onFrames((m) => { setFrames(m); renderApp(); });
   window.hud.onApp((st) => { cs = st; if (tab === 'secim') renderApp(); });
+  // maç bitince: açık olan profil kendi hesabınsa sessizce yenilenir (sekme değişmez)
+  if (window.hud.onRefreshOwn) window.hud.onRefreshOwn(async () => {
+    try {
+      if (!prof || prof.error || profLoading || profQuery === undefined || !accounts.list.some((a) => accK(a) === accK(prof))) return;
+      const q = profQuery; const old = prof;
+      const f = await window.hud.searchProfile(q);
+      if (!f || f.error || !f.name || q !== profQuery || prof !== old) return;
+      for (const k of ['pastRanks', 'peakInfo', 'seasonChamps', 'seasonMaxN']) if (old[k] && !(f[k] && (f[k].length || f[k].season || f[k].all))) f[k] = old[k];
+      for (const k of ['lobby', 'mmr', 'live']) if (old[k] !== undefined && f[k] === undefined) f[k] = old[k];
+      prof = f; if (f.accounts) accounts = f.accounts;
+      lastView = ''; if (tab === 'profil') renderApp();
+      if (f.extrasPending && window.hud.profileExtras) { const x = await window.hud.profileExtras({ name: f.name, tag: f.tag, region: f.region || curRegion(f) }); if (x && x.name && prof === f) { for (const k of ['lobby', 'mmr', 'live']) if (f[k] !== undefined) x[k] = f[k]; prof = x; lastView = ''; if (tab === 'profil') renderApp(); } }
+    } catch (_) {}
+  });
   if (window.hud.onOpenProfile) window.hud.onOpenProfile((a) => { if (!a || !a.name) return; document.getElementById('q').value = a.name; const qt = document.getElementById('qt'); if (qt) qt.value = a.tag || ''; setTab('profil'); search({ name: a.name, tag: a.tag, region: a.region }); });
   if (window.hud.onRuneMeta) window.hud.onRuneMeta((m) => { RUNE_META = m; if (tab === 'secim') renderApp(); });
   window.hud.onTab((t) => { if (t === 'canli?') { if (tab === 'secim') setTab('canli'); return; } if (t === 'ayarlar') { if (!prof) search(''); openSettings(); return; } if (t === 'profil' && !prof) search(''); else setTab(t); });
@@ -1551,3 +1579,7 @@ view.addEventListener('change', (e) => { if (e.target.id === 'mrank') { metaRank
 view.addEventListener('input', (e) => { if (e.target.id === 'oq') { otp.q = e.target.value; renderApp(); const o = document.getElementById('oq'); if (o && document.activeElement !== o) { o.focus(); o.setSelectionRange(o.value.length, o.value.length); } return; } if (e.target.id === 'mq') { metaQ = e.target.value; renderApp(); const q = document.getElementById('mq'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
 
 view.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cmpq') { e.preventDefault(); const v = e.target.value || ''; const i = v.lastIndexOf('#'); cmpLoad(i > 0 ? v.slice(0, i).trim() : '', i > 0 ? v.slice(i + 1).trim() : ''); } });
+
+// arayüz hataları günlüğe düşsün
+window.addEventListener('error', (e) => { try { window.hud.logErr(`${e.message} @ ${String(e.filename || '').split('/').pop()}:${e.lineno}`); } catch (_) {} });
+window.addEventListener('unhandledrejection', (e) => { try { window.hud.logErr(`promise: ${e.reason && e.reason.message ? e.reason.message : e.reason}`); } catch (_) {} });

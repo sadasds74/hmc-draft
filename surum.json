@@ -1,8 +1,8 @@
 {
-  "version": "1.18.2",
+  "version": "1.19.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.18.2.asar",
-  "size": 814441,
-  "sha256": "cb91db38370ccdf5d802b413f214a3afda7a7478d13c7a91e583650ed5431b37",
-  "notes": "Güncelle tuşu denemesi için sürüm"
+  "asar": "guncelleme/app-1.19.0.asar",
+  "size": 828497,
+  "sha256": "a6d4812f3eb7368d79ab7fa1601d5040e9addece2229aa611d3ef73c236f6777",
+  "notes": "OTP buildlerinde eşya ve yetenek sırası, gerçek rün parçaları; maç etiketleri ve grafikteki hedefler düzeltildi; şampiyon seçiminde takım arkadaşı oranları; maçtan sonra profil kendiliğinden yenilenir"
 }

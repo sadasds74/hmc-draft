@@ -1051,3 +1051,13 @@ body.no-fx button:active { transform: none; }
 .lastm .lp.up { color: #37d67a; } .lastm .lp.down { color: #ff6b6f; }
 .lm-t { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .upd-btn.has { padding: 0 14px; font-size: 12.5px; box-shadow: 0 0 12px rgba(200, 170, 110, 0.45); }
+.m-c[data-metaotp] { cursor: pointer; } .m-c[data-metaotp]:hover b { color: var(--gold2); text-decoration: underline; }
+
+/* şampiyon seçimi: takım zeminleri (Canlı maç ekranıyla aynı dil) */
+.cs-team.ally { padding: 12px 12px 14px; margin: 0 -12px 10px; border-radius: 8px; background: linear-gradient(180deg, rgba(46, 204, 122, 0.16) 0%, rgba(46, 204, 122, 0.05) 55%, rgba(46, 204, 122, 0) 100%); }
+.cs-team.ally .pc-row { margin: 0; }
+.cs-enemy { padding: 12px 12px 14px; margin: 10px -12px 0; border-radius: 8px; background: linear-gradient(0deg, rgba(229, 72, 77, 0.16) 0%, rgba(229, 72, 77, 0.05) 55%, rgba(229, 72, 77, 0) 100%); }
+
+.o-path { display: flex; align-items: center; gap: 2px; } .o-path b { color: var(--muted); margin: 0 3px 0 0; } .o-it.sm { width: 22px; height: 22px; }
+.o-sk { display: flex; align-items: center; gap: 6px; } .o-sk b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 4px; border: 1px solid var(--gold); color: #e9d9b0; font-size: 13px; } .o-sk i { font-style: normal; color: var(--muted); }
+.o-skp { margin-top: 5px; font-size: 11px; color: var(--muted); letter-spacing: 1px; cursor: help; }

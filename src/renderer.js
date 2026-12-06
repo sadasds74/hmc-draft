@@ -163,7 +163,7 @@ function pcard(p, opts = {}) {
     return `<div class="pc ${plainFrame} ${p.team} ${p.me ? 'me' : ''}">${plainExtra}${head}
       <div class="pc-sec">${img(p.champIcon, p.champ || '?', 'pc-ci')}<div><b>${esc(p.champ || 'Şampiyon seçilmedi')}</b>${p.intent ? ' <span class="m">(niyet)</span>' : ''}</div></div>
       <div class="pc-sec">${roleIcon(p.curRoleCode)}<div><b>${esc(p.curRole || '–')}</b></div></div>
-      <div class="c-msg">İsim gizli: Riot dereceli seçimde takım arkadaşlarını gizliyor</div></div>`;
+      <div class="c-msg">${p.name === 'Gizli oyuncu' ? 'İsim gizli: u.gg bu oyuncunun adını vermiyor' : 'İsim gizli: Riot dereceli seçimde takım arkadaşlarını gizliyor'}</div></div>`;
   }
   const msg = { bot: 'Bot', kaynakyok: 'LoL istemcisine bağlanılamadı', bulunamadi: 'Hesap bulunamadı', hata: 'Bilgi alınamadı' }[p.status];
   if (msg || p.status === 'yukleniyor') {
@@ -451,3 +451,6 @@ if (location.search.includes('embed=1')) {
   document.documentElement.classList.add('embed');
   document.addEventListener('click', (e) => { const op = e.target.closest('[data-open]'); if (op && window.hud.openProfile) { popHide(); window.hud.openProfile(op.dataset.open); return; } if (e.target.closest('[data-unwatch]') && window.hud.unwatch) { window.hud.unwatch(); return; } const t = e.target.closest('[data-pg]'); if (t && window.hud.embedPage) window.hud.embedPage(Number(t.dataset.pg)); });
 }
+
+window.addEventListener('error', (e) => { try { window.hud.logErr(`canlı maç: ${e.message} @ ${String(e.filename || '').split('/').pop()}:${e.lineno}`); } catch (_) {} });
+window.addEventListener('unhandledrejection', (e) => { try { window.hud.logErr(`canlı maç promise: ${e.reason && e.reason.message ? e.reason.message : e.reason}`); } catch (_) {} });

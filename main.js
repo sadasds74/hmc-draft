@@ -13,7 +13,7 @@ const Scout = require('./lib/scout');
 const { buildModel, playerKey } = require('./lib/model');
 const { buildScout, TIER_TR } = require('./lib/scoutModel');
 const { fetchProfile, buildProfile, fmtTeams } = require('./lib/profile');
-const { fetchOtpList, fetchOtpMatches, fetchLiveGame, fetchChampRanks, fetchUggSeasonChamps, fetchUggProfile, fetchUggLp, fetchUggMatch, fetchUggMatchPage, suggestPlayers } = require('./lib/ugg');
+const { fetchMatchBuild, fetchUggSoloRank, fetchOtpList, fetchOtpMatches, fetchLiveGame, fetchChampRanks, fetchUggSeasonChamps, fetchUggProfile, fetchUggLp, fetchUggMatch, fetchUggMatchPage, suggestPlayers } = require('./lib/ugg');
 const { fetchPastRanks, peaksOf } = require('./lib/opgg');
 const seasonChampsFor = (name, tag, region) => Promise.race([fetchUggSeasonChamps(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
 const pastRanksFor = (name, tag, region) => Promise.race([fetchPastRanks(name, tag, region), new Promise((r) => setTimeout(() => r([]), 9000))]).catch(() => []);
@@ -294,7 +294,8 @@ function push() {
       const n = (src._u.cw || 0) + (src._u.cl || 0);
       if (n && !(p.onChamp && p.onChamp.games)) p.onChamp = { games: n, wr: Math.round((src._u.cw / n) * 100), noKda: true, season: true };
       const ks = meta && src._u.ks ? meta.perks[src._u.ks] : null;
-      if (ks) p.rune = { name: ks.name, icon: ks.icon, sub: '', subIcon: null };
+      const ksD = !ks && src._u.ks && staticData && staticData.runes && staticData.runes[src._u.ks] ? { name: staticData.runes[src._u.ks].name || '', icon: staticData.runeIcon(src._u.ks) } : null;
+      if (ks || ksD) p.rune = { name: (ks || ksD).name, icon: (ks || ksD).icon, sub: '', subIcon: null };
     }
     for (const t of players.teams || []) t.mine = false;
     for (const t of players.teams || []) t.label = t.players.some((x) => x.focus) ? `${watch.who.split('#')[0]} takımı` : 'Rakip takım';
@@ -715,6 +716,7 @@ function sendCS() {
   if (!appWin) return;
   let state = { active: false, reason: lcuOk || MOCK ? '' : 'LoL istemcisi bulunamadı.' };
   if (csState.active) {
+    if (csRanks.sig === csSig) applyUggRanks(csState.roster, csScout, csRanks.map);
     state = { ...csState, players: buildScout(csState.roster, csScout, staticData, { enabled: true, bans: new Set((csState.bans || []).map((b) => String(b.key))) }), runes: buildRunes(), counters: buildCounters(), myPos: myPosition(),
       comp: { ally: compOf((csState.roster || []).map((p) => p.champKey)), enemy: compOf((csState.enemy || []).map((e) => e.champKey)) } };
     delete state.roster;
@@ -1000,6 +1002,12 @@ async function checkChampSelect() {
       csSig = s;
       csScout.stop();
       csScout.start(s, d.team, config.sonMacSayisi, lcuProv);
+      // LoL istemcisi mağlubiyet sayısını vermez: ismi görünen takım arkadaşlarının oranı u.gg'den tamamlanır
+      csRanks = { sig: s, map: {} };
+      for (const p of visible) {
+        if (!p.name || !p.tag) continue;
+        fetchUggSoloRank(p.name, p.tag, config.platform).then((r) => { if (r && csRanks.sig === s) { csRanks.map[ridKey(p.name, p.tag)] = r; sendCSSoon(); } }).catch(() => {});
+      }
       lcuProv.queueInfo().then((q) => { csState.queue = q.name; csState.mapId = q.mapId; sendCSSoon(); });
     }
     refreshRunes(d.team.find((p) => p.me));
@@ -1253,6 +1261,7 @@ function applyUggRanks(ros, sc, map) {
 }
 const ranksMapOf = (g) => { const m = {}; for (const t of g.teams) for (const x of t) if (x.name && x.rank) m[ridKey(x.name, x.tag)] = x.rank; return m; };
 const ownRanks = { sig: '', map: null, busy: '' };
+let csRanks = { sig: '', map: {} };
 function loadOwnRanks() {
   if (MOCK || !roster || !sig || ownRanks.sig === sig || ownRanks.busy === sig) return;
   const me = roster.find((p) => p.me);
@@ -1306,7 +1315,8 @@ ipcMain.handle('profile:watch', async (_e, a) => {
     const r = [];
     g.teams.forEach((list, ti) => list.forEach((x, i) => {
       const c = champOf(x.c);
-      r.push({ key: x.name ? `${x.name}#${x.tag}` : `gizli-${ti}-${i}`, name: x.name || '?', tag: x.tag || '', team: ti === hisTeam ? 'ORDER' : 'CHAOS', me: false, focus: isHim(x), enemy: ti !== hisTeam, bot: !x.name,
+      // u.gg adını vermediği (yayıncı modu vb.) oyuncu "gizli" kart olarak gösterilir
+      r.push({ key: x.name ? `${x.name}#${x.tag}` : `gizli-${ti}-${i}`, name: x.name || 'Gizli oyuncu', tag: x.tag || '', team: ti === hisTeam ? 'ORDER' : 'CHAOS', me: false, focus: isHim(x), enemy: ti !== hisTeam, hidden: !x.name, watchHidden: !x.name,
         champId: c ? c.id : null, champKey: String(x.c), champName: c ? c.name : '', position: ROLE_NORM[String(x.role).toLowerCase()] || ROLE_NORM[x.role] || '', _u: x });
     }));
     r.sort((p1, p2) => (p1.enemy ? 1 : 0) - (p2.enemy ? 1 : 0) || (order.indexOf(p1.position) + 9) % 9 - (order.indexOf(p2.position) + 9) % 9);
@@ -1351,6 +1361,9 @@ ipcMain.on('hud:openprofile', (_e, rid) => {
   if (i <= 0 || !appWin || appWin.isDestroyed()) return;
   appWin.webContents.send('app:openprofile', { name: r.slice(0, i), tag: r.slice(i + 1), region: (watch && watch.region) || config.platform });
 });
+// Arayüzde oluşan hatalar günlüğe yazılır (aynı hata bir kez, oturum başına en çok 30)
+const uiErrSeen = new Set();
+ipcMain.on('hud:log', (_e, m) => { const k = String(m || '').slice(0, 200); if (!k || uiErrSeen.has(k) || uiErrSeen.size >= 30) return; uiErrSeen.add(k); log('Arayüz hatası: ' + k); });
 ipcMain.on('profile:unwatch', () => { watch = null; if (watchScout) watchScout.stop(); push(); });
 
 // ---------- OTP sekmesi ----------
@@ -1400,6 +1413,14 @@ async function otpBuildRaw(a) {
   if (MOCK) ms = Array.from({ length: 14 }, (_x, i) => ({ win: i % 4 !== 0, championId: a.champKey, items: [3118, 4645, 3020, 3089, 3157, i % 2 ? 3135 : 3165, 3364], summonerSpells: [4, 14], runes: [8112, 8139, 8140, 8106, 8226, 8237], primaryStyle: 8100, subStyle: 8200 }));
   else ms = await fetchOtpMatches(a.name, a.tag, a.region, a.champKey);
   const v = otpBuildOf(ms);
+  // en çok kullandığı rün sayfasıyla oynadığı son maçtan (tercihen galibiyet) tam build: rün parçaları, yetenek ve eşya sırası
+  v.ref = null;
+  if (!MOCK && v.page) {
+    const keyOf = (m) => { const r = (m.runes || []).slice(0, 6); return [...r.slice(0, 4), ...r.slice(4).sort((x, y) => x - y)].join(','); };
+    const same = ms.filter((m) => m.matchId && keyOf(m) === v.page.perks.join(','));
+    const pick = same.find((m) => m.win) || same[0];
+    if (pick) { try { v.ref = await fetchMatchBuild(pick.matchId, pick.version, a.region, a.name, a.tag); if (v.ref) v.ref.win = !!pick.win; } catch (_) {} }
+  } else if (MOCK && v.page) v.ref = { shards: [5008, 5008, 5001], prio: ['Q', 'E', 'W'], skillPath: [1, 3, 2, 1, 1, 4, 1, 3, 1, 3, 4, 3, 3, 2, 2, 4, 2, 2], finished: [3020, 3118, 4645, 3089, 3157, 3135], start: [1056, 2003], win: true };
   otpBuildCache.set(k, { t: Date.now(), v });
   return v;
 }
@@ -1408,8 +1429,12 @@ ipcMain.handle('otp:build', async (_e, a) => {
     if (!a || !a.name || !a.champKey) return { error: 'Oyuncu yok.' };
     const b = await otpBuildRaw(a);
     const meta = runes && runes.meta;
-    const perk = (id) => { const p = meta && meta.perks[id]; return { id, name: p ? p.name : String(id), icon: p ? p.icon : null }; };
-    return { n: b.n, wr: b.page ? Math.round((b.page.w / b.page.n) * 100) : null, pn: b.page ? b.page.n : 0, perks: b.page ? b.page.perks.map(perk) : [],
+    // istemci kapalıyken rün bilgisi yoktur: adı ve simgesi Data Dragon'dan alınır
+    const perk = (id) => { const p = meta && meta.perks[id]; const d = staticData && staticData.runes && staticData.runes[id]; return { id, name: p ? p.name : d ? (d.name || String(id)) : String(id), icon: p ? p.icon : (d && staticData.runeIcon ? staticData.runeIcon(id) : null) }; };
+    const it = (id) => ({ id, name: staticData && staticData.items[id] ? staticData.items[id].name : String(id), icon: staticData ? staticData.itemIcon(id) : null });
+    const okItem = (id) => id && !TRINKETS.has(id) && (!staticData || (staticData.items[id] && (staticData.items[id].gold || 0) >= 900));
+    const ref = b.ref ? { prio: b.ref.prio || [], skillPath: b.ref.skillPath || [], order: (b.ref.finished || []).filter(okItem).slice(0, 6).map(it), start: (b.ref.start || []).filter((id) => staticData && staticData.items[id]).slice(0, 4).map(it), shards: (b.ref.shards || []).length === 3, win: !!b.ref.win } : null;
+    return { ref, n: b.n, wr: b.page ? Math.round((b.page.w / b.page.n) * 100) : null, pn: b.page ? b.page.n : 0, perks: b.page ? b.page.perks.map(perk) : [],
       spells: b.spells.map((k) => (staticData && staticData.spellIconByKey ? staticData.spellIconByKey(k) : null)).filter(Boolean),
       items: b.core.map((x) => ({ id: x.id, name: staticData && staticData.items[x.id] ? staticData.items[x.id].name : String(x.id), icon: staticData ? staticData.itemIcon(x.id) : null, pct: Math.round((x.n / Math.max(1, b.n)) * 100) })) };
   } catch (e) { log('OTP build: ' + e.message); return { error: 'Build alınamadı.' }; }
@@ -1426,12 +1451,17 @@ ipcMain.handle('otp:apply', async (_e, a) => {
     const out = [];
     if (b.page) {
       // u.gg maç özeti küçük rün parçalarını vermez: uyarlanabilir güç ×2 + can
-      const r = await runes.apply({ perks: [...b.page.perks, 5008, 5008, 5001], primary: b.page.primary, sub: b.page.sub }, c ? c.name : '', a.champKey, !!a.overwrite);
+      const sh = b.ref && Array.isArray(b.ref.shards) && b.ref.shards.length === 3 ? b.ref.shards : [5008, 5008, 5001];
+      const r = await runes.apply({ perks: [...b.page.perks, ...sh], primary: b.page.primary, sub: b.page.sub }, c ? c.name : '', a.champKey, !!a.overwrite);
       if (r && r.needOverwrite) return r;
       out.push(r && r.ok ? 'Rünler aktarıldı' : (r && r.error) || 'Rünler aktarılamadı');
     }
     if (b.core.length) {
-      const r = await runes.applyItemSet({ start: [], core: b.core.map((x) => x.id), opts: [], vs: [], skills: [], prio: '' }, c ? c.name : '', a.champKey, 11);
+      const okI = (id) => id && !TRINKETS.has(id) && staticData && staticData.items[id];
+      const order = b.ref ? (b.ref.finished || []).filter((id) => okI(id) && (staticData.items[id].gold || 0) >= 900).slice(0, 6) : [];
+      const core = order.length >= 3 ? order : b.core.map((x) => x.id);
+      const rest = b.core.map((x) => x.id).filter((id) => !core.includes(id));
+      const r = await runes.applyItemSet({ start: b.ref ? (b.ref.start || []).filter(okI) : [], core, opts: rest.length ? [rest.map((id) => ({ id }))] : [], vs: [], skills: [], prio: b.ref && b.ref.prio ? b.ref.prio.join(' > ') : '' }, c ? c.name : '', a.champKey, 11);
       out.push(r && r.ok ? 'eşya seti eklendi' : (r && r.error) || 'eşya seti eklenemedi');
     }
     log(`OTP build aktarıldı: ${a.name}#${a.tag} · ${c ? c.name : a.champKey} → ${out.join(', ')}`);
@@ -1461,9 +1491,22 @@ ipcMain.handle('profile:champRanks', async (_e, a) => {
 
 // Tahmini MMR: LP kazanç/kayıp farkı + son dereceli maçların lobi ortalaması (u.gg maç detayından)
 const mmrCache = new Map();
+// maçtaki kendi performansın (hasar payı, takımdaki sıra): maç etiketleri için, lobi sorgusuyla aynı istekten gelir
+const perfCache = new Map();
+const lobbyFile = () => path.join(app.getPath('userData'), 'lobi-onbellek.json');
+let lobbyLoaded = false; let lobbyTimer = null;
+function lobbyLoad() {
+  if (lobbyLoaded) return; lobbyLoaded = true;
+  try { const j = JSON.parse(fs.readFileSync(lobbyFile(), 'utf8')); const src = j && j.v ? j.v : j; for (const [k, v] of Object.entries(src || {})) if (Array.isArray(v)) mmrCache.set(k, v); for (const [k, v] of Object.entries((j && j.p) || {})) perfCache.set(k, v); } catch (_) {}
+}
+function lobbySave() {
+  if (MOCK || lobbyTimer) return;
+  lobbyTimer = setTimeout(() => { lobbyTimer = null; try { const ent = [...mmrCache.entries()].slice(-800); const keep = new Set(ent.map((x) => x[0])); fs.writeFileSync(lobbyFile(), JSON.stringify({ v: Object.fromEntries(ent), p: Object.fromEntries([...perfCache.entries()].filter((x) => keep.has(x[0]))) })); } catch (_) {} }, 5000);
+}
 // Bir maçtaki oyuncuların (şu anki) Tekli/Çiftli rank puanları; u.gg maç detayından, önbellekli
 const lc0 = (x) => String(x || '').toLowerCase();
 async function lobbyOf(region, g, name, tag) {
+  lobbyLoad();
   const k = `${region}:${g.id}`;
   let v = mmrCache.get(k);
   if (v) return v;
@@ -1473,7 +1516,16 @@ async function lobbyOf(region, g, name, tag) {
   for (const team of t) for (const p of team.players) {
     if (p.rank && !p.rank.flex) v.push({ sc: mmr.score({ tier: p.rank.tier, division: p.rank.division, lp: p.rank.lp }), me: lc0(p.name) === lc0(name) && lc0(p.tag) === lc0(tag) });
   }
+  try {
+    const mine = t.find((tm) => tm.players.some((x) => x.me)); const me = mine && mine.players.find((x) => x.me);
+    if (me && me.dm) {
+      const all = t.flatMap((tm) => tm.players); const tot = mine.players.reduce((x, y) => x + (y.dm || 0), 0);
+      perfCache.set(k, { dm: me.dm, g: me.g || 0, share: tot ? Math.round((me.dm / tot) * 100) : 0, rank: mine.players.filter((x) => (x.dm || 0) > me.dm).length + 1,
+        dmTop: all.every((x) => (x.dm || 0) <= me.dm), gTop: !!me.g && all.every((x) => (x.g || 0) <= me.g), vs: me.vs || 0 });
+    }
+  } catch (_) {}
   mmrCache.set(k, v);
+  lobbySave();
   return v;
 }
 async function pool(items, n, fn) {
@@ -1507,8 +1559,9 @@ ipcMain.handle('profile:lobby', async (_e, a) => {
     const region = a.region || config.platform;
     await pool(games.filter((g) => g.ver), 4, async (g) => {
       const v = await lobbyOf(region, g, a.name, a.tag);
-      if (v && v.length >= 4) { const avg = v.reduce((x, y) => x + y.sc, 0) / v.length; out[g.id] = { ...mmr.fromScore(avg), n: v.length }; }
-      else out[g.id] = null;
+      const perf = perfCache.get(`${region}:${g.id}`) || null;
+      if (v && v.length >= 4) { const avg = v.reduce((x, y) => x + y.sc, 0) / v.length; out[g.id] = { ...mmr.fromScore(avg), n: v.length, perf }; }
+      else out[g.id] = perf ? { perf } : null;
     });
   } catch (e) { log('Lobi ortalaması: ' + e.message); }
   return out;
@@ -1781,6 +1834,8 @@ async function tick() {
   const isLive = (m) => m === 'yukleniyor' || m === 'oyunda';
   if (!MOCK && !isLive(before) && isLive(mode) && before !== 'macsonu') { log('Maç başlıyor: Canlı maç sekmesi açılıyor'); openAppWindow('canli', true); }
   if (!MOCK && before !== 'macsonu' && mode === 'macsonu' && config.macSonuOtomatikAc !== false) { log('Maç bitti: özet açılıyor'); openAppWindow('canli', false); }
+  // maç bitince kendi profilin arka planda yenilenir (u.gg maçı işleyene kadar birkaç kez)
+  if (!MOCK && before !== 'macsonu' && mode === 'macsonu') for (const ms of [45e3, 150e3, 360e3]) setTimeout(() => { try { if (appWin && !appWin.isDestroyed()) appWin.webContents.send('app:refreshown'); } catch (_) {} }, ms);
   push();
   try { updatePresence(); } catch (_) {}
   setTimeout(tick, mode === 'oyunda' ? Math.max(500, Number(config.yenilemeMs) || 1000) : 2500);

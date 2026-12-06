@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('hud', {
   unwatch: () => ipcRenderer.send('profile:unwatch'),
   tabNow: (t) => ipcRenderer.send('app:tabnow', t),
   onUpdateInfo: (cb) => ipcRenderer.on('app:update', (_e, a) => cb(a)),
+  logErr: (m) => ipcRenderer.send('hud:log', String(m || '').slice(0, 400)),
+  onRefreshOwn: (cb) => ipcRenderer.on('app:refreshown', () => cb()),
   pastRanks: (a) => ipcRenderer.invoke('hud:past', a),
   openProfile: (rid) => ipcRenderer.send('hud:openprofile', rid),
   onOpenProfile: (cb) => ipcRenderer.on('app:openprofile', (_e, a) => cb(a)),
