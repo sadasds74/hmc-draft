@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('hud', {
   moreMatches: (m) => ipcRenderer.invoke('profile:more', m),
   mmr: (a) => ipcRenderer.invoke('profile:mmr', a),
   metaTier: (a) => ipcRenderer.invoke('meta:tier', a),
+  leagueWeek: (a) => ipcRenderer.invoke('league:week', a),
+  capture: (a) => ipcRenderer.invoke('app:capture', a),
   otpChamps: () => ipcRenderer.invoke('otp:champs'),
   otpList: (a) => ipcRenderer.invoke('otp:list', a),
   otpBuild: (a) => ipcRenderer.invoke('otp:build', a),

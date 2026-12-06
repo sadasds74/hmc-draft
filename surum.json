@@ -1,8 +1,8 @@
 {
-  "version": "1.19.0",
+  "version": "1.20.0",
   "electron": "39.8.10",
-  "asar": "guncelleme/app-1.19.0.asar",
-  "size": 828497,
-  "sha256": "a6d4812f3eb7368d79ab7fa1601d5040e9addece2229aa611d3ef73c236f6777",
-  "notes": "OTP buildlerinde eşya ve yetenek sırası, gerçek rün parçaları; maç etiketleri ve grafikteki hedefler düzeltildi; şampiyon seçiminde takım arkadaşı oranları; maçtan sonra profil kendiliğinden yenilenir"
+  "asar": "guncelleme/app-1.20.0.asar",
+  "size": 854271,
+  "sha256": "600f473e0b1a4e6e78c034becae1b1f1df51d4a117c6b554aa7031fa87a5f6f3",
+  "notes": "Sana özel analiz: maçın hikâyesi, oturum ve yorgunluk, korkulu rüyalar, LP hedefi, havuz tavsiyesi, haftalık rapor kartı, arkadaş ligi"
 }

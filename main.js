@@ -1366,6 +1366,51 @@ const uiErrSeen = new Set();
 ipcMain.on('hud:log', (_e, m) => { const k = String(m || '').slice(0, 200); if (!k || uiErrSeen.has(k) || uiErrSeen.size >= 30) return; uiErrSeen.add(k); log('Arayüz hatası: ' + k); });
 ipcMain.on('profile:unwatch', () => { watch = null; if (watchScout) watchScout.stop(); push(); });
 
+// ---------- arkadaş ligi: favoriler ve hesaplar arasında son 7 günün sıralaması ----------
+const leagueCache = new Map();
+ipcMain.handle('league:week', async (_e, a) => {
+  const out = [];
+  try {
+    const list = ((a && a.players) || []).filter((x) => x && x.name && x.tag).slice(0, 10);
+    const since = Date.now() - 7 * 86400e3;
+    for (const x of list) {
+      const k = `${x.name}#${x.tag}@${x.region || ''}`.toLowerCase();
+      const hit = leagueCache.get(k);
+      if (hit && Date.now() - hit.t < 600e3) { out.push(hit.v); continue; }
+      let v;
+      try {
+        let p;
+        if (MOCK) { const i = out.length; p = { name: x.name, tag: x.tag, solo: { tier: ['diamond', 'emerald', 'platinum', 'master'][i % 4], text: ['Elmas IV', 'Zümrüt II', 'Platin I', 'Ustalık'][i % 4], lp: 20 + i * 17 }, recent: Array.from({ length: 6 + i * 2 }, (_y, j) => ({ end: Date.now() - j * 9 * 3600e3, qid: 420, win: (j + i) % 3 !== 0, lp: (j + i) % 3 !== 0 ? 21 : -19, remake: false })) }; }
+        else { const d = await fetchUggProfile(x.name, x.tag, x.region || config.platform, 20); p = buildProfile(d, staticData); }
+        const gs = (p.recent || []).filter((g) => !g.remake && g.qid === 420 && g.end >= since);
+        let streak = 0; const all = (p.recent || []).filter((g) => !g.remake && g.qid === 420);
+        for (const g of all) { if (g.win === all[0].win) streak++; else break; }
+        v = { name: p.name || x.name, tag: p.tag || x.tag, region: x.region || '', icon: p.icon || null, rank: p.solo ? { tier: p.solo.tier, text: p.solo.text, lp: p.solo.lp } : null,
+          n: gs.length, w: gs.filter((g) => g.win).length, lp: gs.reduce((t, g) => t + (g.lp != null ? g.lp : 0), 0), lpKnown: gs.filter((g) => g.lp != null).length, streak: all.length ? (all[0].win ? streak : -streak) : 0 };
+      } catch (e) { v = { name: x.name, tag: x.tag, region: x.region || '', error: true }; }
+      if (!v.error) leagueCache.set(k, { t: Date.now(), v });
+      out.push(v);
+    }
+  } catch (e) { log('Arkadaş ligi: ' + e.message); }
+  return out;
+});
+// Haftalık kartı resim olarak kaydet: panoya kopyalar ve Resimler\HMC Draft klasörüne yazar
+ipcMain.handle('app:capture', async (_e, a) => {
+  try {
+    if (!appWin || appWin.isDestroyed() || !a || !a.w || !a.h) return { error: 'Kart bulunamadı.' };
+    const img = await appWin.webContents.capturePage({ x: Math.max(0, Math.round(a.x)), y: Math.max(0, Math.round(a.y)), width: Math.round(a.w), height: Math.round(a.h) });
+    if (img.isEmpty()) return { error: 'Görüntü alınamadı.' };
+    clipboard.writeImage(img);
+    const dir = path.join(app.getPath('pictures'), 'HMC Draft');
+    fs.mkdirSync(dir, { recursive: true });
+    const d = new Date(); const pad = (n) => String(n).padStart(2, '0');
+    const file = path.join(dir, `${String(a.name || 'kart').replace(/[^\p{L}\p{N} ._-]/gu, '')}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.png`);
+    fs.writeFileSync(file, img.toPNG());
+    if (a.show) shell.showItemInFolder(file);
+    return { ok: true, file };
+  } catch (e) { return { error: 'Kaydedilemedi: ' + e.message }; }
+});
+
 // ---------- OTP sekmesi ----------
 ipcMain.handle('otp:champs', () => {
   if (!staticData) return MOCK ? ['Aatrox', 'Ahri', 'Akali', 'Akshan', 'Alistar', 'Amumu', 'Anivia', 'Annie', 'Aphelios', 'Ashe', 'Aurora', 'Azir'].map((n, i) => ({ key: String([266, 103, 84, 166, 12, 32, 34, 1, 523, 22, 893, 268][i]), name: n, icon: null })) : [];
